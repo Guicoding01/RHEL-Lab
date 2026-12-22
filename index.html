@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RHEL 9 Lab — Treinador Interativo de Comandos</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            canvas: '#0D1117',
+            surface: '#161B22',
+            surface2: '#1C2128',
+            borderSubtle: '#30363D',
+            rhRed: '#EE0000',
+            rhRedDark: '#C9190B',
+            termGreen: '#3FB950',
+            termGreenDark: '#2EA043',
+            termAmber: '#D29922',
+            termRed: '#F85149',
+            termBlue: '#58A6FF',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0D1117;
+      color: #E6EDF3;
+      font-family: 'Inter', sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom scrollbar for terminal & lists */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0D1117;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #30363D;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #484F58;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .pulse-dot {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+    .terminal-input:focus {
+      outline: none;
+    }
+    .tab-active {
+      color: #E6EDF3;
+      border-bottom: 2px solid #EE0000;
+      background-color: rgba(238, 0, 0, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0D1117] text-[#E6EDF3]">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-40 border-b border-[#30363D] bg-[#161B22]/95 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <!-- Brand / Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#0D1117] border border-[#30363D] flex items-center justify-center shadow-inner shrink-0">
+            <!-- Stylized RHEL 9 Terminal SVG -->
+            <svg viewBox="0 0 32 32" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="4" width="28" height="24" rx="4" stroke="#EE0000" stroke-width="2.2" fill="#161B22"/>
+              <path d="M8 12L13 16L8 20" stroke="#3FB950" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M15.5 20H23.5" stroke="#58A6FF" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="25.5" cy="8.5" r="1.5" fill="#EE0000"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">RHEL 9 Lab</h1>
+              <span class="hidden sm:inline-flex text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-[#EE0000]/15 text-[#FF6B6B] border border-[#EE0000]/30 font-semibold">EL9</span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-[#8B949E]">Treinador Interativo de Comandos</p>
+          </div>
+        </div>
+
+        <!-- Right Status Badges & Action -->
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div id="apiStatusBadge" class="inline-flex items-center gap-2 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] text-[#8B949E]">
+            <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-[#3FB950] pulse-dot"></span>
+            <span id="apiStatusText">API Dinâmica Ativa</span>
+          </div>
+          <div id="storageStatusBadge" class="hidden md:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] text-[#8B949E]" title="Status de persistência do histórico">
+            <svg class="w-3.5 h-3.5 text-[#58A6FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/>
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+            </svg>
+            <span id="storageStatusText">Sync Local</span>
+          </div>
+          <button id="btnRefreshApiHeader" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#EE0000] hover:bg-[#C9190B] text-white transition shadow-sm cursor-pointer">
+            <svg id="refreshIconHeader" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+            <span class="hidden sm:inline">Atualizar Questões via API</span>
+            <span class="sm:hidden">Nova API</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex gap-1 overflow-x-auto -mb-px" aria-label="Abas principais">
+        <button data-tab="simulado" class="nav-tab tab-active px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap rounded-t-lg transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" y1="19" x2="20" y2="19"/>
+          </svg>
+          Simulado
+          <span id="navProgressBadge" class="text-[11px] font-mono-code px-1.5 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">1/25</span>
+        </button>
+        <button data-tab="relatorio" class="nav-tab text-[#8B949E] hover:text-[#E6EDF3] px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap rounded-t-lg transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+          Relatório &amp; Performance
+        </button>
+        <button data-tab="historico" class="nav-tab text-[#8B949E] hover:text-[#E6EDF3] px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap rounded-t-lg transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/>
+            <polyline points="12 7 12 12 15 15"/>
+          </svg>
+          Histórico
+          <span id="navHistoryCount" class="text-[11px] font-mono-code px-1.5 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#8B949E]">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+
+    <!-- ========== TAB 1: SIMULADO ========== -->
+    <section id="tab-simulado" class="animate-fade-in space-y-5">
+      <!-- Top Metrics & Progress Bar -->
+      <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span id="questionCounter" class="text-sm sm:text-base font-bold text-white font-mono-code">Questão 1 de 25</span>
+            <span id="batchSourceBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#58A6FF]/10 text-[#58A6FF] border border-[#58A6FF]/30">
+              Banco Inicial RHEL 9
+            </span>
+            <span id="prefetchBadge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#D29922]/10 text-[#D29922] border border-[#D29922]/30">
+              Fila dinâmica pronta
+            </span>
+          </div>
+          <div class="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm font-mono-code">
+            <div class="flex items-center gap-1.5 text-[#3FB950]" title="Pontuação atual">
+              <span>★</span>
+              <span id="liveScore">0.0</span>
+              <span class="text-[#8B949E]">pts</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[#8B949E]" title="Tempo decorrido">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>
+              </svg>
+              <span id="sessionTimer">00:00</span>
+            </div>
+          </div>
+        </div>
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-[#0D1117] rounded-full overflow-hidden border border-[#30363D]">
+          <div id="progressBarFill" class="h-full bg-gradient-to-r from-[#C9190B] to-[#EE0000] transition-all duration-300" style="width: 4%"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3 text-[11px] text-[#8B949E]">
+          <span>Cobertura garantida: todos os 12 assuntos obrigatórios do RHEL 9 (2 por tópico + 1 extra)</span>
+          <button id="btnFinishEarly" type="button" class="text-[#8B949E] hover:text-[#F85149] underline underline-offset-2 transition cursor-pointer">
+            Finalizar agora e gerar relatório parcial
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Question Card -->
+      <div class="bg-[#161B22] border border-[#30363D] rounded-xl overflow-hidden shadow-lg">
+        <!-- Question Meta Header -->
+        <div class="px-4 sm:px-6 py-3.5 border-b border-[#30363D] bg-[#1C2128] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="questionTopicBadge" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-[#EE0000]/15 text-[#FF6B6B] border border-[#EE0000]/30">
+              SELinux
+            </span>
+            <span id="questionDifficultyBadge" class="text-xs font-medium px-2.5 py-1 rounded-md bg-[#3FB950]/15 text-[#3FB950] border border-[#3FB950]/30">
+              Básico
+            </span>
+          </div>
+          <span id="questionIdLabel" class="text-[11px] font-mono-code text-[#8B949E]">#ID: SE-01</span>
+        </div>
+
+        <!-- Question Body -->
+        <div class="p-4 sm:p-6 space-y-4">
+          <h2 id="questionText" class="text-base sm:text-lg font-medium leading-relaxed text-[#E6EDF3]">
+            Carregando questão...
+          </h2>
+
+          <!-- Terminal Input Container -->
+          <div class="rounded-xl border border-[#30363D] bg-[#0D1117] overflow-hidden shadow-inner">
+            <!-- Fake Terminal Titlebar -->
+            <div class="flex items-center justify-between px-3.5 py-2 border-b border-[#30363D] bg-[#161B22]">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#F85149]/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#D29922]/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#3FB950]/80"></span>
+                <span class="ml-2 text-[11px] font-mono-code text-[#8B949E]">bash — root@rhel9.local — 80×24</span>
+              </div>
+              <span class="text-[10px] font-mono-code text-[#8B949E]">ENTER para executar</span>
+            </div>
+
+            <!-- Prompt + Input -->
+            <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2 font-mono-code text-sm">
+              <span class="text-[#3FB950] font-semibold select-none shrink-0">[root@rhel9 ~]#</span>
+              <input
+                id="commandInput"
+                type="text"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="Digite o comando RHEL 9 aqui..."
+                class="terminal-input flex-1 w-full bg-transparent text-[#E6EDF3] placeholder-[#484F58] font-mono-code text-sm"
+              />
+            </div>
+
+            <!-- Action Buttons Bar -->
+            <div class="px-3.5 py-2.5 border-t border-[#30363D] bg-[#161B22]/60 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button id="btnSkip" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#8B949E] hover:text-[#D29922] transition cursor-pointer">
+                  Pular ⏭
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btnExecute" type="button" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-[#2EA043] hover:bg-[#3FB950] text-white transition flex items-center gap-2 cursor-pointer shadow-sm">
+                  <span id="btnExecuteText">Executar</span>
+                  <svg id="btnExecuteSpinner" class="hidden w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                  </svg>
+                </button>
+                <button id="btnNextQuestion" type="button" class="hidden px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-[#EE0000] hover:bg-[#C9190B] text-white transition cursor-pointer shadow-sm">
+                  Próxima Questão →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feedback Terminal Output Panel -->
+          <div id="feedbackPanel" class="hidden rounded-xl border p-4 sm:p-5 font-mono-code text-xs sm:text-sm space-y-3 animate-fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="feedbackBadge" class="px-2.5 py-1 rounded-md font-bold text-xs tracking-wide uppercase">
+                  CORRETO (+1.0 pt)
+                </span>
+                <span id="feedbackEvalMethod" class="text-[11px] font-sans text-[#8B949E]"></span>
+              </div>
+              <button id="btnCopyExpected" type="button" class="font-sans text-xs px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] transition cursor-pointer">
+                Copiar gabarito
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              <div class="rounded-lg bg-[#0D1117] border border-[#30363D] p-3">
+                <div class="text-[10px] font-sans uppercase tracking-wider text-[#8B949E] mb-1">Seu comando (stdin)</div>
+                <div id="feedbackUserCmd" class="text-[#E6EDF3] break-all"></div>
+              </div>
+              <div class="rounded-lg bg-[#0D1117] border border-[#30363D] p-3">
+                <div class="text-[10px] font-sans uppercase tracking-wider text-[#8B949E] mb-1">Gabarito canônico RHEL 9</div>
+                <div id="feedbackExpectedCmd" class="text-[#3FB950] break-all"></div>
+              </div>
+            </div>
+
+            <div class="rounded-lg bg-[#0D1117]/80 border border-[#30363D] p-3 font-sans text-xs sm:text-sm leading-relaxed text-[#C9D1D9]">
+              <strong class="text-[#58A6FF]">Explicação técnica:</strong>
+              <span id="feedbackExplanation"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Topics Quick Map -->
+      <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Os 12 Tópicos Obrigatórios do RHEL 9</h3>
+          <span class="text-[11px] font-mono-code text-[#8B949E]">Embaralhamento Fisher-Yates</span>
+        </div>
+        <div id="topicsChipGrid" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ========== TAB 2: RELATÓRIO & PERFORMANCE ========== -->
+    <section id="tab-relatorio" class="hidden animate-fade-in space-y-6">
+      <!-- Empty state if no report yet -->
+      <div id="reportEmptyState" class="bg-[#161B22] border border-[#30363D] rounded-xl p-8 text-center space-y-3">
+        <div class="w-12 h-12 mx-auto rounded-full bg-[#0D1117] border border-[#30363D] flex items-center justify-center text-[#8B949E]">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+        </div>
+        <h3 class="text-base font-semibold text-white">Nenhum relatório gerado nesta sessão</h3>
+        <p class="text-sm text-[#8B949E] max-w-md mx-auto">Finalize as 25 questões do simulado (ou clique em "Finalizar agora") para visualizar sua pontuação, indicativo de performance e nível de mercado.</p>
+        <button id="btnGoToQuizFromEmpty" type="button" class="px-4 py-2 rounded-lg bg-[#EE0000] hover:bg-[#C9190B] text-white text-sm font-semibold transition cursor-pointer">
+          Voltar ao Simulado
+        </button>
+      </div>
+
+      <!-- Populated Report -->
+      <div id="reportContent" class="hidden space-y-6">
+        <!-- Main Summary Card -->
+        <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-5 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <h2 class="text-xl sm:text-2xl font-bold text-white">Relatório de Performance RHEL 9</h2>
+                <span id="reportBatchBadge" class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">Banco Inicial</span>
+              </div>
+              <p id="reportDateText" class="text-xs text-[#8B949E]"></p>
+            </div>
+            <button id="btnStartNewDynamic" type="button" class="px-4 py-2.5 rounded-lg bg-[#EE0000] hover:bg-[#C9190B] text-white text-sm font-semibold transition flex items-center gap-2 cursor-pointer shadow">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+              </svg>
+              Iniciar Novo Simulado (Atualizar Questões via API)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Score Card -->
+            <div class="rounded-xl bg-[#0D1117] border border-[#30363D] p-5 flex flex-col justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Pontuação Final</span>
+              <div class="my-2 flex items-baseline gap-2">
+                <span id="reportScoreValue" class="text-4xl font-extrabold font-mono-code text-white">0 / 25</span>
+                <span id="reportPercentValue" class="text-xl font-bold font-mono-code text-[#58A6FF]">0%</span>
+              </div>
+              <div class="flex flex-wrap gap-3 text-xs font-mono-code text-[#8B949E]">
+                <span class="text-[#3FB950]">✓ <strong id="repCorrectCount">0</strong></span>
+                <span class="text-[#D29922]">◐ <strong id="repPartialCount">0</strong></span>
+                <span class="text-[#F85149]">✗ <strong id="repWrongCount">0</strong></span>
+                <span class="text-[#8B949E]">⏭ <strong id="repSkippedCount">0</strong></span>
+                <span class="ml-auto">⏱ <strong id="repTimeText">00:00</strong></span>
+              </div>
+            </div>
+
+            <!-- Performance Indicator -->
+            <div id="reportPerfCard" class="rounded-xl bg-[#0D1117] border border-[#30363D] p-5 flex flex-col justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Indicativo de Performance</span>
+              <div class="my-2">
+                <span id="reportPerfLabel" class="text-3xl font-extrabold tracking-tight text-[#3FB950]">BOM</span>
+              </div>
+              <p id="reportPerfSub" class="text-xs text-[#8B949E] leading-relaxed">
+                Classificação: BOM (70%–100%), RUIM (40%–69%), PÉSSIMO (0%–39%).
+              </p>
+            </div>
+
+            <!-- Market Level Indicator -->
+            <div id="reportLevelCard" class="rounded-xl bg-[#0D1117] border border-[#30363D] p-5 flex flex-col justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Nível de Mercado (RHEL / RHCSA)</span>
+              <div class="my-2">
+                <span id="reportLevelLabel" class="text-3xl font-extrabold tracking-tight text-[#58A6FF]">INTERMEDIÁRIO</span>
+              </div>
+              <p id="reportLevelSub" class="text-xs text-[#8B949E] leading-relaxed">
+                Avaliação baseada nas competências práticas cobradas em vagas Linux/Red Hat.
+              </p>
+            </div>
+          </div>
+
+          <div class="rounded-lg bg-[#0D1117]/70 border border-[#30363D] px-4 py-3 text-xs text-[#8B949E] leading-relaxed">
+            <strong class="text-[#E6EDF3]">Critério de aferição de mercado:</strong>
+            O nível <strong class="text-[#3FB950]">AVANÇADO</strong> (&ge; 80%) indica prontidão para atuação Pleno/Sênior e certificações práticas como RHCSA/RHCE.
+            O nível <strong class="text-[#58A6FF]">INTERMEDIÁRIO</strong> (50%–79%) corresponde ao perfil Júnior/Pleno em consolidação — reforçando SELinux, GRUB, ACL e LVM/XFS.
+            O nível <strong class="text-[#D29922]">BÁSICO</strong> (&lt; 50%) recomenda prática diária dos fundamentos de administração RHEL 9.
+          </div>
+        </div>
+
+        <!-- Topic Breakdown Chart -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 bg-[#161B22] border border-[#30363D] rounded-xl p-5">
+            <h3 class="text-sm font-bold text-white mb-4">Taxa de Acerto por Tópico (12 Assuntos)</h3>
+            <div id="topicBarsContainer" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-5 flex flex-col gap-4">
+            <div>
+              <h3 class="text-sm font-bold text-[#3FB950] mb-2">Pontos Fortes (&ge; 70%)</h3>
+              <ul id="strengthsList" class="space-y-1.5 text-xs text-[#C9D1D9]"></ul>
+            </div>
+            <div class="border-t border-[#30363D] pt-4">
+              <h3 class="text-sm font-bold text-[#F85149] mb-2">Gaps para o Mercado (&lt; 70%)</h3>
+              <ul id="gapsList" class="space-y-1.5 text-xs text-[#C9D1D9]"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full Round Review -->
+        <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-sm font-bold text-white">Revisão Completa da Rodada</h3>
+            <div class="flex flex-wrap gap-1.5" id="reviewFilterButtons">
+              <button data-review-filter="all" class="review-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-[#EE0000] text-white cursor-pointer">Todas</button>
+              <button data-review-filter="correct" class="review-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-[#0D1117] border border-[#30363D] text-[#3FB950] cursor-pointer">Acertos</button>
+              <button data-review-filter="partial" class="review-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-[#0D1117] border border-[#30363D] text-[#D29922] cursor-pointer">Parciais</button>
+              <button data-review-filter="incorrect" class="review-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-[#0D1117] border border-[#30363D] text-[#F85149] cursor-pointer">Erros</button>
+              <button data-review-filter="skipped" class="review-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-[#0D1117] border border-[#30363D] text-[#8B949E] cursor-pointer">Pulados</button>
+            </div>
+          </div>
+          <div id="reviewListContainer" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== TAB 3: HISTÓRICO ========== -->
+    <section id="tab-historico" class="hidden animate-fade-in space-y-5">
+      <!-- Cumulative KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-3.5">
+          <div class="text-[11px] text-[#8B949E]">Simulados</div>
+          <div id="histTotalSessions" class="text-2xl font-bold font-mono-code text-white mt-1">0</div>
+        </div>
+        <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-3.5">
+          <div class="text-[11px] text-[#8B949E]">Questões Respondidas</div>
+          <div id="histTotalQuestions" class="text-2xl font-bold font-mono-code text-white mt-1">0</div>
+        </div>
+        <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-3.5">
+          <div class="text-[11px] text-[#8B949E]">Média Geral</div>
+          <div id="histAvgPercent" class="text-2xl font-bold font-mono-code text-[#58A6FF] mt-1">0%</div>
+        </div>
+        <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-3.5">
+          <div class="text-[11px] text-[#8B949E]">Melhor Nota</div>
+          <div id="histBestScore" class="text-2xl font-bold font-mono-code text-[#3FB950] mt-1">0%</div>
+        </div>
+        <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-3.5">
+          <div class="text-[11px] text-[#8B949E]">Maior Domínio</div>
+          <div id="histBestTopic" class="text-xs font-semibold text-[#3FB950] mt-2 truncate">—</div>
+        </div>
+        <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-3.5">
+          <div class="text-[11px] text-[#8B949E]">Mais Crítico</div>
+          <div id="histWorstTopic" class="text-xs font-semibold text-[#F85149] mt-2 truncate">—</div>
+        </div>
+      </div>
+
+      <!-- Performance Evolution Chart -->
+      <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm font-bold text-white">Evolução da Performance</h3>
+          <div class="flex items-center gap-2">
+            <button id="btnExportJson" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] transition cursor-pointer">
+              Exportar JSON
+            </button>
+            <button
+              id="btnClearHistory"
+              type="button"
+              disabled
+              aria-disabled="true"
+              title="Opção de limpar histórico está desabilitada"
+              class="text-xs px-3 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] text-[#8B949E] opacity-40 cursor-not-allowed inline-flex items-center gap-1.5 select-none"
+            >
+              <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <span class="pointer-events-none">Limpar Histórico</span>
+            </button>
+          </div>
+        </div>
+        <div id="evolutionChartContainer" class="h-36 flex items-end gap-2 sm:gap-3 pt-4 border-b border-[#30363D] overflow-x-auto pb-2">
+          <p class="text-xs text-[#8B949E] m-auto">Complete pelo menos um simulado para visualizar o gráfico de evolução.</p>
+        </div>
+      </div>
+
+      <!-- View Toggle & Filters -->
+      <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex rounded-lg bg-[#0D1117] border border-[#30363D] p-1">
+            <button id="btnHistViewSessions" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-[#EE0000] text-white transition cursor-pointer">
+              Por Simulado
+            </button>
+            <button id="btnHistViewQuestions" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold text-[#8B949E] hover:text-white transition cursor-pointer">
+              Banco de Perguntas Respondidas
+            </button>
+          </div>
+
+          <div id="histFiltersRow" class="hidden flex flex-wrap items-center gap-2">
+            <select id="histFilterTopic" class="text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-1.5 text-[#E6EDF3]">
+              <option value="ALL">Todos os 12 Tópicos</option>
+            </select>
+            <select id="histFilterStatus" class="text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-1.5 text-[#E6EDF3]">
+              <option value="ALL">Todos os Status</option>
+              <option value="correct">Acertos</option>
+              <option value="partial">Parciais</option>
+              <option value="incorrect">Erros</option>
+              <option value="skipped">Pulados</option>
+            </select>
+            <input id="histSearchInput" type="text" placeholder="Buscar comando ou termo..." class="text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-3 py-1.5 text-[#E6EDF3] placeholder-[#484F58] w-48" />
+          </div>
+        </div>
+
+        <!-- Sessions Table / List -->
+        <div id="histSessionsContainer" class="space-y-2.5"></div>
+
+        <!-- Questions History List -->
+        <div id="histQuestionsContainer" class="hidden space-y-2.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ==================== CONFIRM MODAL (NO window.confirm) ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#161B22] border border-[#30363D] rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <h3 id="confirmModalTitle" class="text-base font-bold text-white">Confirmar ação</h3>
+      <p id="confirmModalMessage" class="text-sm text-[#8B949E] leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="confirmModalCancel" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#E6EDF3] cursor-pointer">
+          Cancelar
+        </button>
+        <button id="confirmModalAccept" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#F85149] hover:bg-[#DA3633] text-white cursor-pointer">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONSTANTS & 12 MANDATORY RHEL 9 TOPICS
+    // =========================================================================
+    const TOPICS = [
+      "SELinux",
+      "Cron",
+      "SSH",
+      "Serviços de inicialização",
+      "GRUB",
+      "Backup",
+      "Firewall",
+      "Verificação de Hardware (Momento da inicialização)",
+      "Gerenciamento de Usuário",
+      "Gerenciamento de Discos",
+      "Logs",
+      "ACL"
+    ];
+
+    const LOCAL_STORAGE_KEY = "rhel9_lab_history_v1";
+
+    // =========================================================================
+    // 2. VALIDATED LOCAL QUESTION BANK (36 RHEL 9 QUESTIONS — 3 PER TOPIC)
+    // =========================================================================
+    const INITIAL_BANK = [
+      // SELinux (3)
+      {
+        id: "SE-01", topic: "SELinux", difficulty: "Básico",
+        question: "Qual comando exibe apenas o modo atual do SELinux no sistema (Enforcing, Permissive ou Disabled)?",
+        hint: "É um comando curto que consulta o estado de imposição (enforce).",
+        expectedCommand: "getenforce",
+        acceptedPatterns: ["^getenforce$"],
+        explanation: "O comando 'getenforce' retorna de forma direta o modo operacional atual do SELinux no kernel. Para detalhes adicionais, usa-se 'sestatus'."
+      },
+      {
+        id: "SE-02", topic: "SELinux", difficulty: "Intermediário",
+        question: "Altere permanentemente o booleano do SELinux 'httpd_can_network_connect' para ativado (on/1).",
+        hint: "Use o comando de configuração de booleanos com a flag de persistência.",
+        expectedCommand: "setsebool -P httpd_can_network_connect on",
+        acceptedPatterns: ["^setsebool\\s+-P\\s+httpd_can_network_connect\\s+(on|1|true)$"],
+        explanation: "A flag '-P' grava a alteração na política persistente do SELinux, sobrevivendo a reinicializações no RHEL 9."
+      },
+      {
+        id: "SE-03", topic: "SELinux", difficulty: "Avançado",
+        question: "Adicione a porta TCP 8081 ao tipo de porta SELinux 'http_port_t' para permitir que o Apache/Nginx escute nessa porta.",
+        hint: "Utilize 'semanage port' com opção de adição (-a), tipo (-t) e protocolo (-p).",
+        expectedCommand: "semanage port -a -t http_port_t -p tcp 8081",
+        acceptedPatterns: ["^semanage\\s+port\\s+-a\\s+-t\\s+http_port_t\\s+-p\\s+tcp\\s+8081$", "^semanage\\s+port\\s+-a\\s+-p\\s+tcp\\s+-t\\s+http_port_t\\s+8081$"],
+        explanation: "No RHEL 9, portas não padrão exigem rotulagem explícita via 'semanage port' (pacote policycoreutils-python-utils) para que serviços confinados possam fazer bind."
+      },
+
+      // Cron (3)
+      {
+        id: "CR-01", topic: "Cron", difficulty: "Básico",
+        question: "Liste as tarefas agendadas no crontab do usuário 'deploy'.",
+        hint: "Use crontab combinando a flag de usuário (-u) e de listagem (-l).",
+        expectedCommand: "crontab -u deploy -l",
+        acceptedPatterns: ["^crontab\\s+-u\\s+deploy\\s+-l$", "^crontab\\s+-l\\s+-u\\s+deploy$"],
+        explanation: "O root pode consultar, editar (-e) ou remover (-r) o crontab de qualquer usuário utilizando '-u <usuario>'."
+      },
+      {
+        id: "CR-02", topic: "Cron", difficulty: "Intermediário",
+        question: "Escreva apenas a expressão de agendamento (5 campos) do cron para executar um script todo dia às 02:30 da madrugada.",
+        hint: "Ordem dos campos: minuto hora dia-do-mês mês dia-da-semana.",
+        expectedCommand: "30 2 * * *",
+        acceptedPatterns: ["^30\\s+0?2\\s+\\*\\s+\\*\\s+\\*$"],
+        explanation: "Na sintaxe Vixie/Cronie do RHEL 9, '30 2 * * *' significa minuto 30, hora 2, todos os dias, meses e dias da semana."
+      },
+      {
+        id: "CR-03", topic: "Cron", difficulty: "Avançado",
+        question: "Verifique o status atual do serviço daemon responsável por executar tarefas cron no RHEL 9.",
+        hint: "O nome da unit do serviço no RHEL 9 termina com a letra 'd'.",
+        expectedCommand: "systemctl status crond",
+        acceptedPatterns: ["^systemctl\\s+status\\s+crond(\\.service)?$"],
+        explanation: "No RHEL 9, o daemon do cron é o 'crond' (diferente de sistemas Debian que usam 'cron')."
+      },
+
+      // SSH (3)
+      {
+        id: "SS-01", topic: "SSH", difficulty: "Básico",
+        question: "Gere um novo par de chaves SSH utilizando o algoritmo moderno Ed25519.",
+        hint: "Use ssh-keygen especificando o tipo (-t).",
+        expectedCommand: "ssh-keygen -t ed25519",
+        acceptedPatterns: ["^ssh-keygen\\s+-t\\s+ed25519(\\s.*)?$"],
+        explanation: "No RHEL 9, Ed25519 é o algoritmo recomendado por ser mais seguro, rápido e gerar chaves compactas."
+      },
+      {
+        id: "SS-02", topic: "SSH", difficulty: "Intermediário",
+        question: "Valide a sintaxe do arquivo /etc/ssh/sshd_config antes de recarregar o serviço SSH.",
+        hint: "Execute o binário do servidor SSH com a flag de teste (-t).",
+        expectedCommand: "sshd -t",
+        acceptedPatterns: ["^sshd\\s+-t$"],
+        explanation: "O comando 'sshd -t' verifica erros de sintaxe e configurações inválidas sem interromper sessões ativas."
+      },
+      {
+        id: "SS-03", topic: "SSH", difficulty: "Avançado",
+        question: "Conecte-se via SSH ao servidor 192.168.10.20 utilizando o usuário 'admin' na porta personalizada 2222.",
+        hint: "Lembre-se que no cliente ssh a porta usa -p minúsculo.",
+        expectedCommand: "ssh -p 2222 admin@192.168.10.20",
+        acceptedPatterns: ["^ssh\\s+-p\\s+2222\\s+admin@192\\.168\\.10\\.20$", "^ssh\\s+admin@192\\.168\\.10\\.20\\s+-p\\s+2222$"],
+        explanation: "O cliente 'ssh' usa '-p' (minúsculo) para porta; já 'scp' e 'sftp' utilizam '-P' (maiúsculo)."
+      },
+
+      // Serviços de inicialização (3)
+      {
+        id: "SV-01", topic: "Serviços de inicialização", difficulty: "Básico",
+        question: "Habilite o serviço 'httpd' para iniciar no boot e inicie-o imediatamente em um único comando.",
+        hint: "Combine systemctl enable com a flag --now.",
+        expectedCommand: "systemctl enable --now httpd",
+        acceptedPatterns: ["^systemctl\\s+enable\\s+--now\\s+httpd(\\.service)?$", "^systemctl\\s+enable\\s+httpd(\\.service)?\\s+--now$"],
+        explanation: "A opção '--now' realiza 'enable' (boot) e 'start' (execução imediata) de forma atômica."
+      },
+      {
+        id: "SV-02", topic: "Serviços de inicialização", difficulty: "Intermediário",
+        question: "Defina o alvo padrão de inicialização do sistema para modo texto multiusuário (sem interface gráfica).",
+        hint: "Use systemctl set-default com o target multi-user.",
+        expectedCommand: "systemctl set-default multi-user.target",
+        acceptedPatterns: ["^systemctl\\s+set-default\\s+multi-user\\.target$"],
+        explanation: "No systemd do RHEL 9, 'multi-user.target' equivale ao antigo runlevel 3."
+      },
+      {
+        id: "SV-03", topic: "Serviços de inicialização", difficulty: "Avançado",
+        question: "Mascarar (impedir completamente a inicialização manual ou automática) o serviço 'bluetooth'.",
+        hint: "O subcomando do systemctl aponta a unit para /dev/null.",
+        expectedCommand: "systemctl mask bluetooth",
+        acceptedPatterns: ["^systemctl\\s+mask\\s+bluetooth(\\.service)?$"],
+        explanation: "O 'mask' cria um symlink para /dev/null, impedindo que o serviço seja iniciado até mesmo por dependências ou manualmente."
+      },
+
+      // GRUB (3)
+      {
+        id: "GR-01", topic: "GRUB", difficulty: "Básico",
+        question: "No RHEL 9, regenere o arquivo de configuração principal do GRUB2 usando o caminho unificado BIOS/UEFI.",
+        hint: "No RHEL 9, /boot/grub2/grub.cfg é o padrão unificado.",
+        expectedCommand: "grub2-mkconfig -o /boot/grub2/grub.cfg",
+        acceptedPatterns: ["^grub2-mkconfig\\s+-o\\s+/boot/grub2/grub\\.cfg$"],
+        explanation: "A partir do RHEL 9, tanto sistemas BIOS quanto UEFI utilizam /boot/grub2/grub.cfg como destino unificado do grub2-mkconfig."
+      },
+      {
+        id: "GR-02", topic: "GRUB", difficulty: "Intermediário",
+        question: "Liste as informações detalhadas de todas as entradas de kernel gerenciadas pelo GRUB2 no RHEL 9 usando o grubby.",
+        hint: "Utilize grubby com a flag --info=ALL.",
+        expectedCommand: "grubby --info=ALL",
+        acceptedPatterns: ["^grubby\\s+--info=ALL$"],
+        explanation: "O utilitário 'grubby' é a ferramenta oficial do RHEL 9 para inspecionar e atualizar entradas BLS (Boot Loader Specification)."
+      },
+      {
+        id: "GR-03", topic: "GRUB", difficulty: "Avançado",
+        question: "Adicione o parâmetro de kernel 'audit=1' a todos os kernels instalados usando o grubby.",
+        hint: "Use --update-kernel=ALL junto com --args.",
+        expectedCommand: "grubby --update-kernel=ALL --args=\"audit=1\"",
+        acceptedPatterns: ["^grubby\\s+--update-kernel=ALL\\s+--args=[\"']?audit=1[\"']?$"],
+        explanation: "Com grubby, é possível aplicar parâmetros persistentes de kernel em todas as entradas BLS sem editar manualmente cada arquivo em /boot/loader/entries/."
+      },
+
+      // Backup (3)
+      {
+        id: "BK-01", topic: "Backup", difficulty: "Básico",
+        question: "Crie um backup compactado com gzip chamado 'etc_backup.tar.gz' contendo o diretório /etc.",
+        hint: "Use tar com as flags -czvf.",
+        expectedCommand: "tar -czvf etc_backup.tar.gz /etc",
+        acceptedPatterns: ["^tar\\s+-[a-zA-Z]*c[a-zA-Z]*z[a-zA-Z]*f\\s+etc_backup\\.tar\\.gz\\s+/etc/?$"],
+        explanation: "As flags: -c (create), -z (gzip), -v (verbose) e -f (nome do arquivo)."
+      },
+      {
+        id: "BK-02", topic: "Backup", difficulty: "Intermediário",
+        question: "Sincronize o diretório '/srv/dados/' para '/backup/dados/' preservando atributos, ACLs e xattrs com saída verbosa.",
+        hint: "No rsync, combine -a, -A, -X e -v.",
+        expectedCommand: "rsync -aAXv /srv/dados/ /backup/dados/",
+        acceptedPatterns: ["^rsync\\s+-[a-zA-Z]*a[a-zA-Z]*A[a-zA-Z]*X[a-zA-Z]*\\s+/srv/dados/?\\s+/backup/dados/?$"],
+        explanation: "As opções -A (ACLs) e -X (extended attributes, incluindo contextos SELinux) são essenciais em backups fiéis no RHEL 9."
+      },
+      {
+        id: "BK-03", topic: "Backup", difficulty: "Avançado",
+        question: "Crie o arquivo 'web.tar.gz' do diretório '/var/www' preservando contextos SELinux, ACLs e atributos estendidos no tar.",
+        hint: "Adicione as flags longas --selinux --acls --xattrs.",
+        expectedCommand: "tar --selinux --acls --xattrs -czvf web.tar.gz /var/www",
+        acceptedPatterns: ["^tar\\s+.*--selinux.*--acls.*--xattrs.*-?[czvf]+\\s+web\\.tar\\.gz\\s+/var/www/?$", "^tar\\s+-[a-zA-Z]*c[a-zA-Z]*z[a-zA-Z]*f\\s+web\\.tar\\.gz\\s+.*--selinux.*--acls.*--xattrs.*\\s+/var/www/?$"],
+        explanation: "Sem --selinux --acls --xattrs, o tar pode omitir metadados de segurança cruciais durante restaurações no RHEL 9."
+      },
+
+      // Firewall (3)
+      {
+        id: "FW-01", topic: "Firewall", difficulty: "Básico",
+        question: "Verifique se o daemon firewalld está ativo e respondendo corretamente usando firewall-cmd.",
+        hint: "Use a opção --state.",
+        expectedCommand: "firewall-cmd --state",
+        acceptedPatterns: ["^firewall-cmd\\s+--state$"],
+        explanation: "Retorna 'running' se o serviço firewalld estiver operacional."
+      },
+      {
+        id: "FW-02", topic: "Firewall", difficulty: "Intermediário",
+        question: "Libere permanentemente o serviço 'https' na zona padrão do firewalld.",
+        hint: "Combine --add-service=https com --permanent.",
+        expectedCommand: "firewall-cmd --add-service=https --permanent",
+        acceptedPatterns: ["^firewall-cmd\\s+--add-service=https\\s+--permanent$", "^firewall-cmd\\s+--permanent\\s+--add-service=https$"],
+        explanation: "A flag '--permanent' garante persistência após recarga/reboot; lembre-se de executar 'firewall-cmd --reload' em seguida."
+      },
+      {
+        id: "FW-03", topic: "Firewall", difficulty: "Avançado",
+        question: "Aplique imediatamente as regras permanentes no firewalld em execução sem derrubar conexões ativas.",
+        hint: "Use a flag --reload.",
+        expectedCommand: "firewall-cmd --reload",
+        acceptedPatterns: ["^firewall-cmd\\s+--reload$"],
+        explanation: "'--reload' recarrega regras permanentes preservando o estado das conexões estabelecidas."
+      },
+
+      // Verificação de Hardware (Momento da inicialização) (3)
+      {
+        id: "HW-01", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Básico",
+        question: "Exiba as mensagens do ring buffer do kernel (boot/hardware) com timestamps legíveis para humanos.",
+        hint: "Use dmesg com a flag -T.",
+        expectedCommand: "dmesg -T",
+        acceptedPatterns: ["^dmesg\\s+-T$"],
+        explanation: "A opção '-T' converte o tempo desde o boot em data/hora legíveis no RHEL 9."
+      },
+      {
+        id: "HW-02", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Intermediário",
+        question: "Consulte apenas as mensagens do kernel referentes à inicialização atual usando journalctl.",
+        hint: "Combine as flags -k (kernel) e -b (boot atual).",
+        expectedCommand: "journalctl -k -b",
+        acceptedPatterns: ["^journalctl\\s+-k\\s+-b$", "^journalctl\\s+-b\\s+-k$", "^journalctl\\s+-kb$"],
+        explanation: "No RHEL 9, 'journalctl -k -b' equivale ao dmesg filtrado para o boot atual e com suporte a logs persistentes."
+      },
+      {
+        id: "HW-03", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Avançado",
+        question: "Exiba apenas erros e avisos (err e warn) registrados no ring buffer do kernel via dmesg.",
+        hint: "Utilize --level=err,warn.",
+        expectedCommand: "dmesg --level=err,warn",
+        acceptedPatterns: ["^dmesg\\s+--level=err,warn$", "^dmesg\\s+--level=warn,err$", "^dmesg\\s+-l\\s+err,warn$"],
+        explanation: "Filtrar por severidade acelera o diagnóstico de falhas de driver, memória ou disco durante o boot."
+      },
+
+      // Gerenciamento de Usuário (3)
+      {
+        id: "US-01", topic: "Gerenciamento de Usuário", difficulty: "Básico",
+        question: "Adicione o usuário 'carlos' ao grupo suplementar 'wheel' mantendo todos os grupos atuais dele.",
+        hint: "Use usermod com -aG.",
+        expectedCommand: "usermod -aG wheel carlos",
+        acceptedPatterns: ["^usermod\\s+-aG\\s+wheel\\s+carlos$"],
+        explanation: "O uso conjunto de '-a' (append) com '-G' evita que os demais grupos suplementares do usuário sejam sobrescritos."
+      },
+      {
+        id: "US-02", topic: "Gerenciamento de Usuário", difficulty: "Intermediário",
+        question: "Exiba as informações de expiração e política de senha do usuário 'ana'.",
+        hint: "Utilize o comando chage com -l.",
+        expectedCommand: "chage -l ana",
+        acceptedPatterns: ["^chage\\s+-l\\s+ana$"],
+        explanation: "'chage -l' mostra última troca de senha, validade máxima, aviso e expiração da conta."
+      },
+      {
+        id: "US-03", topic: "Gerenciamento de Usuário", difficulty: "Avançado",
+        question: "Crie o usuário 'suporte' com diretório home, shell /bin/bash e grupo suplementar 'wheel'.",
+        hint: "Use useradd combinando -m, -s e -G.",
+        expectedCommand: "useradd -m -s /bin/bash -G wheel suporte",
+        acceptedPatterns: ["^useradd\\s+.*-m.*-s\\s+/bin/bash.*-G\\s+wheel\\s+suporte$", "^useradd\\s+.*-G\\s+wheel.*-s\\s+/bin/bash.*-m\\s+suporte$"],
+        explanation: "Criar usuários com shell e grupo administrativo explícitos é rotina essencial em servidores RHEL 9."
+      },
+
+      // Gerenciamento de Discos (3)
+      {
+        id: "DK-01", topic: "Gerenciamento de Discos", difficulty: "Básico",
+        question: "Liste os dispositivos de bloco exibindo informações de filesystem, UUID e pontos de montagem.",
+        hint: "Use lsblk com a flag -f.",
+        expectedCommand: "lsblk -f",
+        acceptedPatterns: ["^lsblk\\s+-f$"],
+        explanation: "'lsblk -f' é indispensável para inspecionar UUIDs e tipos de sistema de arquivos (como XFS, padrão no RHEL 9) antes de editar /etc/fstab."
+      },
+      {
+        id: "DK-02", topic: "Gerenciamento de Discos", difficulty: "Intermediário",
+        question: "Formate a partição '/dev/sdb1' com o sistema de arquivos padrão do RHEL 9 (XFS).",
+        hint: "Use mkfs.xfs.",
+        expectedCommand: "mkfs.xfs /dev/sdb1",
+        acceptedPatterns: ["^mkfs\\.xfs\\s+/dev/sdb1$"],
+        explanation: "O XFS é o sistema de arquivos padrão do Red Hat Enterprise Linux 9."
+      },
+      {
+        id: "DK-03", topic: "Gerenciamento de Discos", difficulty: "Avançado",
+        question: "Expanda o volume lógico '/dev/vg_dados/lv_app' adicionando 2G e redimensione automaticamente o filesystem.",
+        hint: "Use lvextend com -r e -L +2G.",
+        expectedCommand: "lvextend -r -L +2G /dev/vg_dados/lv_app",
+        acceptedPatterns: ["^lvextend\\s+-r\\s+-L\\s+\\+2G\\s+/dev/vg_dados/lv_app$", "^lvextend\\s+-L\\s+\\+2G\\s+-r\\s+/dev/vg_dados/lv_app$"],
+        explanation: "A flag '-r' (--resizefs) aciona automaticamente o xfs_growfs ou resize2fs sem precisar executar um segundo comando."
+      },
+
+      // Logs (3)
+      {
+        id: "LG-01", topic: "Logs", difficulty: "Básico",
+        question: "Acompanhe em tempo real os logs do serviço 'sshd' via journalctl.",
+        hint: "Combine -u sshd com -f.",
+        expectedCommand: "journalctl -u sshd -f",
+        acceptedPatterns: ["^journalctl\\s+-u\\s+sshd(\\.service)?\\s+-f$", "^journalctl\\s+-f\\s+-u\\s+sshd(\\.service)?$"],
+        explanation: "A flag '-f' (--follow) funciona como 'tail -f' especificamente para os registros do systemd-journald."
+      },
+      {
+        id: "LG-02", topic: "Logs", difficulty: "Intermediário",
+        question: "Filtre os logs da inicialização atual exibindo apenas mensagens de prioridade 'err' (erro) ou superior.",
+        hint: "Combine -p err com -b.",
+        expectedCommand: "journalctl -p err -b",
+        acceptedPatterns: ["^journalctl\\s+-p\\s+err\\s+-b$", "^journalctl\\s+-b\\s+-p\\s+err$"],
+        explanation: "Reduz o ruído nos logs do boot atual focando imediatamente em falhas críticas."
+      },
+      {
+        id: "LG-03", topic: "Logs", difficulty: "Avançado",
+        question: "Exiba as entradas de log do sistema registradas desde '1 hour ago' usando journalctl.",
+        hint: "Use a opção --since.",
+        expectedCommand: "journalctl --since \"1 hour ago\"",
+        acceptedPatterns: ["^journalctl\\s+--since\\s+[\"']1 hour ago[\"']$"],
+        explanation: "O parâmetro '--since' aceita intervalos relativos em inglês e timestamps ISO."
+      },
+
+      // ACL (3)
+      {
+        id: "AC-01", topic: "ACL", difficulty: "Básico",
+        question: "Visualize as Listas de Controle de Acesso (ACLs) aplicadas ao arquivo '/srv/relatorio.txt'.",
+        hint: "Use o comando getfacl.",
+        expectedCommand: "getfacl /srv/relatorio.txt",
+        acceptedPatterns: ["^getfacl\\s+/srv/relatorio\\.txt$"],
+        explanation: "O 'getfacl' exibe proprietário, grupo, máscara e permissões estendidas por usuário/grupo."
+      },
+      {
+        id: "AC-02", topic: "ACL", difficulty: "Intermediário",
+        question: "Conceda permissão de leitura e escrita (rw) ao usuário 'joao' no arquivo '/srv/relatorio.txt' via ACL.",
+        hint: "Use setfacl -m u:joao:rw.",
+        expectedCommand: "setfacl -m u:joao:rw /srv/relatorio.txt",
+        acceptedPatterns: ["^setfacl\\s+-m\\s+u:joao:rw-?\\s+/srv/relatorio\\.txt$"],
+        explanation: "ACLs permitem granularidade além do modelo tradicional ugo/rwx no Linux."
+      },
+      {
+        id: "AC-03", topic: "ACL", difficulty: "Avançado",
+        question: "Remova todas as entradas de ACL estendidas do diretório '/srv/compartilhado'.",
+        hint: "Use setfacl com a opção -b (remove-all).",
+        expectedCommand: "setfacl -b /srv/compartilhado",
+        acceptedPatterns: ["^setfacl\\s+-b\\s+/srv/compartilhado/?$"],
+        explanation: "A flag '-b' remove todas as ACLs estendidas, mantendo apenas as permissões POSIX básicas."
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    const state = {
+      activeTab: "simulado",
+      batchNumber: 1,
+      batchSourceLabel: "Banco Inicial RHEL 9",
+      dynamicQueue: [],        // Pre-fetched 25 questions from Gemini API
+      isFetchingBatch: false,
+      questions: [],           // Current 25-question session
+      currentIndex: 0,
+      answers: [],             // { questionId, topic, difficulty, question, userCmd, expectedCommand, status, score, feedback, method, timestamp }
+      timerSeconds: 0,
+      timerInterval: null,
+      sessionFinished: false,
+      currentReport: null,
+      historySessions: [],     // All saved sessions
+      historyQuestions: [],    // Flattened saved question attempts
+      historyView: "sessions", // "sessions" | "questions"
+      reviewFilter: "all",
+      // Firebase
+      db: null,
+      auth: null,
+      user: null,
+      appId: typeof __app_id !== "undefined" ? __app_id : "rhel9-lab-default",
+      useFirestore: false
+    };
+
+    // =========================================================================
+    // 4. UTILITIES (FISHER-YATES, TOAST, MODAL, COPY)
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      const colors = {
+        success: "border-[#3FB950]/50 bg-[#161B22] text-[#3FB950]",
+        warning: "border-[#D29922]/50 bg-[#161B22] text-[#D29922]",
+        error: "border-[#F85149]/50 bg-[#161B22] text-[#F85149]",
+        info: "border-[#58A6FF]/50 bg-[#161B22] text-[#58A6FF]"
+      };
+      el.className = `px-4 py-3 rounded-xl border shadow-xl text-xs font-medium animate-fade-in ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s";
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+
+    function openConfirmModal(title, message, onAccept) {
+      const modal = document.getElementById("confirmModal");
+      document.getElementById("confirmModalTitle").textContent = title;
+      document.getElementById("confirmModalMessage").textContent = message;
+      modal.classList.remove("hidden");
+      const acceptBtn = document.getElementById("confirmModalAccept");
+      const cancelBtn = document.getElementById("confirmModalCancel");
+
+      const cleanup = () => {
+        modal.classList.add("hidden");
+        acceptBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+      cancelBtn.onclick = cleanup;
+      acceptBtn.onclick = () => {
+        cleanup();
+        onAccept();
+      };
+    }
+
+    function copyToClipboard(text) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("Comando copiado para a área de transferência!", "success");
+      } catch (e) {
+        showToast("Não foi possível copiar o comando.", "error");
+      }
+    }
+
+    function setApiBadge(status, label) {
+      const dot = document.getElementById("apiStatusDot");
+      const txt = document.getElementById("apiStatusText");
+      txt.textContent = label;
+      dot.className = "w-2 h-2 rounded-full";
+      if (status === "active") dot.classList.add("bg-[#3FB950]", "pulse-dot");
+      else if (status === "loading") dot.classList.add("bg-[#D29922]", "pulse-dot");
+      else dot.classList.add("bg-[#58A6FF]");
+    }
+
+    // =========================================================================
+    // 5. FIREBASE FIRESTORE + LOCALSTORAGE FALLBACK
+    // =========================================================================
+    async function initStorage() {
+      // Load localStorage immediately so UI is instant
+      loadFromLocalStorage();
+
+      // Try initializing Firestore if environment config exists
+      try {
+        if (typeof __firebase_config !== "undefined" && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          state.auth = getAuth(app);
+          state.db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await signInWithCustomToken(state.auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(state.auth);
+          }
+          state.user = state.auth.currentUser;
+          if (state.user) {
+            state.useFirestore = true;
+            document.getElementById("storageStatusText").textContent = "Cloud Sync Ativo";
+            await loadFromFirestore();
+          }
+        }
+      } catch (err) {
+        console.debug("Firestore fallback to localStorage:", err?.message || err);
+        state.useFirestore = false;
+        document.getElementById("storageStatusText").textContent = "Sync Local";
+      }
+      updateHistoryNavCount();
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.sessions)) state.historySessions = parsed.sessions;
+        if (Array.isArray(parsed.questions)) state.historyQuestions = parsed.questions;
+      } catch (e) {
+        console.debug("Erro ao ler localStorage:", e);
+      }
+    }
+
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+          sessions: state.historySessions,
+          questions: state.historyQuestions
+        }));
+      } catch (e) {
+        console.debug("Erro ao salvar localStorage:", e);
+      }
+    }
+
+    async function loadFromFirestore() {
+      if (!state.useFirestore || !state.user) return;
+      try {
+        const sessionsCol = collection(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions");
+        const snap = await getDocs(sessionsCol);
+        const loadedSessions = [];
+        const loadedQuestions = [];
+        snap.forEach(d => {
+          const data = d.data();
+          const parsedAnswers = typeof data.answersJson === "string" ? JSON.parse(data.answersJson) : (data.answers || []);
+          loadedSessions.push({ ...data, id: d.id, answers: parsedAnswers });
+          parsedAnswers.forEach(a => loadedQuestions.push(a));
+        });
+        loadedSessions.sort((a, b) => new Date(b.dateIso) - new Date(a.dateIso));
+        if (loadedSessions.length > 0) {
+          state.historySessions = loadedSessions;
+          state.historyQuestions = loadedQuestions;
+          saveToLocalStorage();
+        }
+      } catch (err) {
+        console.debug("Erro ao carregar Firestore:", err?.message || err);
+      }
+    }
+
+    async function persistSession(sessionRecord) {
+      state.historySessions.unshift(sessionRecord);
+      state.historyQuestions = [...sessionRecord.answers, ...state.historyQuestions];
+      saveToLocalStorage();
+      updateHistoryNavCount();
+
+      if (state.useFirestore && state.user) {
+        try {
+          const sessionsCol = collection(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions");
+          await addDoc(sessionsCol, {
+            dateIso: sessionRecord.dateIso,
+            score: sessionRecord.score,
+            totalQuestions: sessionRecord.totalQuestions,
+            percent: sessionRecord.percent,
+            performanceLabel: sessionRecord.performanceLabel,
+            marketLevel: sessionRecord.marketLevel,
+            durationSec: sessionRecord.durationSec,
+            batchSourceLabel: sessionRecord.batchSourceLabel,
+            answersJson: JSON.stringify(sessionRecord.answers)
+          });
+        } catch (err) {
+          console.debug("Erro ao gravar sessão no Firestore:", err?.message || err);
+        }
+      }
+    }
+
+    async function clearAllHistory() {
+      state.historySessions = [];
+      state.historyQuestions = [];
+      saveToLocalStorage();
+      updateHistoryNavCount();
+
+      if (state.useFirestore && state.user) {
+        try {
+          const sessionsCol = collection(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions");
+          const snap = await getDocs(sessionsCol);
+          for (const d of snap.docs) {
+            await deleteDoc(doc(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions", d.id));
+          }
+        } catch (err) {
+          console.debug("Erro ao limpar Firestore:", err?.message || err);
+        }
+      }
+      renderHistoryTab();
+      showToast("Histórico limpo com sucesso.", "success");
+    }
+
+    function updateHistoryNavCount() {
+      document.getElementById("navHistoryCount").textContent = String(state.historySessions.length);
+    }
+
+    // =========================================================================
+    // 6. GEMINI API INTEGRATION (DYNAMIC QUESTIONS + SEMANTIC EVALUATION)
+    // =========================================================================
+    async function callGeminiWithRetry(payload, maxRetries = 2) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return await response.json();
+        } catch (err) {
+          if (attempt === maxRetries) throw err;
+          await new Promise(res => setTimeout(res, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    async function fetchDynamicQuestionsFromGemini(silent = false) {
+      if (state.isFetchingBatch) return null;
+      state.isFetchingBatch = true;
+      setApiBadge("loading", "Gerando novas questões...");
+      document.getElementById("refreshIconHeader").classList.add("animate-spin");
+
+      const recentCmds = state.answers.slice(-12).map(a => a.expectedCommand).join(" | ");
+      const prompt = `Gere exatamente 25 questões inéditas e práticas de linha de comando para Red Hat Enterprise Linux 9 (RHEL 9) em português brasileiro.
+Distribuição OBRIGATÓRIA:
+- Exatamente 2 questões de cada um destes 12 tópicos (24 questões) + 1 questão extra aleatória de qualquer um deles = 25 questões:
+${TOPICS.map(t => `- ${t}`).join("\n")}
+
+Regras técnicas do RHEL 9:
+- Filesystem padrão é XFS.
+- grub2-mkconfig usa sempre -o /boot/grub2/grub.cfg (unificado BIOS/UEFI).
+- Firewall usa firewall-cmd (firewalld).
+- Serviços usam systemctl.
+- Não repita estes comandos recentes: ${recentCmds || "nenhum"}
+
+Retorne APENAS um array JSON de objetos com as propriedades:
+id (string curta ex: "DYN-01"),
+topic (string EXATAMENTE igual a um dos 12 tópicos acima),
+difficulty ("Básico" | "Intermediário" | "Avançado"),
+question (enunciado prático claro especificando nomes, portas ou caminhos exatos),
+expectedCommand (comando canônico RHEL 9),
+explanation (explicação técnica detalhada).`;
+
+      try {
+        const payload = {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  id: { type: "STRING" },
+                  topic: { type: "STRING" },
+                  difficulty: { type: "STRING" },
+                  question: { type: "STRING" },
+                  expectedCommand: { type: "STRING" },
+                  explanation: { type: "STRING" }
+                },
+                required: ["id", "topic", "difficulty", "question", "expectedCommand", "explanation"]
+              }
+            }
+          }
+        };
+
+        const result = await callGeminiWithRetry(payload, 1);
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error("Resposta vazia da API");
+        const parsed = JSON.parse(text);
+        if (!Array.isArray(parsed) || parsed.length < 12) throw new Error("Lote inválido");
+
+        const normalized = parsed.slice(0, 25).map((q, idx) => ({
+          id: q.id || `API-${idx + 1}`,
+          topic: TOPICS.includes(q.topic) ? q.topic : TOPICS[idx % TOPICS.length],
+          difficulty: ["Básico", "Intermediário", "Avançado"].includes(q.difficulty) ? q.difficulty : "Intermediário",
+          question: q.question,
+          expectedCommand: q.expectedCommand,
+          acceptedPatterns: [],
+          explanation: q.explanation || ""
+        }));
+
+        state.dynamicQueue = shuffleArray(normalized);
+        document.getElementById("prefetchBadge").classList.remove("hidden");
+        setApiBadge("active", "API Dinâmica Ativa");
+        if (!silent) showToast("Novo lote de 25 questões dinâmicas carregado via Gemini API!", "success");
+        return state.dynamicQueue;
+      } catch (err) {
+        console.debug("Gemini API fallback:", err?.message || err);
+        setApiBadge("fallback", "Banco Local + Sync");
+        if (!silent) showToast("API indisponível no momento. Usando novo embaralhamento do banco local (36 questões).", "warning");
+        return null;
+      } finally {
+        state.isFetchingBatch = false;
+        document.getElementById("refreshIconHeader").classList.remove("animate-spin");
+      }
+    }
+
+    async function evaluateCommandSemantically(question, userCmd) {
+      const prompt = `Avalie o comando Linux digitado pelo aluno para o seguinte cenário no Red Hat Enterprise Linux 9 (RHEL 9):
+Tópico: ${question.topic}
+Enunciado: ${question.question}
+Gabarito esperado: ${question.expectedCommand}
+Comando digitado pelo aluno: ${userCmd}
+
+Regras de avaliação:
+- "correct" (score 1): o comando resolve corretamente o problema no RHEL 9 (aceite ordem diferente de flags ou ferramentas equivalentes válidas).
+- "partial" (score 0.5): o comando está quase certo, mas esqueceu uma flag importante (ex: esqueceu --permanent no firewall-cmd quando exigido, esqueceu -P no setsebool, ou esqueceu -r no lvextend).
+- "incorrect" (score 0): comando errado ou que não resolve o cenário.
+
+Retorne JSON com: status ("correct" | "partial" | "incorrect"), score (1 | 0.5 | 0), feedback (explicação curta em português brasileiro).`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              status: { type: "STRING" },
+              score: { type: "NUMBER" },
+              feedback: { type: "STRING" }
+            },
+            required: ["status", "score", "feedback"]
+          }
+        }
+      };
+
+      const result = await callGeminiWithRetry(payload, 1);
+      const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error("Sem resposta semântica");
+      return JSON.parse(text);
+    }
+
+    // =========================================================================
+    // 7. BUILD 25-QUESTION SESSION (GUARANTEED 12-TOPIC COVERAGE)
+    // =========================================================================
+    function buildLocal25Questions() {
+      const byTopic = {};
+      TOPICS.forEach(t => byTopic[t] = shuffleArray(INITIAL_BANK.filter(q => q.topic === t)));
+
+      const selected = [];
+      const leftovers = [];
+      TOPICS.forEach(t => {
+        selected.push(byTopic[t][0], byTopic[t][1]);
+        if (byTopic[t][2]) leftovers.push(byTopic[t][2]);
+      });
+
+      const extra = shuffleArray(leftovers)[0];
+      if (extra) selected.push(extra);
+      return shuffleArray(selected);
+    }
+
+    function startSession(useDynamic = false) {
+      if (useDynamic && state.dynamicQueue.length >= 12) {
+        state.batchNumber += 1;
+        state.questions = state.dynamicQueue;
+        state.dynamicQueue = [];
+        state.batchSourceLabel = `API Dinâmica • Lote #${state.batchNumber}`;
+        document.getElementById("prefetchBadge").classList.add("hidden");
+      } else {
+        state.questions = buildLocal25Questions();
+        state.batchSourceLabel = state.batchNumber > 1 ? `Banco Local • Rodada #${state.batchNumber}` : "Banco Inicial RHEL 9";
+      }
+
+      state.currentIndex = 0;
+      state.answers = [];
+      state.timerSeconds = 0;
+      state.sessionFinished = false;
+      state.currentReport = null;
+
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        if (!state.sessionFinished) {
+          state.timerSeconds += 1;
+          document.getElementById("sessionTimer").textContent = formatTime(state.timerSeconds);
+        }
+      }, 1000);
+
+      renderTopicsChips();
+      renderCurrentQuestion();
+      switchTab("simulado");
+    }
+
+    // =========================================================================
+    // 8. RENDER SIMULADO & HANDLE SUBMISSIONS
+    // =========================================================================
+    function renderTopicsChips() {
+      const grid = document.getElementById("topicsChipGrid");
+      grid.innerHTML = TOPICS.map(t => {
+        const count = state.answers.filter(a => a.topic === t).length;
+        const active = state.questions[state.currentIndex]?.topic === t;
+        const cls = active
+          ? "bg-[#EE0000]/20 text-[#FF6B6B] border-[#EE0000]/50"
+          : count > 0
+          ? "bg-[#3FB950]/10 text-[#3FB950] border-[#3FB950]/30"
+          : "bg-[#0D1117] text-[#8B949E] border-[#30363D]";
+        return `<span class="text-[11px] font-medium px-2.5 py-1 rounded-md border ${cls}">${t}${count > 0 ? ` (${count})` : ""}</span>`;
+      }).join("");
+    }
+
+    function renderCurrentQuestion() {
+      const q = state.questions[state.currentIndex];
+      if (!q) return;
+
+      const total = state.questions.length;
+      const num = state.currentIndex + 1;
+      document.getElementById("questionCounter").textContent = `Questão ${num} de ${total}`;
+      document.getElementById("navProgressBadge").textContent = `${num}/${total}`;
+      document.getElementById("batchSourceBadge").textContent = state.batchSourceLabel;
+      document.getElementById("progressBarFill").style.width = `${Math.round((num / total) * 100)}%`;
+
+      const scoreSum = state.answers.reduce((acc, a) => acc + a.score, 0);
+      document.getElementById("liveScore").textContent = scoreSum.toFixed(1);
+
+      document.getElementById("questionTopicBadge").textContent = q.topic;
+      const diffBadge = document.getElementById("questionDifficultyBadge");
+      diffBadge.textContent = q.difficulty;
+      diffBadge.className = "text-xs font-medium px-2.5 py-1 rounded-md border " + (
+        q.difficulty === "Básico"
+          ? "bg-[#3FB950]/15 text-[#3FB950] border-[#3FB950]/30"
+          : q.difficulty === "Intermediário"
+          ? "bg-[#D29922]/15 text-[#D29922] border-[#D29922]/30"
+          : "bg-[#F85149]/15 text-[#F85149] border-[#F85149]/30"
+      );
+
+      document.getElementById("questionIdLabel").textContent = `#ID: ${q.id}`;
+      document.getElementById("questionText").textContent = q.question;
+
+      const input = document.getElementById("commandInput");
+      input.value = "";
+      input.disabled = false;
+      input.focus();
+
+      document.getElementById("feedbackPanel").classList.add("hidden");
+      document.getElementById("btnExecute").classList.remove("hidden");
+      document.getElementById("btnSkip").disabled = false;
+      document.getElementById("btnNextQuestion").classList.add("hidden");
+
+      // Background prefetch when user reaches question 20
+      if (num === 20 && state.dynamicQueue.length === 0 && !state.isFetchingBatch) {
+        fetchDynamicQuestionsFromGemini(true);
+      }
+      renderTopicsChips();
+    }
+
+    function normalizeCmd(cmd) {
+      return cmd.trim().replace(/\s+/g, " ");
+    }
+
+    function showFeedbackPanel(record) {
+      const panel = document.getElementById("feedbackPanel");
+      const badge = document.getElementById("feedbackBadge");
+      panel.classList.remove("hidden", "border-[#3FB950]/50", "bg-[#3FB950]/5", "border-[#D29922]/50", "bg-[#D29922]/5", "border-[#F85149]/50", "bg-[#F85149]/5", "border-[#30363D]", "bg-[#161B22]");
+
+      if (record.status === "correct") {
+        panel.classList.add("border-[#3FB950]/50", "bg-[#3FB950]/5");
+        badge.className = "px-2.5 py-1 rounded-md font-bold text-xs uppercase bg-[#3FB950]/20 text-[#3FB950] border border-[#3FB950]/40";
+        badge.textContent = "CORRETO (+1.0 pt)";
+      } else if (record.status === "partial") {
+        panel.classList.add("border-[#D29922]/50", "bg-[#D29922]/5");
+        badge.className = "px-2.5 py-1 rounded-md font-bold text-xs uppercase bg-[#D29922]/20 text-[#D29922] border border-[#D29922]/40";
+        badge.textContent = "PARCIALMENTE CORRETO (+0.5 pt)";
+      } else if (record.status === "skipped") {
+        panel.classList.add("border-[#30363D]", "bg-[#161B22]");
+        badge.className = "px-2.5 py-1 rounded-md font-bold text-xs uppercase bg-[#30363D] text-[#E6EDF3]";
+        badge.textContent = "PULADO (0 pt)";
+      } else {
+        panel.classList.add("border-[#F85149]/50", "bg-[#F85149]/5");
+        badge.className = "px-2.5 py-1 rounded-md font-bold text-xs uppercase bg-[#F85149]/20 text-[#F85149] border border-[#F85149]/40";
+        badge.textContent = "INCORRETO (0 pt)";
+      }
+
+      document.getElementById("feedbackEvalMethod").textContent = record.method ? `• ${record.method}` : "";
+      document.getElementById("feedbackUserCmd").textContent = record.userCmd || "(nenhum comando digitado)";
+      document.getElementById("feedbackExpectedCmd").textContent = record.expectedCommand;
+      document.getElementById("feedbackExplanation").textContent = record.feedback || "";
+
+      document.getElementById("commandInput").disabled = true;
+      document.getElementById("btnExecute").classList.add("hidden");
+      document.getElementById("btnSkip").disabled = true;
+
+      const nextBtn = document.getElementById("btnNextQuestion");
+      nextBtn.classList.remove("hidden");
+      nextBtn.textContent = state.currentIndex + 1 >= state.questions.length ? "Ver Relatório Final →" : "Próxima Questão →";
+
+      const scoreSum = state.answers.reduce((acc, a) => acc + a.score, 0);
+      document.getElementById("liveScore").textContent = scoreSum.toFixed(1);
+    }
+
+    async function handleExecuteAnswer() {
+      const input = document.getElementById("commandInput");
+      if (input.disabled) {
+        goToNextQuestion();
+        return;
+      }
+
+      const raw = normalizeCmd(input.value);
+      if (!raw) {
+        showToast("Digite um comando RHEL 9 antes de executar (ou clique em Pular).", "warning");
+        input.focus();
+        return;
+      }
+
+      const q = state.questions[state.currentIndex];
+      const expectedNorm = normalizeCmd(q.expectedCommand);
+
+      let matched = raw.toLowerCase() === expectedNorm.toLowerCase();
+      if (!matched && Array.isArray(q.acceptedPatterns)) {
+        matched = q.acceptedPatterns.some(pat => new RegExp(pat, "i").test(raw));
+      }
+
+      if (matched) {
+        const record = {
+          questionId: q.id,
+          topic: q.topic,
+          difficulty: q.difficulty,
+          question: q.question,
+          userCmd: raw,
+          expectedCommand: q.expectedCommand,
+          status: "correct",
+          score: 1,
+          feedback: q.explanation,
+          method: "Validação exata local",
+          timestamp: new Date().toISOString()
+        };
+        state.answers.push(record);
+        showFeedbackPanel(record);
+        return;
+      }
+
+      // Semantic evaluation via Gemini API
+      const btnText = document.getElementById("btnExecuteText");
+      const spinner = document.getElementById("btnExecuteSpinner");
+      btnText.textContent = "Avaliando...";
+      spinner.classList.remove("hidden");
+      input.disabled = true;
+
+      try {
+        const aiEval = await evaluateCommandSemantically(q, raw);
+        const status = ["correct", "partial", "incorrect"].includes(aiEval.status) ? aiEval.status : "incorrect";
+        const score = status === "correct" ? 1 : status === "partial" ? 0.5 : 0;
+        const record = {
+          questionId: q.id,
+          topic: q.topic,
+          difficulty: q.difficulty,
+          question: q.question,
+          userCmd: raw,
+          expectedCommand: q.expectedCommand,
+          status,
+          score,
+          feedback: `${aiEval.feedback} ${q.explanation}`,
+          method: "Avaliação semântica Gemini IA",
+          timestamp: new Date().toISOString()
+        };
+        state.answers.push(record);
+        showFeedbackPanel(record);
+      } catch (err) {
+        // Fallback if offline
+        const record = {
+          questionId: q.id,
+          topic: q.topic,
+          difficulty: q.difficulty,
+          question: q.question,
+          userCmd: raw,
+          expectedCommand: q.expectedCommand,
+          status: "incorrect",
+          score: 0,
+          feedback: q.explanation,
+          method: "Validação local (API offline)",
+          timestamp: new Date().toISOString()
+        };
+        state.answers.push(record);
+        showFeedbackPanel(record);
+      } finally {
+        btnText.textContent = "Executar";
+        spinner.classList.add("hidden");
+      }
+    }
+
+    function handleSkipQuestion() {
+      const q = state.questions[state.currentIndex];
+      const record = {
+        questionId: q.id,
+        topic: q.topic,
+        difficulty: q.difficulty,
+        question: q.question,
+        userCmd: "",
+        expectedCommand: q.expectedCommand,
+        status: "skipped",
+        score: 0,
+        feedback: q.explanation,
+        method: "Questão pulada",
+        timestamp: new Date().toISOString()
+      };
+      state.answers.push(record);
+      showFeedbackPanel(record);
+    }
+
+    function goToNextQuestion() {
+      if (state.currentIndex + 1 >= state.questions.length) {
+        finishSession();
+      } else {
+        state.currentIndex += 1;
+        renderCurrentQuestion();
+      }
+    }
+
+    // =========================================================================
+    // 9. FINISH SESSION & PERFORMANCE REPORT
+    // =========================================================================
+    async function finishSession() {
+      if (state.answers.length === 0) {
+        showToast("Responda pelo menos uma questão antes de finalizar.", "warning");
+        return;
+      }
+
+      state.sessionFinished = true;
+      if (state.timerInterval) clearInterval(state.timerInterval);
+
+      const totalQuestions = state.answers.length;
+      const score = state.answers.reduce((acc, a) => acc + a.score, 0);
+      const percent = Math.round((score / totalQuestions) * 100);
+
+      let performanceLabel = "PÉSSIMO";
+      let performanceSub = "Desempenho abaixo do esperado. Revise os comandos básicos e refaça o simulado.";
+      if (percent >= 70) {
+        performanceLabel = "BOM";
+        performanceSub = percent >= 90
+          ? "Excelente desempenho! Domínio sólido dos comandos do RHEL 9."
+          : "Bom desempenho! Continue praticando para atingir o nível máximo.";
+      } else if (percent >= 40) {
+        performanceLabel = "RUIM";
+        performanceSub = "Desempenho mediano. Foque nos tópicos sinalizados em vermelho abaixo.";
+      }
+
+      let marketLevel = "BÁSICO";
+      let marketSub = "Nível Iniciante — recomenda-se praticar fundamentos de administração RHEL 9 diariamente.";
+      if (percent >= 80) {
+        marketLevel = "AVANÇADO";
+        marketSub = "Pronto para atuação Pleno/Sênior e provas práticas como RHCSA/RHCE.";
+      } else if (percent >= 50) {
+        marketLevel = "INTERMEDIÁRIO";
+        marketSub = "Nível Júnior/Pleno em consolidação — reforçar tópicos críticos como SELinux, GRUB, ACL e LVM/XFS.";
+      }
+
+      const sessionRecord = {
+        id: `local-${Date.now()}`,
+        dateIso: new Date().toISOString(),
+        score,
+        totalQuestions,
+        percent,
+        performanceLabel,
+        performanceSub,
+        marketLevel,
+        marketSub,
+        durationSec: state.timerSeconds,
+        batchSourceLabel: state.batchSourceLabel,
+        answers: [...state.answers]
+      };
+
+      state.currentReport = sessionRecord;
+      await persistSession(sessionRecord);
+      renderReport(sessionRecord);
+      switchTab("relatorio");
+      showToast("Simulado finalizado! Relatório e histórico atualizados.", "success");
+    }
+
+    function renderReport(rep) {
+      if (!rep) {
+        document.getElementById("reportEmptyState").classList.remove("hidden");
+        document.getElementById("reportContent").classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("reportEmptyState").classList.add("hidden");
+      document.getElementById("reportContent").classList.remove("hidden");
+
+      document.getElementById("reportBatchBadge").textContent = rep.batchSourceLabel || "Banco Inicial RHEL 9";
+      document.getElementById("reportDateText").textContent = new Date(rep.dateIso).toLocaleString("pt-BR");
+      document.getElementById("reportScoreValue").textContent = `${rep.score} / ${rep.totalQuestions}`;
+      document.getElementById("reportPercentValue").textContent = `${rep.percent}%`;
+
+      document.getElementById("repCorrectCount").textContent = rep.answers.filter(a => a.status === "correct").length;
+      document.getElementById("repPartialCount").textContent = rep.answers.filter(a => a.status === "partial").length;
+      document.getElementById("repWrongCount").textContent = rep.answers.filter(a => a.status === "incorrect").length;
+      document.getElementById("repSkippedCount").textContent = rep.answers.filter(a => a.status === "skipped").length;
+      document.getElementById("repTimeText").textContent = formatTime(rep.durationSec || 0);
+
+      const perfLabel = document.getElementById("reportPerfLabel");
+      perfLabel.textContent = rep.performanceLabel;
+      perfLabel.className = "text-3xl font-extrabold tracking-tight " + (
+        rep.performanceLabel === "BOM" ? "text-[#3FB950]" :
+        rep.performanceLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]"
+      );
+      document.getElementById("reportPerfSub").textContent = rep.performanceSub || "";
+
+      const lvlLabel = document.getElementById("reportLevelLabel");
+      lvlLabel.textContent = rep.marketLevel;
+      lvlLabel.className = "text-3xl font-extrabold tracking-tight " + (
+        rep.marketLevel === "AVANÇADO" ? "text-[#3FB950]" :
+        rep.marketLevel === "INTERMEDIÁRIO" ? "text-[#58A6FF]" : "text-[#D29922]"
+      );
+      document.getElementById("reportLevelSub").textContent = rep.marketSub || "";
+
+      // Topic breakdown bars
+      const barsContainer = document.getElementById("topicBarsContainer");
+      const strengths = [];
+      const gaps = [];
+
+      barsContainer.innerHTML = TOPICS.map(t => {
+        const items = rep.answers.filter(a => a.topic === t);
+        if (items.length === 0) return "";
+        const s = items.reduce((acc, a) => acc + a.score, 0);
+        const pct = Math.round((s / items.length) * 100);
+        if (pct >= 70) strengths.push({ t, pct });
+        else gaps.push({ t, pct });
+        const barColor = pct >= 70 ? "bg-[#3FB950]" : pct >= 40 ? "bg-[#D29922]" : "bg-[#F85149]";
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-[#E6EDF3] truncate pr-2">${t}</span>
+              <span class="font-mono-code text-[#8B949E]">${pct}% (${s}/${items.length})</span>
+            </div>
+            <div class="w-full h-2.5 bg-[#0D1117] rounded-full overflow-hidden border border-[#30363D]">
+              <div class="h-full ${barColor} transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join("");
+
+      document.getElementById("strengthsList").innerHTML = strengths.length
+        ? strengths.map(i => `<li class="flex justify-between"><span>✓ ${i.t}</span><span class="font-mono-code text-[#3FB950]">${i.pct}%</span></li>`).join("")
+        : `<li class="text-[#8B949E]">Nenhum tópico acima de 70% nesta rodada.</li>`;
+
+      document.getElementById("gapsList").innerHTML = gaps.length
+        ? gaps.map(i => `<li class="flex justify-between"><span>! ${i.t}</span><span class="font-mono-code text-[#F85149]">${i.pct}%</span></li>`).join("")
+        : `<li class="text-[#3FB950]">Excelente! Sem gaps críticos abaixo de 70%.</li>`;
+
+      renderReviewList();
+    }
+
+    function renderReviewList() {
+      const rep = state.currentReport;
+      if (!rep) return;
+      const container = document.getElementById("reviewListContainer");
+      const filtered = rep.answers.filter(a => state.reviewFilter === "all" || a.status === state.reviewFilter);
+      if (!filtered.length) {
+        container.innerHTML = `<p class="text-xs text-[#8B949E] py-3">Nenhuma questão encontrada para este filtro.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((a, idx) => {
+        const badgeCls =
+          a.status === "correct" ? "text-[#3FB950] border-[#3FB950]/40 bg-[#3FB950]/10" :
+          a.status === "partial" ? "text-[#D29922] border-[#D29922]/40 bg-[#D29922]/10" :
+          a.status === "skipped" ? "text-[#8B949E] border-[#30363D] bg-[#0D1117]" :
+          "text-[#F85149] border-[#F85149]/40 bg-[#F85149]/10";
+        const label =
+          a.status === "correct" ? "CORRETO" :
+          a.status === "partial" ? "PARCIAL" :
+          a.status === "skipped" ? "PULADO" : "ERRO";
+        return `
+          <details class="rounded-lg border border-[#30363D] bg-[#0D1117] p-3.5 group">
+            <summary class="flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[10px] font-mono-code font-bold px-2 py-0.5 rounded border ${badgeCls}">${label}</span>
+                <span class="text-xs font-semibold text-[#58A6FF]">${a.topic}</span>
+                <span class="text-xs text-[#E6EDF3] truncate">${a.question}</span>
+              </div>
+              <span class="text-[11px] font-mono-code text-[#8B949E]">+${a.score} pt</span>
+            </summary>
+            <div class="mt-3 pt-3 border-t border-[#30363D] space-y-2 text-xs font-mono-code">
+              <div><span class="text-[#8B949E] font-sans">Digitado:</span> <span class="text-[#E6EDF3]">${a.userCmd || "(vazio)"}</span></div>
+              <div><span class="text-[#8B949E] font-sans">Esperado:</span> <span class="text-[#3FB950]">${a.expectedCommand}</span></div>
+              <p class="font-sans text-[#8B949E] leading-relaxed">${a.feedback || ""}</p>
+            </div>
+          </details>`;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 10. RENDER HISTORY TAB
+    // =========================================================================
+    function renderHistoryTab() {
+      const sessions = state.historySessions;
+      const allQs = state.historyQuestions;
+
+      document.getElementById("histTotalSessions").textContent = String(sessions.length);
+      document.getElementById("histTotalQuestions").textContent = String(allQs.length);
+
+      const avg = sessions.length ? Math.round(sessions.reduce((s, r) => s + r.percent, 0) / sessions.length) : 0;
+      const best = sessions.length ? Math.max(...sessions.map(r => r.percent)) : 0;
+      document.getElementById("histAvgPercent").textContent = `${avg}%`;
+      document.getElementById("histBestScore").textContent = `${best}%`;
+
+      // Best & worst topic
+      const topicStats = {};
+      allQs.forEach(a => {
+        if (!topicStats[a.topic]) topicStats[a.topic] = { score: 0, count: 0 };
+        topicStats[a.topic].score += a.score;
+        topicStats[a.topic].count += 1;
+      });
+      const rankedTopics = Object.entries(topicStats)
+        .map(([topic, st]) => ({ topic, pct: Math.round((st.score / st.count) * 100) }))
+        .sort((a, b) => b.pct - a.pct);
+
+      document.getElementById("histBestTopic").textContent = rankedTopics[0] ? `${rankedTopics[0].topic} (${rankedTopics[0].pct}%)` : "—";
+      document.getElementById("histWorstTopic").textContent = rankedTopics.length ? `${rankedTopics[rankedTopics.length - 1].topic} (${rankedTopics[rankedTopics.length - 1].pct}%)` : "—";
+
+      // Evolution bar chart
+      const chartEl = document.getElementById("evolutionChartContainer");
+      if (sessions.length === 0) {
+        chartEl.innerHTML = `<p class="text-xs text-[#8B949E] m-auto">Complete pelo menos um simulado para visualizar o gráfico de evolução.</p>`;
+      } else {
+        const recent = [...sessions].reverse().slice(-15);
+        chartEl.innerHTML = recent.map((s, idx) => {
+          const col = s.percent >= 70 ? "bg-[#3FB950]" : s.percent >= 40 ? "bg-[#D29922]" : "bg-[#F85149]";
+          return `
+            <div class="flex flex-col items-center gap-1 min-w-[36px] flex-1 max-w-[60px]">
+              <span class="text-[10px] font-mono-code text-[#E6EDF3]">${s.percent}%</span>
+              <div class="w-full h-24 bg-[#0D1117] rounded-t-md border border-[#30363D] flex items-end overflow-hidden">
+                <div class="w-full ${col} transition-all duration-300" style="height:${Math.max(s.percent, 6)}%"></div>
+              </div>
+              <span class="text-[10px] font-mono-code text-[#8B949E]">#${idx + 1}</span>
+            </div>`;
+        }).join("");
+      }
+
+      // Render sessions list
+      const sessContainer = document.getElementById("histSessionsContainer");
+      if (sessions.length === 0) {
+        sessContainer.innerHTML = `<p class="text-xs text-[#8B949E] py-4 text-center">Nenhum simulado salvo ainda.</p>`;
+      } else {
+        sessContainer.innerHTML = sessions.map((s, idx) => {
+          const perfColor = s.performanceLabel === "BOM" ? "text-[#3FB950]" : s.performanceLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]";
+          return `
+            <div class="rounded-lg border border-[#30363D] bg-[#0D1117] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-bold font-mono-code text-white">${s.score} / ${s.totalQuestions} (${s.percent}%)</span>
+                  <span class="text-xs font-bold ${perfColor}">${s.performanceLabel}</span>
+                  <span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#161B22] border border-[#30363D] text-[#58A6FF]">${s.marketLevel}</span>
+                </div>
+                <div class="text-xs text-[#8B949E]">
+                  ${new Date(s.dateIso).toLocaleString("pt-BR")} • ⏱ ${formatTime(s.durationSec || 0)} • ${s.batchSourceLabel || "Banco Local"}
+                </div>
+              </div>
+              <button data-open-session="${idx}" class="open-session-btn text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#30363D] bg-[#161B22] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
+                Ver relatório
+              </button>
+            </div>`;
+        }).join("");
+
+        document.querySelectorAll(".open-session-btn").forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.openSession);
+            state.currentReport = state.historySessions[idx];
+            renderReport(state.currentReport);
+            switchTab("relatorio");
+          };
+        });
+      }
+
+      renderHistoryQuestions();
+    }
+
+    function renderHistoryQuestions() {
+      const container = document.getElementById("histQuestionsContainer");
+      const topicFilter = document.getElementById("histFilterTopic").value;
+      const statusFilter = document.getElementById("histFilterStatus").value;
+      const search = document.getElementById("histSearchInput").value.trim().toLowerCase();
+
+      const filtered = state.historyQuestions.filter(q => {
+        if (topicFilter !== "ALL" && q.topic !== topicFilter) return false;
+        if (statusFilter !== "ALL" && q.status !== statusFilter) return false;
+        if (search) {
+          const hay = `${q.question} ${q.userCmd} ${q.expectedCommand} ${q.topic}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-xs text-[#8B949E] py-4 text-center">Nenhuma pergunta encontrada com os filtros atuais.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.slice(0, 80).map(q => {
+        const badgeCls =
+          q.status === "correct" ? "text-[#3FB950] border-[#3FB950]/40 bg-[#3FB950]/10" :
+          q.status === "partial" ? "text-[#D29922] border-[#D29922]/40 bg-[#D29922]/10" :
+          q.status === "skipped" ? "text-[#8B949E] border-[#30363D] bg-[#0D1117]" :
+          "text-[#F85149] border-[#F85149]/40 bg-[#F85149]/10";
+        return `
+          <div class="rounded-lg border border-[#30363D] bg-[#0D1117] p-3.5 space-y-1.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded border font-mono-code font-bold text-[10px] ${badgeCls}">${q.status.toUpperCase()}</span>
+                <span class="font-semibold text-[#58A6FF]">${q.topic}</span>
+                <span class="text-[#8B949E]">${q.difficulty}</span>
+              </div>
+              <span class="font-mono-code text-[#8B949E]">${new Date(q.timestamp).toLocaleDateString("pt-BR")}</span>
+            </div>
+            <p class="text-[#E6EDF3]">${q.question}</p>
+            <div class="font-mono-code text-[11px] flex flex-wrap gap-x-4 gap-y-1 pt-1">
+              <span><span class="text-[#8B949E]">Digitado:</span> ${q.userCmd || "—"}</span>
+              <span><span class="text-[#8B949E]">Correto:</span> <span class="text-[#3FB950]">${q.expectedCommand}</span></span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 11. NAVIGATION & EVENT LISTENERS
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ["simulado", "relatorio", "historico"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
+      });
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle("tab-active", active);
+        btn.classList.toggle("text-[#8B949E]", !active);
+      });
+      if (tabName === "historico") renderHistoryTab();
+      if (tabName === "relatorio" && state.currentReport) renderReport(state.currentReport);
+    }
+
+    function bindEvents() {
+      // Tab switching
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // Terminal Execute & Enter key
+      document.getElementById("btnExecute").addEventListener("click", handleExecuteAnswer);
+      document.getElementById("btnNextQuestion").addEventListener("click", goToNextQuestion);
+      document.getElementById("commandInput").addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleExecuteAnswer();
+        }
+      });
+
+      document.getElementById("btnSkip").addEventListener("click", handleSkipQuestion);
+      document.getElementById("btnCopyExpected").addEventListener("click", () => {
+        copyToClipboard(document.getElementById("feedbackExpectedCmd").textContent);
+      });
+
+      document.getElementById("btnFinishEarly").addEventListener("click", () => {
+        openConfirmModal(
+          "Finalizar simulado agora?",
+          `Você respondeu ${state.answers.length} de ${state.questions.length} questões. Deseja encerrar agora e gerar o relatório parcial?`,
+          finishSession
+        );
+      });
+
+      document.getElementById("btnGoToQuizFromEmpty").addEventListener("click", () => switchTab("simulado"));
+
+      // Refresh API button in header
+      document.getElementById("btnRefreshApiHeader").addEventListener("click", async () => {
+        const q = await fetchDynamicQuestionsFromGemini(false);
+        startSession(Boolean(q));
+      });
+
+      // CTA in report
+      document.getElementById("btnStartNewDynamic").addEventListener("click", async () => {
+        if (state.dynamicQueue.length >= 12) {
+          startSession(true);
+        } else {
+          const q = await fetchDynamicQuestionsFromGemini(false);
+          startSession(Boolean(q));
+        }
+      });
+
+      // Review filters
+      document.querySelectorAll(".review-filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.reviewFilter = btn.dataset.reviewFilter;
+          document.querySelectorAll(".review-filter-btn").forEach(b => {
+            const active = b.dataset.reviewFilter === state.reviewFilter;
+            b.className = active
+              ? "review-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-[#EE0000] text-white cursor-pointer"
+              : "review-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-[#0D1117] border border-[#30363D] text-[#C9D1D9] cursor-pointer";
+          });
+          renderReviewList();
+        });
+      });
+
+      // History view toggles
+      document.getElementById("btnHistViewSessions").addEventListener("click", () => {
+        state.historyView = "sessions";
+        document.getElementById("histSessionsContainer").classList.remove("hidden");
+        document.getElementById("histQuestionsContainer").classList.add("hidden");
+        document.getElementById("histFiltersRow").classList.add("hidden");
+        document.getElementById("btnHistViewSessions").className = "px-3 py-1.5 rounded-md text-xs font-semibold bg-[#EE0000] text-white transition cursor-pointer";
+        document.getElementById("btnHistViewQuestions").className = "px-3 py-1.5 rounded-md text-xs font-semibold text-[#8B949E] hover:text-white transition cursor-pointer";
+      });
+
+      document.getElementById("btnHistViewQuestions").addEventListener("click", () => {
+        state.historyView = "questions";
+        document.getElementById("histSessionsContainer").classList.add("hidden");
+        document.getElementById("histQuestionsContainer").classList.remove("hidden");
+        document.getElementById("histFiltersRow").classList.remove("hidden");
+        document.getElementById("btnHistViewQuestions").className = "px-3 py-1.5 rounded-md text-xs font-semibold bg-[#EE0000] text-white transition cursor-pointer";
+        document.getElementById("btnHistViewSessions").className = "px-3 py-1.5 rounded-md text-xs font-semibold text-[#8B949E] hover:text-white transition cursor-pointer";
+        renderHistoryQuestions();
+      });
+
+      // Populate topic filter select
+      const topicSelect = document.getElementById("histFilterTopic");
+      TOPICS.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = t;
+        topicSelect.appendChild(opt);
+      });
+
+      topicSelect.addEventListener("change", renderHistoryQuestions);
+      document.getElementById("histFilterStatus").addEventListener("change", renderHistoryQuestions);
+      document.getElementById("histSearchInput").addEventListener("input", renderHistoryQuestions);
+
+      // Export JSON
+      document.getElementById("btnExportJson").addEventListener("click", () => {
+        const dataStr = JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          sessions: state.historySessions
+        }, null, 2);
+        const blob = new Blob([dataStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `rhel9-lab-historico-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Histórico exportado em JSON!", "success");
+      });
+
+      // Clear History (disabled by design)
+      document.getElementById("btnClearHistory").addEventListener("click", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      });
+    }
+
+    // =========================================================================
+    // 12. BOOTSTRAP ON LOAD
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", async () => {
+      bindEvents();
+      await initStorage();
+      startSession(false);
+    });
+  </script>
+</body>
+</html>
