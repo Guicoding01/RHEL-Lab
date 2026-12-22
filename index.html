@@ -116,6 +116,17 @@
             <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-[#3FB950] pulse-dot"></span>
             <span id="apiStatusText">API Dinâmica Ativa</span>
           </div>
+          <button
+            id="btnApiConfig"
+            type="button"
+            title="Configurar chave da API Gemini (opcional)"
+            class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#8B949E] hover:text-[#E6EDF3] transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+            </svg>
+            <span class="hidden lg:inline" id="btnApiConfigLabel">API Key</span>
+          </button>
           <div id="storageStatusBadge" class="hidden md:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] text-[#8B949E]" title="Status de persistência do histórico">
             <svg class="w-3.5 h-3.5 text-[#58A6FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <ellipse cx="12" cy="5" rx="9" ry="3"/>
@@ -556,6 +567,57 @@
     </div>
   </div>
 
+  <!-- ==================== API CONFIG MODAL ==================== -->
+  <div id="apiConfigModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#161B22] border border-[#30363D] rounded-xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-white">Configuração da API Gemini</h3>
+          <p class="text-xs text-[#8B949E] mt-0.5">Opcional — resolve erros HTTP 403 fora do ambiente gerenciado.</p>
+        </div>
+        <button id="apiConfigClose" type="button" class="text-[#8B949E] hover:text-white text-lg leading-none cursor-pointer px-1">×</button>
+      </div>
+
+      <div id="apiConfigDiagnostic" class="hidden rounded-lg border border-[#D29922]/40 bg-[#D29922]/10 p-3 text-xs text-[#D29922] leading-relaxed"></div>
+
+      <p class="text-xs text-[#C9D1D9] leading-relaxed">
+        Quando o aplicativo é aberto fora do ambiente com proxy integrado, a chamada sem chave retorna <strong>HTTP 403</strong>.
+        Informe abaixo uma chave válida do Google AI Studio (armazenada apenas no seu navegador) ou mantenha em branco para continuar usando o banco local expandido com <strong>72 questões inéditas</strong>.
+      </p>
+
+      <div class="space-y-2">
+        <label for="apiKeyInput" class="block text-xs font-semibold text-[#E6EDF3]">Gemini API Key</label>
+        <div class="flex gap-2">
+          <input
+            id="apiKeyInput"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="AIzaSy... (deixe vazio para modo ambiente/local)"
+            class="flex-1 text-xs font-mono-code bg-[#0D1117] border border-[#30363D] rounded-lg px-3 py-2 text-[#E6EDF3] placeholder-[#484F58] focus:outline-none focus:border-[#58A6FF]"
+          />
+          <button id="btnToggleKeyVisibility" type="button" class="px-3 py-2 rounded-lg text-xs border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#8B949E] cursor-pointer">
+            Mostrar
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button id="apiConfigClear" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#F85149] cursor-pointer">
+          Remover chave
+        </button>
+        <div class="flex gap-2">
+          <button id="apiConfigCancel" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#E6EDF3] cursor-pointer">
+            Cancelar
+          </button>
+          <button id="apiConfigSave" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#2EA043] hover:bg-[#3FB950] text-white cursor-pointer">
+            Salvar e Testar API
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -581,7 +643,10 @@
     ];
 
     const LOCAL_STORAGE_KEY = "rhel9_lab_history_v1";
+    const API_KEY_STORAGE_KEY = "rhel9_lab_gemini_key_v1";
 
+    // =========================================================================
+    // 2. VALIDATED LOCAL QUESTION BANK (72 RHEL 9 QUESTIONS — 6 PER TOPIC)
     // =========================================================================
     // 2. VALIDATED LOCAL QUESTION BANK (36 RHEL 9 QUESTIONS — 3 PER TOPIC)
     // =========================================================================
@@ -896,6 +961,286 @@
         expectedCommand: "setfacl -b /srv/compartilhado",
         acceptedPatterns: ["^setfacl\\s+-b\\s+/srv/compartilhado/?$"],
         explanation: "A flag '-b' remove todas as ACLs estendidas, mantendo apenas as permissões POSIX básicas."
+      },
+
+      // ==================== QUESTÕES EXTRAS (3 POR TÓPICO — TOTAL 72) ====================
+      // SELinux (+3)
+      {
+        id: "SE-04", topic: "SELinux", difficulty: "Básico",
+        question: "Coloque temporariamente o SELinux em modo Permissive sem reiniciar o servidor.",
+        expectedCommand: "setenforce 0",
+        acceptedPatterns: ["^setenforce\\s+(0|permissive)$"],
+        explanation: "'setenforce 0' (ou Permissive) apenas registra violações nos logs sem bloqueá-las até o próximo boot."
+      },
+      {
+        id: "SE-05", topic: "SELinux", difficulty: "Intermediário",
+        question: "Restaure de forma recursiva e verbosa os contextos SELinux padrão do diretório '/var/www/html'.",
+        expectedCommand: "restorecon -Rv /var/www/html",
+        acceptedPatterns: ["^restorecon\\s+-[a-zA-Z]*R[a-zA-Z]*v[a-zA-Z]*\\s+/var/www/html/?$", "^restorecon\\s+-[a-zA-Z]*v[a-zA-Z]*R[a-zA-Z]*\\s+/var/www/html/?$", "^restorecon\\s+-R\\s+-v\\s+/var/www/html/?$"],
+        explanation: "A flag '-R' percorre subdiretórios e '-v' exibe cada contexto restaurado com base na política ativa."
+      },
+      {
+        id: "SE-06", topic: "SELinux", difficulty: "Avançado",
+        question: "Defina uma regra persistente de fcontext SELinux aplicando o tipo 'httpd_sys_content_t' para '/srv/site' e todo o seu conteúdo.",
+        expectedCommand: "semanage fcontext -a -t httpd_sys_content_t \"/srv/site(/.*)?\"",
+        acceptedPatterns: ["^semanage\\s+fcontext\\s+-a\\s+-t\\s+httpd_sys_content_t\\s+[\"']?/srv/site\\(/\\.\\*\\)\\?[\"']?$"],
+        explanation: "Após criar a regra com 'semanage fcontext', deve-se executar 'restorecon -Rv /srv/site' para aplicá-la aos arquivos."
+      },
+
+      // Cron (+3)
+      {
+        id: "CR-04", topic: "Cron", difficulty: "Básico",
+        question: "Abra o crontab do usuário atual para edição interativa.",
+        expectedCommand: "crontab -e",
+        acceptedPatterns: ["^crontab\\s+-e$"],
+        explanation: "'crontab -e' edita as tarefas agendadas do usuário atual e valida a sintaxe ao salvar."
+      },
+      {
+        id: "CR-05", topic: "Cron", difficulty: "Intermediário",
+        question: "Escreva apenas a expressão de agendamento (5 campos) do cron para rodar a cada 15 minutos, das 09h às 17h, de segunda a sexta.",
+        expectedCommand: "*/15 9-17 * * 1-5",
+        acceptedPatterns: ["^\\*/15\\s+0?9-17\\s+\\*\\s+\\*\\s+(1-5|mon-fri)$"],
+        explanation: "'*/15' define intervalo de 15 minutos, '9-17' a janela de horas e '1-5' os dias úteis."
+      },
+      {
+        id: "CR-06", topic: "Cron", difficulty: "Avançado",
+        question: "Liste todos os timers do systemd (ativos e inativos), a alternativa moderna ao cron no RHEL 9.",
+        expectedCommand: "systemctl list-timers --all",
+        acceptedPatterns: ["^systemctl\\s+list-timers\\s+--all$"],
+        explanation: "Timers do systemd oferecem melhor integração com o journald, controle de dependências e persistência após downtime."
+      },
+
+      // SSH (+3)
+      {
+        id: "SS-04", topic: "SSH", difficulty: "Básico",
+        question: "Copie sua chave pública SSH local para o usuário 'devops' no servidor 10.0.0.50.",
+        expectedCommand: "ssh-copy-id devops@10.0.0.50",
+        acceptedPatterns: ["^ssh-copy-id\\s+devops@10\\.0\\.0\\.50$"],
+        explanation: "'ssh-copy-id' envia a chave pública para ~/.ssh/authorized_keys ajustando automaticamente as permissões corretas."
+      },
+      {
+        id: "SS-05", topic: "SSH", difficulty: "Intermediário",
+        question: "Copie o arquivo local 'app.conf' para '/etc/app/' no servidor remoto 10.0.0.25 (usuário root) pela porta 2222 usando scp.",
+        expectedCommand: "scp -P 2222 app.conf root@10.0.0.25:/etc/app/",
+        acceptedPatterns: ["^scp\\s+-P\\s+2222\\s+app\\.conf\\s+root@10\\.0\\.0\\.25:/etc/app/?$"],
+        explanation: "Diferente do cliente 'ssh' (-p minúsculo), os comandos 'scp' e 'sftp' utilizam '-P' maiúsculo para porta."
+      },
+      {
+        id: "SS-06", topic: "SSH", difficulty: "Avançado",
+        question: "Exiba todas as configurações efetivas atualmente carregadas pelo servidor sshd no RHEL 9.",
+        expectedCommand: "sshd -T",
+        acceptedPatterns: ["^sshd\\s+-T$"],
+        explanation: "Com '-T' (maiúsculo), o daemon imprime o conjunto completo de parâmetros aplicados, incluindo includes de /etc/ssh/sshd_config.d/."
+      },
+
+      // Serviços de inicialização (+3)
+      {
+        id: "SV-04", topic: "Serviços de inicialização", difficulty: "Básico",
+        question: "Liste todos os serviços que falharam durante ou após o boot no systemd.",
+        expectedCommand: "systemctl --failed",
+        acceptedPatterns: ["^systemctl\\s+(--failed|list-units\\s+--failed|list-units\\s+--state=failed)$"],
+        explanation: "'systemctl --failed' mostra rapidamente qualquer unit em estado de falha para diagnóstico imediato."
+      },
+      {
+        id: "SV-05", topic: "Serviços de inicialização", difficulty: "Intermediário",
+        question: "Recarregue as definições de units do systemd após criar ou modificar um arquivo .service.",
+        expectedCommand: "systemctl daemon-reload",
+        acceptedPatterns: ["^systemctl\\s+daemon-reload$"],
+        explanation: "Sempre que um arquivo de serviço ou drop-in em /etc/systemd/system/ é alterado, 'daemon-reload' atualiza o estado do systemd."
+      },
+      {
+        id: "SV-06", topic: "Serviços de inicialização", difficulty: "Avançado",
+        question: "Exiba a lista de serviços ordenados pelo tempo gasto durante a inicialização do sistema.",
+        expectedCommand: "systemd-analyze blame",
+        acceptedPatterns: ["^systemd-analyze\\s+blame(\\s+\\|\\s+head(\\s+-n\\s*10|\\s+-10)?)?$"],
+        explanation: "'systemd-analyze blame' ajuda a identificar gargalos de inicialização em servidores RHEL 9."
+      },
+
+      // GRUB (+3)
+      {
+        id: "GR-04", topic: "GRUB", difficulty: "Básico",
+        question: "Exiba o caminho do kernel padrão configurado para a próxima inicialização usando grubby.",
+        expectedCommand: "grubby --default-kernel",
+        acceptedPatterns: ["^grubby\\s+--default-kernel$"],
+        explanation: "'grubby --default-kernel' retorna imediatamente qual vmlinuz será carregado no próximo boot."
+      },
+      {
+        id: "GR-05", topic: "GRUB", difficulty: "Intermediário",
+        question: "Remova o parâmetro de kernel 'quiet' de todos os kernels instalados utilizando o grubby.",
+        expectedCommand: "grubby --update-kernel=ALL --remove-args=\"quiet\"",
+        acceptedPatterns: ["^grubby\\s+--update-kernel=ALL\\s+--remove-args=[\"']?quiet[\"']?$"],
+        explanation: "Remover 'quiet' permite acompanhar todas as mensagens de inicialização do kernel diretamente no console."
+      },
+      {
+        id: "GR-06", topic: "GRUB", difficulty: "Avançado",
+        question: "Configure uma senha criptografada (PBKDF2) para proteger a edição de entradas do GRUB2 no RHEL 9.",
+        expectedCommand: "grub2-setpassword",
+        acceptedPatterns: ["^grub2-setpassword$"],
+        explanation: "No RHEL 9, 'grub2-setpassword' gera automaticamente o arquivo /boot/grub2/user.cfg com hash seguro."
+      },
+
+      // Backup (+3)
+      {
+        id: "BK-04", topic: "Backup", difficulty: "Básico",
+        question: "Liste os arquivos contidos no backup compactado 'etc_backup.tar.gz' sem extraí-lo.",
+        expectedCommand: "tar -tzvf etc_backup.tar.gz",
+        acceptedPatterns: ["^tar\\s+-[a-zA-Z]*t[a-zA-Z]*f\\s+etc_backup\\.tar\\.gz$"],
+        explanation: "A flag '-t' (--list) permite validar o conteúdo do arquivo tar antes de uma restauração."
+      },
+      {
+        id: "BK-05", topic: "Backup", difficulty: "Intermediário",
+        question: "Extraia o backup 'etc_backup.tar.gz' diretamente para o diretório '/tmp/restore'.",
+        expectedCommand: "tar -xzvf etc_backup.tar.gz -C /tmp/restore",
+        acceptedPatterns: ["^tar\\s+-[a-zA-Z]*x[a-zA-Z]*f\\s+etc_backup\\.tar\\.gz\\s+-C\\s+/tmp/restore/?$", "^tar\\s+-C\\s+/tmp/restore/?\\s+-[a-zA-Z]*x[a-zA-Z]*f\\s+etc_backup\\.tar\\.gz$"],
+        explanation: "A opção '-C' define o diretório de destino para extração, evitando sobrescrever arquivos originais."
+      },
+      {
+        id: "BK-06", topic: "Backup", difficulty: "Avançado",
+        question: "Crie um arquivo compactado com bzip2 chamado 'logs.tar.bz2' contendo o diretório '/var/log/httpd'.",
+        expectedCommand: "tar -cjvf logs.tar.bz2 /var/log/httpd",
+        acceptedPatterns: ["^tar\\s+-[a-zA-Z]*c[a-zA-Z]*j[a-zA-Z]*f\\s+logs\\.tar\\.bz2\\s+/var/log/httpd/?$"],
+        explanation: "No tar, '-j' ativa a compressão bzip2 (enquanto '-z' usa gzip e '-J' usa xz)."
+      },
+
+      // Firewall (+3)
+      {
+        id: "FW-04", topic: "Firewall", difficulty: "Básico",
+        question: "Liste todas as configurações, serviços e portas ativos na zona padrão do firewalld.",
+        expectedCommand: "firewall-cmd --list-all",
+        acceptedPatterns: ["^firewall-cmd\\s+--list-all$"],
+        explanation: "'--list-all' exibe interfaces, serviços liberados, portas abertas, masquerade e rich rules da zona padrão."
+      },
+      {
+        id: "FW-05", topic: "Firewall", difficulty: "Intermediário",
+        question: "Libere permanentemente a porta TCP 8443 na zona padrão do firewalld.",
+        expectedCommand: "firewall-cmd --add-port=8443/tcp --permanent",
+        acceptedPatterns: ["^firewall-cmd\\s+--add-port=8443/tcp\\s+--permanent$", "^firewall-cmd\\s+--permanent\\s+--add-port=8443/tcp$"],
+        explanation: "Sempre informe o protocolo (/tcp ou /udp) em '--add-port' e execute '--reload' depois para ativar a regra permanente."
+      },
+      {
+        id: "FW-06", topic: "Firewall", difficulty: "Avançado",
+        question: "Adicione uma rich rule permanente no firewalld rejeitando tráfego IPv4 vindo da rede '192.0.2.0/24'.",
+        expectedCommand: "firewall-cmd --permanent --add-rich-rule='rule family=\"ipv4\" source address=\"192.0.2.0/24\" reject'",
+        acceptedPatterns: [
+          "^firewall-cmd\\s+--permanent\\s+--add-rich-rule=['\"]rule\\s+family=[\"']ipv4[\"']\\s+source\\s+address=[\"']192\\.0\\.2\\.0/24[\"']\\s+reject['\"]$",
+          "^firewall-cmd\\s+--add-rich-rule=['\"]rule\\s+family=[\"']ipv4[\"']\\s+source\\s+address=[\"']192\\.0\\.2\\.0/24[\"']\\s+reject['\"]\\s+--permanent$"
+        ],
+        explanation: "Rich rules permitem filtragem avançada por sub-rede, logging e ações granulares no firewalld do RHEL 9."
+      },
+
+      // Verificação de Hardware (Momento da inicialização) (+3)
+      {
+        id: "HW-04", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Básico",
+        question: "Liste todos os dispositivos PCI detectados pelo sistema durante a inicialização.",
+        expectedCommand: "lspci",
+        acceptedPatterns: ["^lspci(\\s+-[a-zA-Z]+)?$"],
+        explanation: "'lspci' exibe controladoras de disco, adaptadores de rede, GPUs e pontes PCI reconhecidas pelo kernel."
+      },
+      {
+        id: "HW-05", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Intermediário",
+        question: "Exiba o resumo completo da arquitetura da CPU (núcleos, sockets, threads e modelo).",
+        expectedCommand: "lscpu",
+        acceptedPatterns: ["^lscpu$"],
+        explanation: "'lscpu' coleta informações de /proc/cpuinfo e sysfs apresentando a topologia de processamento."
+      },
+      {
+        id: "HW-06", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Avançado",
+        question: "Consulte os metadados DMI/SMBIOS exibindo fabricante, modelo e número de série do servidor.",
+        expectedCommand: "dmidecode -t system",
+        acceptedPatterns: ["^dmidecode(\\s+-t\\s+(system|bios|1|0))?$"],
+        explanation: "'dmidecode -t system' lê tabelas expostas pelo BIOS/UEFI no boot, útil em inventário e troubleshooting físico."
+      },
+
+      // Gerenciamento de Usuário (+3)
+      {
+        id: "US-04", topic: "Gerenciamento de Usuário", difficulty: "Básico",
+        question: "Bloqueie a conta do usuário 'maria' usando usermod.",
+        expectedCommand: "usermod -L maria",
+        acceptedPatterns: ["^usermod\\s+-L\\s+maria$", "^passwd\\s+-l\\s+maria$"],
+        explanation: "'usermod -L' adiciona '!' antes do hash em /etc/shadow, impedindo autenticação por senha."
+      },
+      {
+        id: "US-05", topic: "Gerenciamento de Usuário", difficulty: "Intermediário",
+        question: "Force o usuário 'pedro' a trocar sua senha no próximo login usando chage.",
+        expectedCommand: "chage -d 0 pedro",
+        acceptedPatterns: ["^chage\\s+-d\\s+0\\s+pedro$", "^passwd\\s+-e\\s+pedro$"],
+        explanation: "Definir a última troca de senha como '0' (01/01/1970) obriga a redefinição imediata na próxima autenticação."
+      },
+      {
+        id: "US-06", topic: "Gerenciamento de Usuário", difficulty: "Avançado",
+        question: "Remova a conta do usuário 'estagiario' junto com seu diretório home e spool de e-mail.",
+        expectedCommand: "userdel -r estagiario",
+        acceptedPatterns: ["^userdel\\s+-r\\s+estagiario$"],
+        explanation: "Sem a flag '-r', o diretório /home/estagiario permanece órfão no filesystem."
+      },
+
+      // Gerenciamento de Discos (+3)
+      {
+        id: "DK-04", topic: "Gerenciamento de Discos", difficulty: "Básico",
+        question: "Exiba o uso de espaço dos filesystems montados em formato legível (MB/GB) incluindo o tipo de cada filesystem.",
+        expectedCommand: "df -hT",
+        acceptedPatterns: ["^df\\s+-(hT|Th)$", "^df\\s+-h\\s+-T$", "^df\\s+-T\\s+-h$"],
+        explanation: "A flag '-h' formata em unidades legíveis e '-T' exibe o tipo (xfs, ext4, tmpfs, etc.)."
+      },
+      {
+        id: "DK-05", topic: "Gerenciamento de Discos", difficulty: "Intermediário",
+        question: "Monte imediatamente todos os filesystems listados em /etc/fstab (que não tenham 'noauto') para validar alterações.",
+        expectedCommand: "mount -a",
+        acceptedPatterns: ["^mount\\s+-a$"],
+        explanation: "Testar com 'mount -a' após editar /etc/fstab evita que o servidor caia em emergency mode no próximo reboot."
+      },
+      {
+        id: "DK-06", topic: "Gerenciamento de Discos", difficulty: "Avançado",
+        question: "Liste os UUIDs e tipos de sistema de arquivos de todos os dispositivos de bloco usando blkid.",
+        expectedCommand: "blkid",
+        acceptedPatterns: ["^blkid$"],
+        explanation: "'blkid' exibe os UUIDs persistentes recomendados para montagem em /etc/fstab no RHEL 9."
+      },
+
+      // Logs (+3)
+      {
+        id: "LG-04", topic: "Logs", difficulty: "Básico",
+        question: "Verifique quanto espaço em disco está sendo consumido atualmente pelos logs do journald.",
+        expectedCommand: "journalctl --disk-usage",
+        acceptedPatterns: ["^journalctl\\s+--disk-usage$"],
+        explanation: "Essencial para monitorar o crescimento dos arquivos em /var/log/journal e /run/log/journal."
+      },
+      {
+        id: "LG-05", topic: "Logs", difficulty: "Intermediário",
+        question: "Liste todos os registros de inicializações anteriores armazenados pelo systemd-journald.",
+        expectedCommand: "journalctl --list-boots",
+        acceptedPatterns: ["^journalctl\\s+--list-boots$"],
+        explanation: "Permite consultar o índice numérico (ex: -1, -2) para inspecionar logs de boots passados com 'journalctl -b -1'."
+      },
+      {
+        id: "LG-06", topic: "Logs", difficulty: "Avançado",
+        question: "Acompanhe em tempo real o log tradicional de autenticação e uso de sudo no RHEL 9.",
+        expectedCommand: "tail -f /var/log/secure",
+        acceptedPatterns: ["^tail\\s+-[fF]\\s+/var/log/secure$"],
+        explanation: "No RHEL 9, eventos de SSH, PAM e sudo ficam registrados em /var/log/secure (diferente do /var/log/auth.log no Debian)."
+      },
+
+      // ACL (+3)
+      {
+        id: "AC-04", topic: "ACL", difficulty: "Básico",
+        question: "Defina uma ACL padrão (default) no diretório '/srv/projeto' concedendo 'rwx' ao grupo 'devs' para novos itens criados.",
+        expectedCommand: "setfacl -m d:g:devs:rwx /srv/projeto",
+        acceptedPatterns: ["^setfacl\\s+(-m\\s+d:g:devs:rwx|-d\\s+-m\\s+g:devs:rwx)\\s+/srv/projeto/?$"],
+        explanation: "ACLs padrão (prefixo 'd:' ou flag '-d') são herdadas automaticamente por novos arquivos e subdiretórios."
+      },
+      {
+        id: "AC-05", topic: "ACL", difficulty: "Intermediário",
+        question: "Remova apenas a entrada de ACL do usuário 'joao' no arquivo '/srv/relatorio.txt'.",
+        expectedCommand: "setfacl -x u:joao /srv/relatorio.txt",
+        acceptedPatterns: ["^setfacl\\s+-x\\s+u:joao\\s+/srv/relatorio\\.txt$"],
+        explanation: "A opção '-x' remove somente a entrada especificada, preservando as demais ACLs do arquivo."
+      },
+      {
+        id: "AC-06", topic: "ACL", difficulty: "Avançado",
+        question: "Aplique recursivamente a permissão ACL 'rX' (execução apenas em diretórios/executáveis) ao grupo 'auditores' em '/srv/logs'.",
+        expectedCommand: "setfacl -R -m g:auditores:rX /srv/logs",
+        acceptedPatterns: ["^setfacl\\s+(-R\\s+-m|-m\\s+.*-R|-Rm)\\s+g:auditores:r[xX]\\s+/srv/logs/?$"],
+        explanation: "O 'X' maiúsculo evita dar permissão de execução desnecessária a arquivos comuns de log, aplicando-a apenas aos diretórios."
       }
     ];
 
@@ -905,9 +1250,13 @@
     const state = {
       activeTab: "simulado",
       batchNumber: 1,
-      batchSourceLabel: "Banco Inicial RHEL 9",
+      batchSourceLabel: "Banco Local (72 qst) • Rodada #1",
       dynamicQueue: [],        // Pre-fetched 25 questions from Gemini API
       isFetchingBatch: false,
+      customApiKey: "",        // Optional user-provided Gemini API key
+      apiForbidden: false,     // Stops repeated HTTP 403 console noise when key is invalid/missing
+      lastApiError: "",
+      recentQuestionIds: [],   // Tracks recently asked IDs for fresh local rotation
       questions: [],           // Current 25-question session
       currentIndex: 0,
       answers: [],             // { questionId, topic, difficulty, question, userCmd, expectedCommand, status, score, feedback, method, timestamp }
@@ -1017,6 +1366,13 @@
     async function initStorage() {
       // Load localStorage immediately so UI is instant
       loadFromLocalStorage();
+      try {
+        const savedKey = localStorage.getItem(API_KEY_STORAGE_KEY);
+        if (savedKey) state.customApiKey = savedKey.trim();
+      } catch (e) {
+        console.debug("Erro ao ler API key:", e);
+      }
+      updateApiKeyButtonUI();
 
       // Try initializing Firestore if environment config exists
       try {
@@ -1144,11 +1500,44 @@
       document.getElementById("navHistoryCount").textContent = String(state.historySessions.length);
     }
 
+    function updateApiKeyButtonUI() {
+      const btn = document.getElementById("btnApiConfig");
+      const label = document.getElementById("btnApiConfigLabel");
+      if (!btn || !label) return;
+      if (state.customApiKey) {
+        btn.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[#3FB950]/50 bg-[#3FB950]/10 text-[#3FB950] transition cursor-pointer";
+        label.textContent = "API Key ✓";
+      } else if (state.apiForbidden) {
+        btn.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[#D29922]/60 bg-[#D29922]/15 text-[#D29922] transition cursor-pointer";
+        label.textContent = "Config. API";
+      } else {
+        btn.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#8B949E] hover:text-[#E6EDF3] transition cursor-pointer";
+        label.textContent = "API Key";
+      }
+    }
+
+    function openApiConfigModal() {
+      const modal = document.getElementById("apiConfigModal");
+      const input = document.getElementById("apiKeyInput");
+      const diag = document.getElementById("apiConfigDiagnostic");
+      input.value = state.customApiKey || "";
+      input.type = "password";
+      document.getElementById("btnToggleKeyVisibility").textContent = "Mostrar";
+      if (state.lastApiError) {
+        diag.classList.remove("hidden");
+        diag.textContent = `Último retorno da API: ${state.lastApiError}`;
+      } else {
+        diag.classList.add("hidden");
+      }
+      modal.classList.remove("hidden");
+      input.focus();
+    }
+
     // =========================================================================
     // 6. GEMINI API INTEGRATION (DYNAMIC QUESTIONS + SEMANTIC EVALUATION)
     // =========================================================================
     async function callGeminiWithRetry(payload, maxRetries = 2) {
-      const apiKey = "";
+      const apiKey = state.customApiKey ? state.customApiKey.trim() : "";
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
       let delay = 1000;
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -1158,9 +1547,31 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
           });
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          if (!response.ok) {
+            let detail = "";
+            try {
+              const errJson = await response.json();
+              detail = errJson?.error?.message || "";
+            } catch (_) {}
+            const err = new Error(`HTTP ${response.status}${detail ? ` — ${detail}` : ""}`);
+            err.status = response.status;
+            err.detail = detail;
+            throw err;
+          }
+          state.apiForbidden = false;
+          state.lastApiError = "";
+          updateApiKeyButtonUI();
           return await response.json();
         } catch (err) {
+          // Do not retry auth/client errors (prevents spamming 403/401/400 in browser console)
+          if (err.status && [400, 401, 403, 404].includes(err.status)) {
+            state.lastApiError = err.message;
+            if (err.status === 403) {
+              state.apiForbidden = true;
+              updateApiKeyButtonUI();
+            }
+            throw err;
+          }
           if (attempt === maxRetries) throw err;
           await new Promise(res => setTimeout(res, delay));
           delay *= 2;
@@ -1168,8 +1579,12 @@
       }
     }
 
-    async function fetchDynamicQuestionsFromGemini(silent = false) {
+    async function fetchDynamicQuestionsFromGemini(silent = false, forceRetry = false) {
       if (state.isFetchingBatch) return null;
+      if (!forceRetry && state.apiForbidden && !state.customApiKey) {
+        setApiBadge("fallback", "Banco Local (72 qst)");
+        return null;
+      }
       state.isFetchingBatch = true;
       setApiBadge("loading", "Gerando novas questões...");
       document.getElementById("refreshIconHeader").classList.add("animate-spin");
@@ -1241,8 +1656,20 @@ explanation (explicação técnica detalhada).`;
         return state.dynamicQueue;
       } catch (err) {
         console.debug("Gemini API fallback:", err?.message || err);
-        setApiBadge("fallback", "Banco Local + Sync");
-        if (!silent) showToast("API indisponível no momento. Usando novo embaralhamento do banco local (36 questões).", "warning");
+        if (err?.status === 403) {
+          setApiBadge("fallback", "Banco Local (72 qst)");
+          if (!silent) {
+            showToast(
+              "API retornou erro 403 (chave ausente/restrita). Novo lote sorteado do banco local (72 questões). Clique em 'API Key' para configurar sua chave.",
+              "warning"
+            );
+          }
+        } else {
+          setApiBadge("fallback", "Banco Local (72 qst)");
+          if (!silent) {
+            showToast("API indisponível no momento. Novo lote sorteado do banco local (72 questões).", "warning");
+          }
+        }
         return null;
       } finally {
         state.isFetchingBatch = false;
@@ -1291,21 +1718,33 @@ Retorne JSON com: status ("correct" | "partial" | "incorrect"), score (1 | 0.5 |
     // =========================================================================
     function buildLocal25Questions() {
       const byTopic = {};
-      TOPICS.forEach(t => byTopic[t] = shuffleArray(INITIAL_BANK.filter(q => q.topic === t)));
+      const recentSet = new Set(state.recentQuestionIds);
+
+      TOPICS.forEach(t => {
+        const pool = INITIAL_BANK.filter(q => q.topic === t);
+        // Prioritize questions that weren't shown in the immediately previous round
+        const unseen = shuffleArray(pool.filter(q => !recentSet.has(q.id)));
+        const seen = shuffleArray(pool.filter(q => recentSet.has(q.id)));
+        byTopic[t] = [...unseen, ...seen];
+      });
 
       const selected = [];
       const leftovers = [];
       TOPICS.forEach(t => {
         selected.push(byTopic[t][0], byTopic[t][1]);
-        if (byTopic[t][2]) leftovers.push(byTopic[t][2]);
+        leftovers.push(...byTopic[t].slice(2));
       });
 
-      const extra = shuffleArray(leftovers)[0];
+      const unseenLeftovers = shuffleArray(leftovers.filter(q => !recentSet.has(q.id)));
+      const seenLeftovers = shuffleArray(leftovers.filter(q => recentSet.has(q.id)));
+      const extra = unseenLeftovers[0] || seenLeftovers[0];
       if (extra) selected.push(extra);
+
+      state.recentQuestionIds = selected.map(q => q.id);
       return shuffleArray(selected);
     }
 
-    function startSession(useDynamic = false) {
+    function startSession(useDynamic = false, advanceLocalBatch = false) {
       if (useDynamic && state.dynamicQueue.length >= 12) {
         state.batchNumber += 1;
         state.questions = state.dynamicQueue;
@@ -1313,8 +1752,9 @@ Retorne JSON com: status ("correct" | "partial" | "incorrect"), score (1 | 0.5 |
         state.batchSourceLabel = `API Dinâmica • Lote #${state.batchNumber}`;
         document.getElementById("prefetchBadge").classList.add("hidden");
       } else {
+        if (advanceLocalBatch) state.batchNumber += 1;
         state.questions = buildLocal25Questions();
-        state.batchSourceLabel = state.batchNumber > 1 ? `Banco Local • Rodada #${state.batchNumber}` : "Banco Inicial RHEL 9";
+        state.batchSourceLabel = `Banco Local (72 qst) • Rodada #${state.batchNumber}`;
       }
 
       state.currentIndex = 0;
@@ -1392,7 +1832,7 @@ Retorne JSON com: status ("correct" | "partial" | "incorrect"), score (1 | 0.5 |
       document.getElementById("btnNextQuestion").classList.add("hidden");
 
       // Background prefetch when user reaches question 20
-      if (num === 20 && state.dynamicQueue.length === 0 && !state.isFetchingBatch) {
+      if (num === 20 && state.dynamicQueue.length === 0 && !state.isFetchingBatch && (!state.apiForbidden || state.customApiKey)) {
         fetchDynamicQuestionsFromGemini(true);
       }
       renderTopicsChips();
@@ -1463,8 +1903,8 @@ Retorne JSON com: status ("correct" | "partial" | "incorrect"), score (1 | 0.5 |
       if (!matched && Array.isArray(q.acceptedPatterns)) {
         matched = q.acceptedPatterns.some(pat => new RegExp(pat, "i").test(raw));
       }
-
-      if (matched) {
+      // Avoid firing extra 403 requests when API is already blocked and no custom key is set
+      if (state.apiForbidden && !state.customApiKey) {
         const record = {
           questionId: q.id,
           topic: q.topic,
@@ -1472,10 +1912,10 @@ Retorne JSON com: status ("correct" | "partial" | "incorrect"), score (1 | 0.5 |
           question: q.question,
           userCmd: raw,
           expectedCommand: q.expectedCommand,
-          status: "correct",
-          score: 1,
+          status: "incorrect",
+          score: 0,
           feedback: q.explanation,
-          method: "Validação exata local",
+          method: "Validação local (configure API Key para IA)",
           timestamp: new Date().toISOString()
         };
         state.answers.push(record);
@@ -1510,7 +1950,7 @@ Retorne JSON com: status ("correct" | "partial" | "incorrect"), score (1 | 0.5 |
         state.answers.push(record);
         showFeedbackPanel(record);
       } catch (err) {
-        // Fallback if offline
+        // Fallback if offline or HTTP 403
         const record = {
           questionId: q.id,
           topic: q.topic,
@@ -1521,7 +1961,7 @@ Retorne JSON com: status ("correct" | "partial" | "incorrect"), score (1 | 0.5 |
           status: "incorrect",
           score: 0,
           feedback: q.explanation,
-          method: "Validação local (API offline)",
+          method: err?.status === 403 ? "Validação local (API 403)" : "Validação local (API offline)",
           timestamp: new Date().toISOString()
         };
         state.answers.push(record);
@@ -1914,17 +2354,72 @@ Retorne JSON com: status ("correct" | "partial" | "incorrect"), score (1 | 0.5 |
 
       // Refresh API button in header
       document.getElementById("btnRefreshApiHeader").addEventListener("click", async () => {
+        if (state.apiForbidden && !state.customApiKey) {
+          showToast(
+            "API bloqueada (403). Novo lote inédito sorteado do banco local (72 questões). Use 'Config. API' se quiser informar sua chave.",
+            "warning"
+          );
+          startSession(false, true);
+          return;
+        }
         const q = await fetchDynamicQuestionsFromGemini(false);
-        startSession(Boolean(q));
+        startSession(Boolean(q), !q);
+      });
+
+      // API Key configuration modal controls
+      document.getElementById("btnApiConfig").addEventListener("click", openApiConfigModal);
+      const closeApiModal = () => document.getElementById("apiConfigModal").classList.add("hidden");
+      document.getElementById("apiConfigClose").addEventListener("click", closeApiModal);
+      document.getElementById("apiConfigCancel").addEventListener("click", closeApiModal);
+
+      document.getElementById("btnToggleKeyVisibility").addEventListener("click", () => {
+        const input = document.getElementById("apiKeyInput");
+        const isPass = input.type === "password";
+        input.type = isPass ? "text" : "password";
+        document.getElementById("btnToggleKeyVisibility").textContent = isPass ? "Ocultar" : "Mostrar";
+      });
+
+      document.getElementById("apiConfigClear").addEventListener("click", () => {
+        state.customApiKey = "";
+        state.apiForbidden = false;
+        state.lastApiError = "";
+        try { localStorage.removeItem(API_KEY_STORAGE_KEY); } catch (_) {}
+        document.getElementById("apiKeyInput").value = "";
+        updateApiKeyButtonUI();
+        setApiBadge("active", "API Dinâmica Ativa");
+        closeApiModal();
+        showToast("Chave removida. Voltando ao modo ambiente/banco local (72 questões).", "info");
+      });
+
+      document.getElementById("apiConfigSave").addEventListener("click", async () => {
+        const val = document.getElementById("apiKeyInput").value.trim();
+        state.customApiKey = val;
+        state.apiForbidden = false;
+        state.lastApiError = "";
+        try {
+          if (val) localStorage.setItem(API_KEY_STORAGE_KEY, val);
+          else localStorage.removeItem(API_KEY_STORAGE_KEY);
+        } catch (_) {}
+        updateApiKeyButtonUI();
+        closeApiModal();
+        const q = await fetchDynamicQuestionsFromGemini(false, true);
+        if (q) {
+          startSession(true);
+        } else {
+          startSession(false, true);
+        }
       });
 
       // CTA in report
       document.getElementById("btnStartNewDynamic").addEventListener("click", async () => {
         if (state.dynamicQueue.length >= 12) {
           startSession(true);
+        } else if (state.apiForbidden && !state.customApiKey) {
+          showToast("Novo simulado iniciado com rotação do banco local (72 questões).", "warning");
+          startSession(false, true);
         } else {
           const q = await fetchDynamicQuestionsFromGemini(false);
-          startSession(Boolean(q));
+          startSession(Boolean(q), !q);
         }
       });
 
