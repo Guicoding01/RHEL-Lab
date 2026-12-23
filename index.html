@@ -390,6 +390,7 @@
                 <span id="reportBatchBadge" class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">Banco Inicial</span>
               </div>
               <p id="reportDateText" class="text-xs text-[#8B949E]"></p>
+              <p id="reportBandInfo" class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#8B949E]"></p>
             </div>
             <button id="btnStartNewDynamic" type="button" class="px-4 py-2.5 rounded-lg bg-[#EE0000] hover:bg-[#C9190B] text-white text-sm font-semibold transition flex items-center gap-2 cursor-pointer shadow">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -495,6 +496,11 @@
             <span id="rankingSyncBadge" class="text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#58A6FF]/10 border border-[#58A6FF]/30 text-[#58A6FF]">
               Sync Local
             </span>
+            <!-- Indicativo da faixa de dificuldade selecionada no Ranking -->
+            <span id="rankingDifficultyBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-[#58A6FF]/10 border-[#58A6FF]/40 text-[#58A6FF]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#58A6FF]"></span>
+              Faixa: Misto (Todas)
+            </span>
           </div>
           <p id="rankingSyncNote" class="text-xs text-[#8B949E] leading-relaxed">
             Classificação consolidada a partir do histórico compartilhado de todos os participantes.
@@ -505,6 +511,7 @@
           <div>
             <div class="text-[#8B949E]">Sua posição</div>
             <div id="myRankPosSummary" class="font-semibold text-white">Finalize um simulado para entrar no ranking</div>
+            <div id="myRankBandBadge" class="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-[#8B949E]"></div>
           </div>
         </div>
       </div>
@@ -548,6 +555,7 @@
           <div>
             <label for="rankSortBy" class="block text-[10px] font-semibold uppercase tracking-wider text-[#8B949E] mb-1">Critério</label>
             <select id="rankSortBy" class="w-full text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-2 text-[#E6EDF3] focus:outline-none focus:border-[#58A6FF]">
+              <option value="rankingPoints">Pontuação de Ranking (Ponderada)</option>
               <option value="bestPercent">Melhor Nota (%)</option>
               <option value="totalPoints">Pontuação Total Acumulada</option>
               <option value="avgPercent">Média Geral (%)</option>
@@ -578,6 +586,9 @@
             </select>
           </div>
         </div>
+        <!-- Faixa ativa + pesos de dificuldade + aviso de validação -->
+        <div id="rankingBandLegend" class="rounded-lg bg-[#0D1117]/70 border border-[#30363D] px-3.5 py-2.5 text-[11px] text-[#8B949E] leading-relaxed"></div>
+        <div id="rankingBandWarning" class="hidden rounded-lg border border-[#D29922]/40 bg-[#D29922]/10 px-3.5 py-2.5 text-[11px] text-[#F2CC60] leading-relaxed"></div>
       </div>
 
       <!-- Podium Top 3 -->
@@ -4484,6 +4495,7 @@
     const state = {
       activeTab: "simulado",
       userName: "",
+      sessionOwnerName: "",    // Dono da rodada em andamento (imune a troca de usuário no meio)
       selectedDifficulty: "ALL",
       selectedTopic: "ALL",
       historyUserFilter: "ALL",
@@ -4660,6 +4672,11 @@
         durationSec: Number(raw.durationSec ?? 0),
         difficultyFilter: raw.difficultyFilter || "ALL",
         topicFilter: raw.topicFilter || "ALL",
+        weightedPercent: raw.weightedPercent === undefined || raw.weightedPercent === null || raw.weightedPercent === ""
+          ? null : (Number.isFinite(Number(raw.weightedPercent)) ? Number(raw.weightedPercent) : null),
+        rankingPoints: raw.rankingPoints === undefined || raw.rankingPoints === null || raw.rankingPoints === ""
+          ? null : (Number.isFinite(Number(raw.rankingPoints)) ? Number(raw.rankingPoints) : null),
+        autoArchived: Boolean(raw.autoArchived),
         answers: normalizedAnswers
       };
     }
@@ -5577,6 +5594,9 @@ service cloud.firestore {
         topicFilter: String(sessionRecord.topicFilter || "ALL"),
         durationSec: Number.isFinite(Number(sessionRecord.durationSec)) ? Number(sessionRecord.durationSec) : 0,
         batchSourceLabel: String(sessionRecord.batchSourceLabel || ""),
+        weightedPercent: Number.isFinite(Number(sessionRecord.weightedPercent)) ? Number(sessionRecord.weightedPercent) : 0,
+        rankingPoints: Number.isFinite(Number(sessionRecord.rankingPoints)) ? Number(sessionRecord.rankingPoints) : 0,
+        autoArchived: Boolean(sessionRecord.autoArchived),
         answersJson: JSON.stringify(Array.isArray(sessionRecord.answers) ? sessionRecord.answers : [])
       };
     }
@@ -5665,8 +5685,9 @@ service cloud.firestore {
       try {
         if (!state.userName || !Array.isArray(state.questions) || state.questions.length === 0) return;
         const payload = {
-          version: 1,
+          version: 2,
           userName: state.userName,
+          sessionOwnerName: state.sessionOwnerName || state.userName,
           selectedDifficulty: state.selectedDifficulty,
           selectedTopic: state.selectedTopic,
           batchNumber: state.batchNumber,
@@ -5718,6 +5739,7 @@ service cloud.firestore {
     function restoreActiveSession(saved) {
       state.userName = String(saved.userName).trim();
       if (!loadActiveUserName()) saveActiveUserName(state.userName);
+      state.sessionOwnerName = String(saved.sessionOwnerName || saved.userName).trim();
 
       state.selectedDifficulty = saved.selectedDifficulty || "ALL";
       state.selectedTopic = saved.selectedTopic || "ALL";
@@ -5825,6 +5847,17 @@ service cloud.firestore {
         return false;
       }
 
+      // Usuário logado abrindo novo simulado: a rodada anterior (se houver respostas)
+      // é finalizada automaticamente e gera um novo registro no Histórico e no Ranking.
+      const archived = archiveActiveRunBeforeNewSession();
+      if (archived) {
+        showToast(
+          `Simulado anterior (${archived.percent}% • ${describeFilter(archived.difficultyFilter, archived.topicFilter)}) arquivado no Histórico e Ranking.`,
+          "info"
+        );
+      }
+
+      state.sessionOwnerName = state.userName || "";
       state.batchNumber += 1;
       state.questions = questions;
       const filterDesc = describeFilter(state.selectedDifficulty, state.selectedTopic);
@@ -6039,7 +6072,7 @@ service cloud.firestore {
 
       const record = {
         questionId: q.id,
-        userName: state.userName || "Não identificado",
+        userName: state.sessionOwnerName || state.userName || "Não identificado",
         topic: q.topic,
         difficulty: q.difficulty,
         question: q.question,
@@ -6064,7 +6097,7 @@ service cloud.firestore {
       if (!q) return;
       const record = {
         questionId: q.id,
-        userName: state.userName || "Não identificado",
+        userName: state.sessionOwnerName || state.userName || "Não identificado",
         topic: q.topic,
         difficulty: q.difficulty,
         question: q.question,
@@ -6142,6 +6175,65 @@ service cloud.firestore {
       };
     }
 
+    // Monta o registro persistível de uma rodada (usado na finalização normal e no arquivamento automático)
+    function buildSessionRecord(answersSnapshot, durationSec, ownerName, difficultyFilter, topicFilter, batchSourceLabel, autoArchived = false) {
+      const answers = Array.isArray(answersSnapshot) ? [...answersSnapshot] : [];
+      const totalQuestions = answers.length;
+      const score = answers.reduce((acc, a) => acc + Number(a.score || 0), 0);
+      const rankingPoints = answers.reduce((acc, a) => acc + Number(a.score || 0) * getDifficultyWeight(a.difficulty), 0);
+      const maxRankingPoints = answers.reduce((acc, a) => acc + getDifficultyWeight(a.difficulty), 0);
+      const percent = totalQuestions ? Math.round((score / totalQuestions) * 100) : 0;
+      const weightedPercent = maxRankingPoints > 0 ? Math.round((rankingPoints / maxRankingPoints) * 100) : 0;
+      const perf = classifyPerformance(percent);
+      const market = classifyMarketLevel(percent);
+
+      return {
+        id: `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        userName: ownerName || state.userName || "Não identificado",
+        difficultyFilter: difficultyFilter || "ALL",
+        topicFilter: topicFilter || "ALL",
+        dateIso: new Date().toISOString(),
+        score,
+        totalQuestions,
+        percent,
+        weightedPercent,
+        rankingPoints: Math.round(rankingPoints * 10) / 10,
+        performanceLabel: perf.label,
+        performanceSub: perf.sub,
+        marketLevel: market.label,
+        marketSub: market.sub,
+        durationSec: Number(durationSec || 0),
+        batchSourceLabel: batchSourceLabel || state.batchSourceLabel,
+        autoArchived: Boolean(autoArchived),
+        answers
+      };
+    }
+
+    // Arquiva a rodada em andamento do usuário logado antes de abrir um novo simulado.
+    // Garante que cada novo simulado aberto gere um novo registro no Histórico e no Ranking.
+    function archiveActiveRunBeforeNewSession() {
+      if (state.sessionFinished) return null;
+      const owner = state.sessionOwnerName || state.userName;
+      if (!owner || !Array.isArray(state.answers) || state.answers.length === 0) return null;
+
+      const record = buildSessionRecord(
+        state.answers,
+        state.timerSeconds,
+        owner,
+        state.selectedDifficulty,
+        state.selectedTopic,
+        `${state.batchSourceLabel || "Banco Interno"} • Encerrado ao abrir novo simulado`,
+        true
+      );
+
+      state.sessionFinished = true;
+      state.awaitingNext = false;
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      persistSession(record);
+      refreshSharedViewsIfVisible();
+      return record;
+    }
+
     async function finishSession() {
       if (state.answers.length === 0) {
         showToast("Responda pelo menos uma questão antes de finalizar.", "warning");
@@ -6153,39 +6245,26 @@ service cloud.firestore {
       state.draftInput = "";
       if (state.timerInterval) clearInterval(state.timerInterval);
 
-      const totalQuestions = state.answers.length;
-      const score = state.answers.reduce((acc, a) => acc + a.score, 0);
-      const percent = Math.round((score / totalQuestions) * 100);
-      const perf = classifyPerformance(percent);
-      const market = classifyMarketLevel(percent);
-
-      const sessionRecord = {
-        id: `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        userName: state.userName || "Não identificado",
-        difficultyFilter: state.selectedDifficulty,
-        topicFilter: state.selectedTopic,
-        dateIso: new Date().toISOString(),
-        score,
-        totalQuestions,
-        percent,
-        performanceLabel: perf.label,
-        performanceSub: perf.sub,
-        marketLevel: market.label,
-        marketSub: market.sub,
-        durationSec: state.timerSeconds,
-        batchSourceLabel: state.batchSourceLabel,
-        answers: [...state.answers]
-      };
+      const sessionRecord = buildSessionRecord(
+        state.answers,
+        state.timerSeconds,
+        state.sessionOwnerName || state.userName,
+        state.selectedDifficulty,
+        state.selectedTopic,
+        state.batchSourceLabel,
+        false
+      );
 
       state.currentReport = sessionRecord;
       const syncedGlobally = await persistSession(sessionRecord);
+      refreshSharedViewsIfVisible();
       renderReport(sessionRecord);
       switchTab("relatorio");
       saveActiveSession();
       if (state.usePublicFirestore && !syncedGlobally) {
         showToast("Simulado salvo localmente, mas houve erro ao enviar para o ranking global. Clique no status da nuvem.", "warning");
       } else {
-        showToast("Simulado finalizado! Relatório, Ranking e Histórico atualizados.", "success");
+        showToast("Simulado finalizado! Novo registro gerado no Relatório, Histórico e Ranking.", "success");
       }
     }
 
@@ -6217,6 +6296,15 @@ service cloud.firestore {
       const scoreDisplay = Number.isInteger(scoreNum) ? String(scoreNum) : scoreNum.toFixed(1);
       document.getElementById("reportScoreValue").textContent = `${scoreDisplay} / ${report.totalQuestions}`;
       document.getElementById("reportPercentValue").textContent = `${report.percent}%`;
+      const bandInfoEl = document.getElementById("reportBandInfo");
+      if (bandInfoEl) {
+        const wPct = Number.isFinite(Number(report.weightedPercent)) && report.weightedPercent !== null && report.weightedPercent !== undefined
+          ? Number(report.weightedPercent)
+          : computeWeightedMetrics(report.answers).percent;
+        bandInfoEl.innerHTML = `${renderDifficultyBadge(getSessionBand(report, report.answers))}
+          <span class="text-[#D29922] font-mono-code">${wPct}% ponderado no ranking</span>
+          ${report.autoArchived ? `<span class="font-semibold px-2 py-0.5 rounded bg-[#8B949E]/10 border border-[#8B949E]/40 text-[#C9D1D9]">↻ auto-arquivado ao abrir novo simulado</span>` : ""}`;
+      }
       document.getElementById("repCorrectCount").textContent = String(correctCount);
       document.getElementById("repPartialCount").textContent = String(partialCount);
       document.getElementById("repWrongCount").textContent = String(wrongCount);
@@ -6433,6 +6521,9 @@ service cloud.firestore {
                   <span class="text-sm font-bold font-mono-code text-white">${s.score} / ${s.totalQuestions} (${s.percent}%)</span>
                   <span class="text-xs font-bold ${perfColor}">${s.performanceLabel}</span>
                   <span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#161B22] border border-[#30363D] text-[#58A6FF]">${s.marketLevel}</span>
+                  ${renderDifficultyBadge(getSessionBand(s, s.answers))}
+                  <span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#D29922]/10 border border-[#D29922]/40 text-[#D29922]" title="Nota ponderada por dificuldade (Básico ×1, Intermediário ×1.5, Avançado ×2)">${s.weightedPercent !== null && s.weightedPercent !== undefined ? Number(s.weightedPercent) : computeWeightedMetrics(s.answers).percent}% pond.</span>
+                  ${s.autoArchived ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#8B949E]/10 border border-[#8B949E]/40 text-[#C9D1D9]" title="Rodada encerrada automaticamente ao abrir um novo simulado">↻ auto-arquivado</span>` : ""}
                 </div>
                 <div class="text-xs text-[#8B949E]">
                   ${new Date(s.dateIso).toLocaleString("pt-BR")} • ⏱ ${formatTime(s.durationSec || 0)} • ${escapeHtml(s.batchSourceLabel || "Banco Local")}${filterTag}
@@ -6510,51 +6601,133 @@ service cloud.firestore {
     // =========================================================================
     // 10B. RENDER RANKING TAB
     // =========================================================================
+    // -------------------------------------------------------------------------
+    // Diferencial de ranking por faixa de dificuldade (pesos de pontuação)
+    //   Básico = ×1.0 | Intermediário = ×1.5 | Avançado = ×2.0
+    // -------------------------------------------------------------------------
+    const DIFFICULTY_WEIGHTS = Object.freeze({ "Básico": 1, "Intermediário": 1.5, "Avançado": 2 });
+    const DIFFICULTY_ORDER = ["Básico", "Intermediário", "Avançado"];
+    // Mínimo de questões de uma faixa para que uma rodada mista participe do ranking daquela faixa
+    const DIFFICULTY_BAND_MIN_SAMPLE = 5;
+
+    function getDifficultyWeight(diff) {
+      const w = DIFFICULTY_WEIGHTS[diff];
+      return Number.isFinite(w) ? w : 1;
+    }
+
+    function getDifficultyBandMeta(diff) {
+      switch (diff) {
+        case "Básico":
+          return { key: "Básico", label: "Básico", weight: 1, cls: "bg-[#3FB950]/15 text-[#3FB950] border-[#3FB950]/40", dot: "#3FB950" };
+        case "Intermediário":
+          return { key: "Intermediário", label: "Intermediário", weight: 1.5, cls: "bg-[#D29922]/15 text-[#D29922] border-[#D29922]/40", dot: "#D29922" };
+        case "Avançado":
+          return { key: "Avançado", label: "Avançado", weight: 2, cls: "bg-[#F85149]/15 text-[#F85149] border-[#F85149]/40", dot: "#F85149" };
+        default:
+          return { key: "ALL", label: "Misto", weight: null, cls: "bg-[#58A6FF]/15 text-[#58A6FF] border-[#58A6FF]/40", dot: "#58A6FF" };
+      }
+    }
+
+    function renderDifficultyBadge(diff, suffix = "", showWeight = true) {
+      const meta = getDifficultyBandMeta(diff);
+      const weightTxt = meta.weight && showWeight ? ` ×${meta.weight.toFixed(1)}` : "";
+      const tip = meta.weight
+        ? `Faixa ${meta.label}: cada questão vale peso ${meta.weight.toFixed(1)} no ranking`
+        : "Rodada com todas as dificuldades — pontuação ponderada por faixa";
+      return `<span title="${escapeHtml(tip)}" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded border whitespace-nowrap ${meta.cls}"><span class="w-1.5 h-1.5 rounded-full" style="background:${meta.dot}"></span>${escapeHtml(meta.label)}${weightTxt}${suffix ? ` ${escapeHtml(suffix)}` : ""}</span>`;
+    }
+
+    // Faixa real da rodada: filtro explícito escolhido pelo usuário ou a dificuldade predominante
+    function getSessionBand(session, answers) {
+      const explicit = session?.difficultyFilter;
+      if (explicit && explicit !== "ALL") return explicit;
+      const distinct = new Set((Array.isArray(answers) ? answers : []).map(a => a && a.difficulty).filter(Boolean));
+      if (distinct.size === 1) return Array.from(distinct)[0];
+      return "ALL";
+    }
+
+    function sumDifficultyTally(answers) {
+      const tally = { "Básico": 0, "Intermediário": 0, "Avançado": 0 };
+      (Array.isArray(answers) ? answers : []).forEach(a => {
+        if (a && tally[a.difficulty] !== undefined) tally[a.difficulty] += 1;
+      });
+      return tally;
+    }
+
+    function renderBandTallyChips(tally, emptyFallback = "ALL") {
+      const present = DIFFICULTY_ORDER.filter(d => (tally?.[d] || 0) > 0);
+      if (present.length === 0) return renderDifficultyBadge(emptyFallback);
+      return `<span class="inline-flex flex-wrap items-center gap-1">${present.map(d => renderDifficultyBadge(d, `• ${tally[d]}q`, false)).join("")}</span>`;
+    }
+
+    function computeWeightedMetrics(answers) {
+      const list = Array.isArray(answers) ? answers : [];
+      const rawScore = list.reduce((acc, a) => acc + Number(a.score || 0), 0);
+      const rankingPoints = list.reduce((acc, a) => acc + Number(a.score || 0) * getDifficultyWeight(a.difficulty), 0);
+      const maxRankingPoints = list.reduce((acc, a) => acc + getDifficultyWeight(a.difficulty), 0);
+      return {
+        score: rawScore,
+        total: list.length,
+        rankingPoints: Math.round(rankingPoints * 10) / 10,
+        maxRankingPoints: Math.round(maxRankingPoints * 10) / 10,
+        // Nota ponderada: acertos em questões avançadas pesam mais que acertos em básicas
+        percent: maxRankingPoints > 0 ? Math.round((rankingPoints / maxRankingPoints) * 100) : 0
+      };
+    }
+
+    // Validação de ranking por faixa de dificuldade + métricas ponderadas.
+    // Retorna null quando a rodada não possui questões da faixa/tópico selecionados.
     function getEffectiveSessionMetrics(session, diffFilter, topicFilter) {
-      if (diffFilter === "ALL" && topicFilter === "ALL") {
+      if (!session) return null;
+      const allAnswers = Array.isArray(session.answers) ? session.answers.filter(a => a && typeof a === "object") : [];
+
+      // Registro legado sem respostas detalhadas: participa apenas se o filtro casar com a rodada
+      if (allAnswers.length === 0) {
+        const matchesDiff = diffFilter === "ALL" || session.difficultyFilter === diffFilter;
+        const matchesTopic = topicFilter === "ALL" || session.topicFilter === "ALL" || session.topicFilter === topicFilter;
+        if (!matchesDiff || !matchesTopic) return null;
+        const pct = Number(session.percent || 0);
+        const tot = Number(session.totalQuestions || 0);
         return {
           score: Number(session.score || 0),
-          total: Number(session.totalQuestions || 0),
-          percent: Number(session.percent || 0),
+          total: tot,
+          percent: pct,
+          rankingPoints: Number(session.score || 0),
+          maxRankingPoints: tot,
           durationSec: Number(session.durationSec || 0),
-          marketLevel: session.marketLevel || classifyMarketLevel(Number(session.percent || 0)).label,
-          performanceLabel: session.performanceLabel || classifyPerformance(Number(session.percent || 0)).label,
+          marketLevel: session.marketLevel || classifyMarketLevel(pct).label,
+          performanceLabel: session.performanceLabel || classifyPerformance(pct).label,
+          band: diffFilter !== "ALL" ? diffFilter : (session.difficultyFilter || "ALL"),
+          bandTally: sumDifficultyTally(allAnswers),
+          lowSample: false,
+          legacy: true,
           rawSession: session
         };
       }
 
-      const answers = Array.isArray(session.answers) ? session.answers : [];
-      if (answers.length > 0) {
-        const matched = answers.filter(a =>
-          (diffFilter === "ALL" || a.difficulty === diffFilter) &&
-          (topicFilter === "ALL" || a.topic === topicFilter)
-        );
-        if (matched.length === 0) return null;
-        const effScore = matched.reduce((acc, a) => acc + Number(a.score || 0), 0);
-        const effTotal = matched.length;
-        const effPercent = Math.round((effScore / effTotal) * 100);
-        return {
-          score: effScore,
-          total: effTotal,
-          percent: effPercent,
-          durationSec: Number(session.durationSec || 0),
-          marketLevel: classifyMarketLevel(effPercent).label,
-          performanceLabel: classifyPerformance(effPercent).label,
-          rawSession: session
-        };
-      }
+      // O filtro é aplicado nas questões da própria rodada (a rodada participa da faixa
+      // somente pelas questões respondidas daquela dificuldade)
+      const considered = allAnswers.filter(a =>
+        (diffFilter === "ALL" || a.difficulty === diffFilter) &&
+        (topicFilter === "ALL" || a.topic === topicFilter)
+      );
+      if (considered.length === 0) return null;
 
-      const matchesDiff = diffFilter === "ALL" || session.difficultyFilter === diffFilter;
-      const matchesTopic = topicFilter === "ALL" || session.topicFilter === topicFilter;
-      if (!matchesDiff || !matchesTopic) return null;
+      // Rodada dedicada à faixa (ex.: simulado só "Avançado") é sempre válida.
+      // Rodada mista precisa de amostra mínima de questões daquela faixa.
+      const sessionDedicatedToBand = diffFilter !== "ALL" && session.difficultyFilter === diffFilter;
+      const lowSample = diffFilter !== "ALL" && !sessionDedicatedToBand && considered.length < DIFFICULTY_BAND_MIN_SAMPLE;
 
+      const m = computeWeightedMetrics(considered);
       return {
-        score: Number(session.score || 0),
-        total: Number(session.totalQuestions || 0),
-        percent: Number(session.percent || 0),
+        ...m,
         durationSec: Number(session.durationSec || 0),
-        marketLevel: session.marketLevel || classifyMarketLevel(Number(session.percent || 0)).label,
-        performanceLabel: session.performanceLabel || classifyPerformance(Number(session.percent || 0)).label,
+        marketLevel: classifyMarketLevel(m.percent).label,
+        performanceLabel: classifyPerformance(m.percent).label,
+        band: diffFilter !== "ALL" ? diffFilter : getSessionBand(session, allAnswers),
+        bandTally: sumDifficultyTally(considered),
+        lowSample,
+        legacy: false,
         rawSession: session
       };
     }
@@ -6564,13 +6737,48 @@ service cloud.firestore {
       return Number.isInteger(n) ? String(n) : n.toFixed(1);
     }
 
+    function updateRankingBandIndicators(diffFilter) {
+      const bandMeta = getDifficultyBandMeta(diffFilter);
+
+      const diffBadgeEl = document.getElementById("rankingDifficultyBadge");
+      if (diffBadgeEl) {
+        const w = bandMeta.weight ? ` • peso ×${bandMeta.weight.toFixed(1)}` : " • todas as faixas • ponderada";
+        diffBadgeEl.className = `inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${bandMeta.cls}`;
+        diffBadgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background:${bandMeta.dot}"></span>Faixa: ${escapeHtml(bandMeta.label)}${w}`;
+      }
+
+      const myBandEl = document.getElementById("myRankBandBadge");
+      if (myBandEl) {
+        const rule = bandMeta.weight
+          ? `Ranking exclusivo da faixa <strong class="text-[#E6EDF3]">${escapeHtml(bandMeta.label)}</strong> (peso ×${bandMeta.weight.toFixed(1)}/questão) • mínimo ${DIFFICULTY_BAND_MIN_SAMPLE} questões da faixa por rodada mista`
+          : `Ranking <strong class="text-[#E6EDF3]">Misto</strong> com pontuação ponderada`;
+        myBandEl.innerHTML = `${renderDifficultyBadge(bandMeta.key)}<span>${rule}</span>`;
+      }
+
+      const legendEl = document.getElementById("rankingBandLegend");
+      if (legendEl) {
+        legendEl.innerHTML = `
+          <strong class="text-[#E6EDF3]">Diferencial por dificuldade:</strong>
+          <span class="inline-flex flex-wrap items-center gap-1.5 mx-1 align-middle">
+            ${renderDifficultyBadge("Básico")}${renderDifficultyBadge("Intermediário")}${renderDifficultyBadge("Avançado")}
+          </span>
+          — a nota do ranking é <strong class="text-[#E6EDF3]">ponderada</strong>: acertar uma questão Avançada vale ×2.0, Intermediária ×1.5 e Básica ×1.0.
+          <br/>
+          <strong class="text-[#E6EDF3]">Validação por faixa:</strong>
+          ao filtrar uma faixa, a rodada pontua apenas com as questões respondidas dela; rodadas mistas precisam de no mínimo
+          <strong class="text-[#E6EDF3]">${DIFFICULTY_BAND_MIN_SAMPLE}</strong> questões da faixa para entrar no ranking (abaixo disso ficam como “amostra insuficiente”).
+        `;
+      }
+    }
+
     function renderRankingTab() {
       updateStorageStatusUI();
 
-      const sortBy = document.getElementById("rankSortBy")?.value || "bestPercent";
+      const sortBy = document.getElementById("rankSortBy")?.value || "rankingPoints";
       const period = document.getElementById("rankFilterPeriod")?.value || "ALL";
       const diffFilter = document.getElementById("rankFilterDifficulty")?.value || "ALL";
       const topicFilter = document.getElementById("rankFilterTopic")?.value || "ALL";
+      const bandMeta = getDifficultyBandMeta(diffFilter);
 
       const podiumEl = document.getElementById("rankingPodiumContainer");
       const tableTitleEl = document.getElementById("rankingTableTitle");
@@ -6580,12 +6788,16 @@ service cloud.firestore {
       const myPosSumEl = document.getElementById("myRankPosSummary");
       if (!podiumEl || !tableContainer) return;
 
+      updateRankingBandIndicators(diffFilter);
+
       const cutoff = period === "7d"
         ? Date.now() - 7 * 86400000
         : period === "30d"
         ? Date.now() - 30 * 86400000
         : 0;
 
+      let lowSampleRuns = 0;
+      let lowSampleQuestions = 0;
       const effectiveRuns = [];
       state.historySessions.forEach(s => {
         if (!s) return;
@@ -6593,6 +6805,10 @@ service cloud.firestore {
         if (cutoff && (!Number.isFinite(ts) || ts < cutoff)) return;
         const metrics = getEffectiveSessionMetrics(s, diffFilter, topicFilter);
         if (!metrics || metrics.total <= 0) return;
+        if (metrics.lowSample) {
+          lowSampleRuns += 1;
+          lowSampleQuestions += metrics.total;
+        }
         const rawName = s.userName ? String(s.userName).trim() : "";
         effectiveRuns.push({
           ...metrics,
@@ -6603,6 +6819,18 @@ service cloud.firestore {
           batchSourceLabel: s.batchSourceLabel || "Banco Interno"
         });
       });
+
+      // Aviso de validação por faixa
+      const warnEl = document.getElementById("rankingBandWarning");
+      if (warnEl) {
+        if (lowSampleRuns > 0) {
+          warnEl.classList.remove("hidden");
+          warnEl.innerHTML = `⚠️ <strong>Validação por faixa:</strong> ${lowSampleRuns} simulado(s) misto(s) com menos de ${DIFFICULTY_BAND_MIN_SAMPLE} questões <strong>${escapeHtml(bandMeta.label)}</strong> (${lowSampleQuestions} questão(ões) no total) foram mantidos fora do ranking desta faixa por amostra insuficiente. Para pontuar nesta faixa, faça rodadas dedicadas a ${escapeHtml(bandMeta.label)} ou com pelo menos ${DIFFICULTY_BAND_MIN_SAMPLE} questões dela.`;
+        } else {
+          warnEl.classList.add("hidden");
+          warnEl.innerHTML = "";
+        }
+      }
 
       const activeUserKey = state.userName ? normalizeDisplayUser(state.userName).toLowerCase() : "";
 
@@ -6616,13 +6844,22 @@ service cloud.firestore {
               rawUserName: run.rawUserName,
               displayName: run.displayName,
               sessionsCount: 0,
+              validRuns: 0,
+              lowSampleRuns: 0,
               totalPoints: 0,
+              rankingPointsTotal: 0,
+              maxRankingPointsTotal: 0,
               totalQuestions: 0,
               sumPercent: 0,
+              bandTally: { "Básico": 0, "Intermediário": 0, "Avançado": 0 },
               bestPercent: -1,
               bestScore: 0,
               bestTotal: 0,
+              bestRankingPoints: 0,
+              bestMaxRankingPoints: 0,
               bestDurationSec: Infinity,
+              bestBand: "ALL",
+              bestBandTally: null,
               bestMarketLevel: "BÁSICO",
               bestPerfLabel: "PÉSSIMO",
               lastDateIso: run.dateIso,
@@ -6632,22 +6869,34 @@ service cloud.firestore {
           }
           entry.sessionsCount += 1;
           entry.totalPoints += run.score;
+          entry.rankingPointsTotal += run.rankingPoints;
+          entry.maxRankingPointsTotal += run.maxRankingPoints;
           entry.totalQuestions += run.total;
           entry.sumPercent += run.percent;
+          DIFFICULTY_ORDER.forEach(d => { entry.bandTally[d] += run.bandTally[d] || 0; });
           if (new Date(run.dateIso) > new Date(entry.lastDateIso)) {
             entry.lastDateIso = run.dateIso;
             entry.displayName = run.displayName;
             entry.rawUserName = run.rawUserName;
           }
+          if (run.lowSample) {
+            entry.lowSampleRuns += 1;
+            return;
+          }
+          entry.validRuns += 1;
           const isBetter =
             run.percent > entry.bestPercent ||
-            (run.percent === entry.bestPercent && run.score > entry.bestScore) ||
-            (run.percent === entry.bestPercent && run.score === entry.bestScore && run.durationSec < entry.bestDurationSec);
+            (run.percent === entry.bestPercent && run.rankingPoints > entry.bestRankingPoints) ||
+            (run.percent === entry.bestPercent && run.rankingPoints === entry.bestRankingPoints && run.durationSec < entry.bestDurationSec);
           if (isBetter) {
             entry.bestPercent = run.percent;
             entry.bestScore = run.score;
             entry.bestTotal = run.total;
+            entry.bestRankingPoints = run.rankingPoints;
+            entry.bestMaxRankingPoints = run.maxRankingPoints;
             entry.bestDurationSec = run.durationSec;
+            entry.bestBand = run.band;
+            entry.bestBandTally = run.bandTally;
             entry.bestMarketLevel = run.marketLevel;
             entry.bestPerfLabel = run.performanceLabel;
             entry.bestSession = run.rawSession;
@@ -6657,31 +6906,42 @@ service cloud.firestore {
         const rows = Array.from(grouped.values()).map(r => ({
           ...r,
           avgPercent: Math.round(r.sumPercent / r.sessionsCount),
-          bestDurationSec: Number.isFinite(r.bestDurationSec) ? r.bestDurationSec : 0
+          rankingPointsTotal: Math.round(r.rankingPointsTotal * 10) / 10,
+          bestDurationSec: Number.isFinite(r.bestDurationSec) ? r.bestDurationSec : 0,
+          // Usuário sem nenhuma rodada válida na faixa = amostra insuficiente (fora do ranking da faixa)
+          insufficient: r.validRuns === 0
         }));
 
         rows.sort((a, b) => {
+          if (a.insufficient !== b.insufficient) return a.insufficient ? 1 : -1;
           if (sortBy === "totalPoints") {
             return b.totalPoints - a.totalPoints || b.bestPercent - a.bestPercent || a.bestDurationSec - b.bestDurationSec;
           }
           if (sortBy === "avgPercent") {
-            return b.avgPercent - a.avgPercent || b.bestPercent - a.bestPercent || b.totalPoints - a.totalPoints;
+            return b.avgPercent - a.avgPercent || b.bestPercent - a.bestPercent || b.rankingPointsTotal - a.rankingPointsTotal;
           }
           if (sortBy === "sessionsCount") {
-            return b.sessionsCount - a.sessionsCount || b.bestPercent - a.bestPercent || b.totalPoints - a.totalPoints;
+            return b.sessionsCount - a.sessionsCount || b.bestPercent - a.bestPercent || b.rankingPointsTotal - a.rankingPointsTotal;
           }
-          return b.bestPercent - a.bestPercent || b.totalPoints - a.totalPoints || b.avgPercent - a.avgPercent || a.bestDurationSec - b.bestDurationSec;
+          if (sortBy === "rankingPoints") {
+            return b.rankingPointsTotal - a.rankingPointsTotal || b.bestPercent - a.bestPercent || b.bestRankingPoints - a.bestRankingPoints || a.bestDurationSec - b.bestDurationSec;
+          }
+          return b.bestPercent - a.bestPercent || b.bestRankingPoints - a.bestRankingPoints || b.rankingPointsTotal - a.rankingPointsTotal || a.bestDurationSec - b.bestDurationSec;
         });
 
-        tableTitleEl.textContent = "Tabela de Classificação — Por Usuário (Melhor Marca)";
-        totalMetaEl.textContent = `${rows.length} participante(s)`;
+        tableTitleEl.textContent = `Tabela de Classificação — Por Usuário (Faixa: ${bandMeta.label})`;
+        const validCount = rows.filter(r => !r.insufficient).length;
+        totalMetaEl.textContent = `${validCount} participante(s)${rows.length - validCount ? ` • ${rows.length - validCount} c/ amostra insuficiente` : ""}`;
 
         // My position banner
         const myIdx = activeUserKey ? rows.findIndex(r => r.userKey === activeUserKey) : -1;
-        if (myIdx >= 0) {
+        if (myIdx >= 0 && !rows[myIdx].insufficient) {
           const me = rows[myIdx];
           myPosValEl.textContent = `#${myIdx + 1}`;
-          myPosSumEl.textContent = `${me.bestPercent}% melhor • ${formatScoreValue(me.totalPoints)} pts • ${me.sessionsCount} simulado(s)`;
+          myPosSumEl.textContent = `${me.bestPercent}% ponderado • ${formatScoreValue(me.rankingPointsTotal)} pts ranking • ${me.sessionsCount} simulado(s)`;
+        } else if (myIdx >= 0 && rows[myIdx].insufficient) {
+          myPosValEl.textContent = "—";
+          myPosSumEl.textContent = `Amostra insuficiente na faixa ${bandMeta.label} (mín. ${DIFFICULTY_BAND_MIN_SAMPLE} questões em rodada mista)`;
         } else {
           myPosValEl.textContent = "—";
           myPosSumEl.textContent = rows.length ? "Sem registros seus neste filtro" : "Finalize um simulado para entrar no ranking";
@@ -6690,21 +6950,25 @@ service cloud.firestore {
         // Empty state
         if (rows.length === 0) {
           podiumEl.innerHTML = "";
-          tableContainer.innerHTML = `<div class="p-8 text-center text-xs text-[#8B949E]">Nenhum participante encontrado para os filtros selecionados. Finalize um simulado para inaugurar o ranking!</div>`;
+          tableContainer.innerHTML = `<div class="p-8 text-center text-xs text-[#8B949E]">Nenhum participante encontrado para a faixa <strong class="text-[#E6EDF3]">${escapeHtml(bandMeta.label)}</strong> e filtros selecionados. Finalize um simulado para inaugurar o ranking!</div>`;
           return;
         }
 
-        // Podium Top 3
+        // Podium Top 3 (somente posições válidas na faixa)
+        const podiumRows = rows.filter(r => !r.insufficient);
         const podiumOrder = [
-          rows[1] ? { row: rows[1], pos: 2, medal: "🥈", accent: "#C9D1D9", bg: "border-[#8B949E]/40", heightClass: "md:min-h-[156px]" } : null,
-          rows[0] ? { row: rows[0], pos: 1, medal: "🥇", accent: "#D29922", bg: "border-[#D29922]/60 bg-gradient-to-b from-[#D29922]/10 to-[#161B22]", heightClass: "md:min-h-[184px]" } : null,
-          rows[2] ? { row: rows[2], pos: 3, medal: "🥉", accent: "#CD7F32", bg: "border-[#CD7F32]/50", heightClass: "md:min-h-[144px]" } : null
+          podiumRows[1] ? { row: podiumRows[1], pos: 2, medal: "🥈", accent: "#C9D1D9", bg: "border-[#8B949E]/40", heightClass: "md:min-h-[156px]" } : null,
+          podiumRows[0] ? { row: podiumRows[0], pos: 1, medal: "🥇", accent: "#D29922", bg: "border-[#D29922]/60 bg-gradient-to-b from-[#D29922]/10 to-[#161B22]", heightClass: "md:min-h-[184px]" } : null,
+          podiumRows[2] ? { row: podiumRows[2], pos: 3, medal: "🥉", accent: "#CD7F32", bg: "border-[#CD7F32]/50", heightClass: "md:min-h-[144px]" } : null
         ].filter(Boolean);
 
         podiumEl.innerHTML = podiumOrder.map(item => {
           const { row, pos, medal, accent, bg, heightClass } = item;
           const isMe = activeUserKey && row.userKey === activeUserKey;
           const filterVal = row.rawUserName || "__UNKNOWN__";
+          const bandChip = diffFilter !== "ALL"
+            ? renderDifficultyBadge(bandMeta.key)
+            : renderBandTallyChips(row.bandTally, row.bestBand);
           return `
             <div class="rounded-xl bg-[#161B22] border ${bg} p-4 flex flex-col justify-between gap-3 ${heightClass} ${pos === 1 ? "md:order-2 shadow-lg" : pos === 2 ? "md:order-1" : "md:order-3"}">
               <div class="flex items-center justify-between gap-2">
@@ -6720,10 +6984,11 @@ service cloud.firestore {
                   <div class="text-[11px] font-mono-code text-[#8B949E]">${row.sessionsCount} sim. • média ${row.avgPercent}%</div>
                 </div>
               </div>
+              <div class="flex flex-wrap items-center gap-1">${bandChip}</div>
               <div class="flex items-end justify-between gap-2 pt-2 border-t border-[#30363D]/70">
                 <div>
                   <div class="text-xl font-extrabold font-mono-code" style="color:${accent}">${row.bestPercent}%</div>
-                  <div class="text-[10px] font-mono-code text-[#8B949E]">${formatScoreValue(row.totalPoints)} pts acum.</div>
+                  <div class="text-[10px] font-mono-code text-[#8B949E]">${formatScoreValue(row.rankingPointsTotal)} pts ranking</div>
                 </div>
                 <button type="button" data-rank-user="${escapeHtml(filterVal)}" class="rank-open-hist-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
                   Histórico
@@ -6739,9 +7004,11 @@ service cloud.firestore {
               <tr class="border-b border-[#30363D] text-[10px] uppercase tracking-wider text-[#8B949E] bg-[#0D1117]/60">
                 <th class="py-3 px-4">Pos.</th>
                 <th class="py-3 px-4">Usuário</th>
+                <th class="py-3 px-4">Faixa</th>
                 <th class="py-3 px-4 text-right">Melhor Nota</th>
-                <th class="py-3 px-4 text-right">Pontos Acum.</th>
-                <th class="py-3 px-4 text-right">Média Geral</th>
+                <th class="py-3 px-4 text-right">Pts Ranking</th>
+                <th class="py-3 px-4 text-right">Pontos Brutos</th>
+                <th class="py-3 px-4 text-right">Média</th>
                 <th class="py-3 px-4 text-right">Simulados</th>
                 <th class="py-3 px-4">Nível</th>
                 <th class="py-3 px-4 text-right">Ação</th>
@@ -6749,8 +7016,8 @@ service cloud.firestore {
             </thead>
             <tbody class="divide-y divide-[#30363D]/60">
               ${rows.map((r, i) => {
-                const pos = i + 1;
-                const medal = pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : `#${pos}`;
+                const pos = r.insufficient ? null : rows.filter(x => !x.insufficient).indexOf(r) + 1;
+                const medal = pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : pos ? `#${pos}` : "—";
                 const isMe = activeUserKey && r.userKey === activeUserKey;
                 const lvlCls = r.bestMarketLevel === "AVANÇADO"
                   ? "text-[#3FB950] border-[#3FB950]/40 bg-[#3FB950]/10"
@@ -6758,8 +7025,15 @@ service cloud.firestore {
                   ? "text-[#58A6FF] border-[#58A6FF]/40 bg-[#58A6FF]/10"
                   : "text-[#D29922] border-[#D29922]/40 bg-[#D29922]/10";
                 const filterVal = r.rawUserName || "__UNKNOWN__";
+                const bandChip = diffFilter !== "ALL"
+                  ? renderDifficultyBadge(bandMeta.key)
+                  : renderBandTallyChips(r.bandTally, "ALL");
+                const dash = `<span class="text-[#484F58]">—</span>`;
+                const scoreCell = r.insufficient
+                  ? `<span class="text-[#8B949E] font-normal text-[10px]" title="Menos de ${DIFFICULTY_BAND_MIN_SAMPLE} questões da faixa em rodada mista">amostra insuficiente</span>`
+                  : `${r.bestPercent}% <span class="text-[10px] text-[#8B949E] font-normal">(${formatScoreValue(r.bestRankingPoints)}/${formatScoreValue(r.bestMaxRankingPoints)} pond.)</span>`;
                 return `
-                  <tr class="${isMe ? "bg-[#3FB950]/5" : "hover:bg-[#1C2128]/60"} transition">
+                  <tr class="${isMe ? "bg-[#3FB950]/5" : "hover:bg-[#1C2128]/60"} ${r.insufficient ? "opacity-60" : ""} transition">
                     <td class="py-3 px-4 font-mono-code font-bold text-[#E6EDF3] whitespace-nowrap">${medal}</td>
                     <td class="py-3 px-4">
                       <div class="flex items-center gap-2.5 min-w-[140px]">
@@ -6768,9 +7042,11 @@ service cloud.firestore {
                         ${isMe ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#3FB950]/15 text-[#3FB950] border border-[#3FB950]/40">VOCÊ</span>` : ""}
                       </div>
                     </td>
-                    <td class="py-3 px-4 text-right font-mono-code font-bold text-[#3FB950] whitespace-nowrap">${r.bestPercent}% <span class="text-[10px] text-[#8B949E] font-normal">(${formatScoreValue(r.bestScore)}/${r.bestTotal})</span></td>
-                    <td class="py-3 px-4 text-right font-mono-code text-[#E6EDF3] whitespace-nowrap">${formatScoreValue(r.totalPoints)}</td>
-                    <td class="py-3 px-4 text-right font-mono-code text-[#58A6FF] whitespace-nowrap">${r.avgPercent}%</td>
+                    <td class="py-3 px-4 whitespace-nowrap">${bandChip}</td>
+                    <td class="py-3 px-4 text-right font-mono-code font-bold text-[#3FB950] whitespace-nowrap">${scoreCell}</td>
+                    <td class="py-3 px-4 text-right font-mono-code font-bold text-[#D29922] whitespace-nowrap" title="Pontos ponderados por dificuldade (Básico ×1, Intermediário ×1.5, Avançado ×2)">${r.insufficient ? dash : formatScoreValue(r.rankingPointsTotal)}</td>
+                    <td class="py-3 px-4 text-right font-mono-code text-[#E6EDF3] whitespace-nowrap">${r.insufficient ? dash : formatScoreValue(r.totalPoints)}</td>
+                    <td class="py-3 px-4 text-right font-mono-code text-[#58A6FF] whitespace-nowrap">${r.insufficient ? dash : `${r.avgPercent}%`}</td>
                     <td class="py-3 px-4 text-right font-mono-code text-[#8B949E] whitespace-nowrap">${r.sessionsCount}</td>
                     <td class="py-3 px-4 whitespace-nowrap"><span class="text-[10px] font-mono-code px-2 py-0.5 rounded border ${lvlCls}">${escapeHtml(r.bestMarketLevel)}</span></td>
                     <td class="py-3 px-4 text-right whitespace-nowrap">
@@ -6792,38 +7068,47 @@ service cloud.firestore {
       } else {
         // Individual Runs view
         const runs = [...effectiveRuns].sort((a, b) => {
+          if (a.lowSample !== b.lowSample) return a.lowSample ? 1 : -1;
           if (sortBy === "totalPoints") {
             return b.score - a.score || b.percent - a.percent || a.durationSec - b.durationSec;
           }
           if (sortBy === "sessionsCount") {
             return b.total - a.total || b.percent - a.percent || a.durationSec - b.durationSec;
           }
-          return b.percent - a.percent || b.score - a.score || a.durationSec - b.durationSec;
+          if (sortBy === "rankingPoints") {
+            return b.rankingPoints - a.rankingPoints || b.percent - a.percent || a.durationSec - b.durationSec;
+          }
+          return b.percent - a.percent || b.rankingPoints - a.rankingPoints || a.durationSec - b.durationSec;
         });
 
-        tableTitleEl.textContent = "Tabela de Classificação — Top Simulados Individuais";
-        totalMetaEl.textContent = `${runs.length} simulado(s)`;
+        tableTitleEl.textContent = `Tabela de Classificação — Top Simulados Individuais (Faixa: ${bandMeta.label})`;
+        const validRunsCount = runs.filter(r => !r.lowSample).length;
+        totalMetaEl.textContent = `${runs.length} simulado(s)${runs.length - validRunsCount ? ` • ${runs.length - validRunsCount} c/ amostra insuficiente` : ""}`;
 
-        const myRunIdx = activeUserKey ? runs.findIndex(r => r.userKey === activeUserKey) : -1;
+        const myRunIdx = activeUserKey ? runs.findIndex(r => r.userKey === activeUserKey && !r.lowSample) : -1;
         if (myRunIdx >= 0) {
           const bestMe = runs[myRunIdx];
           myPosValEl.textContent = `#${myRunIdx + 1}`;
-          myPosSumEl.textContent = `${bestMe.percent}% (${formatScoreValue(bestMe.score)}/${bestMe.total}) • ⏱ ${formatTime(bestMe.durationSec)}`;
+          myPosSumEl.textContent = `${bestMe.percent}% ponderado (${formatScoreValue(bestMe.rankingPoints)}/${formatScoreValue(bestMe.maxRankingPoints)} pts) • ⏱ ${formatTime(bestMe.durationSec)}`;
         } else {
+          const hasLow = activeUserKey && runs.some(r => r.userKey === activeUserKey && r.lowSample);
           myPosValEl.textContent = "—";
-          myPosSumEl.textContent = runs.length ? "Sem simulados seus neste filtro" : "Finalize um simulado para entrar no ranking";
+          myPosSumEl.textContent = hasLow
+            ? `Amostra insuficiente na faixa ${bandMeta.label} (mín. ${DIFFICULTY_BAND_MIN_SAMPLE} questões em rodada mista)`
+            : runs.length ? "Sem simulados seus neste filtro" : "Finalize um simulado para entrar no ranking";
         }
 
         if (runs.length === 0) {
           podiumEl.innerHTML = "";
-          tableContainer.innerHTML = `<div class="p-8 text-center text-xs text-[#8B949E]">Nenhum simulado encontrado para os filtros selecionados.</div>`;
+          tableContainer.innerHTML = `<div class="p-8 text-center text-xs text-[#8B949E]">Nenhum simulado encontrado para a faixa <strong class="text-[#E6EDF3]">${escapeHtml(bandMeta.label)}</strong> e filtros selecionados.</div>`;
           return;
         }
 
+        const podiumRuns = runs.filter(r => !r.lowSample);
         const podiumOrder = [
-          runs[1] ? { run: runs[1], idx: 1, pos: 2, medal: "🥈", accent: "#C9D1D9", bg: "border-[#8B949E]/40", heightClass: "md:min-h-[156px]" } : null,
-          runs[0] ? { run: runs[0], idx: 0, pos: 1, medal: "🥇", accent: "#D29922", bg: "border-[#D29922]/60 bg-gradient-to-b from-[#D29922]/10 to-[#161B22]", heightClass: "md:min-h-[184px]" } : null,
-          runs[2] ? { run: runs[2], idx: 2, pos: 3, medal: "🥉", accent: "#CD7F32", bg: "border-[#CD7F32]/50", heightClass: "md:min-h-[144px]" } : null
+          podiumRuns[1] ? { run: podiumRuns[1], idx: 1, pos: 2, medal: "🥈", accent: "#C9D1D9", bg: "border-[#8B949E]/40", heightClass: "md:min-h-[156px]" } : null,
+          podiumRuns[0] ? { run: podiumRuns[0], idx: 0, pos: 1, medal: "🥇", accent: "#D29922", bg: "border-[#D29922]/60 bg-gradient-to-b from-[#D29922]/10 to-[#161B22]", heightClass: "md:min-h-[184px]" } : null,
+          podiumRuns[2] ? { run: podiumRuns[2], idx: 2, pos: 3, medal: "🥉", accent: "#CD7F32", bg: "border-[#CD7F32]/50", heightClass: "md:min-h-[144px]" } : null
         ].filter(Boolean);
 
         podiumEl.innerHTML = podiumOrder.map(item => {
@@ -6844,10 +7129,11 @@ service cloud.firestore {
                   <div class="text-[11px] text-[#8B949E]">${new Date(run.dateIso).toLocaleDateString("pt-BR")}</div>
                 </div>
               </div>
+              <div class="flex flex-wrap items-center gap-1">${renderDifficultyBadge(run.band)}</div>
               <div class="flex items-end justify-between gap-2 pt-2 border-t border-[#30363D]/70">
                 <div>
                   <div class="text-xl font-extrabold font-mono-code" style="color:${accent}">${run.percent}%</div>
-                  <div class="text-[10px] font-mono-code text-[#8B949E]">${formatScoreValue(run.score)} / ${run.total} qst</div>
+                  <div class="text-[10px] font-mono-code text-[#8B949E]">${formatScoreValue(run.rankingPoints)} / ${formatScoreValue(run.maxRankingPoints)} pts • ${run.total} qst</div>
                 </div>
                 <button type="button" data-rank-run="${idx}" class="rank-open-run-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
                   Relatório
@@ -6862,7 +7148,9 @@ service cloud.firestore {
               <tr class="border-b border-[#30363D] text-[10px] uppercase tracking-wider text-[#8B949E] bg-[#0D1117]/60">
                 <th class="py-3 px-4">Pos.</th>
                 <th class="py-3 px-4">Usuário</th>
+                <th class="py-3 px-4">Faixa</th>
                 <th class="py-3 px-4 text-right">Nota</th>
+                <th class="py-3 px-4 text-right">Pts Ranking</th>
                 <th class="py-3 px-4 text-right">Questões</th>
                 <th class="py-3 px-4 text-right">Tempo</th>
                 <th class="py-3 px-4">Nível</th>
@@ -6872,16 +7160,19 @@ service cloud.firestore {
             </thead>
             <tbody class="divide-y divide-[#30363D]/60">
               ${runs.slice(0, 100).map((r, i) => {
-                const pos = i + 1;
-                const medal = pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : `#${pos}`;
+                const pos = r.lowSample ? null : runs.filter(x => !x.lowSample).indexOf(r) + 1;
+                const medal = pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : pos ? `#${pos}` : "—";
                 const isMe = activeUserKey && r.userKey === activeUserKey;
                 const lvlCls = r.marketLevel === "AVANÇADO"
                   ? "text-[#3FB950] border-[#3FB950]/40 bg-[#3FB950]/10"
                   : r.marketLevel === "INTERMEDIÁRIO"
                   ? "text-[#58A6FF] border-[#58A6FF]/40 bg-[#58A6FF]/10"
                   : "text-[#D29922] border-[#D29922]/40 bg-[#D29922]/10";
+                const bandChip = diffFilter !== "ALL"
+                  ? renderDifficultyBadge(bandMeta.key)
+                  : renderDifficultyBadge(r.band);
                 return `
-                  <tr class="${isMe ? "bg-[#3FB950]/5" : "hover:bg-[#1C2128]/60"} transition">
+                  <tr class="${isMe ? "bg-[#3FB950]/5" : "hover:bg-[#1C2128]/60"} ${r.lowSample ? "opacity-60" : ""} transition">
                     <td class="py-3 px-4 font-mono-code font-bold text-[#E6EDF3] whitespace-nowrap">${medal}</td>
                     <td class="py-3 px-4">
                       <div class="flex items-center gap-2.5 min-w-[140px]">
@@ -6890,7 +7181,9 @@ service cloud.firestore {
                         ${isMe ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#3FB950]/15 text-[#3FB950] border border-[#3FB950]/40">VOCÊ</span>` : ""}
                       </div>
                     </td>
-                    <td class="py-3 px-4 text-right font-mono-code font-bold text-[#3FB950] whitespace-nowrap">${r.percent}% <span class="text-[10px] text-[#8B949E] font-normal">(${formatScoreValue(r.score)} pts)</span></td>
+                    <td class="py-3 px-4 whitespace-nowrap">${bandChip}</td>
+                    <td class="py-3 px-4 text-right font-mono-code font-bold text-[#3FB950] whitespace-nowrap">${r.percent}% <span class="text-[10px] text-[#8B949E] font-normal">(${formatScoreValue(r.score)} pts)</span>${r.lowSample ? `<div class="text-[9px] text-[#D29922] font-normal">amostra insuficiente</div>` : ""}</td>
+                    <td class="py-3 px-4 text-right font-mono-code font-bold text-[#D29922] whitespace-nowrap">${r.lowSample ? `<span class="text-[#484F58]">—</span>` : formatScoreValue(r.rankingPoints)}</td>
                     <td class="py-3 px-4 text-right font-mono-code text-[#8B949E] whitespace-nowrap">${r.total}</td>
                     <td class="py-3 px-4 text-right font-mono-code text-[#E6EDF3] whitespace-nowrap">⏱ ${formatTime(r.durationSec)}</td>
                     <td class="py-3 px-4 whitespace-nowrap"><span class="text-[10px] font-mono-code px-2 py-0.5 rounded border ${lvlCls}">${escapeHtml(r.marketLevel)}</span></td>
@@ -6951,6 +7244,16 @@ service cloud.firestore {
       if (state.questions.length > 0) saveActiveSession();
     }
 
+    // Registro seguro: não quebra o bindEvents quando um elemento opcional está ausente/comentado
+    function safeAddListener(id, event, handler, options) {
+      const el = document.getElementById(id);
+      if (!el) {
+        console.debug(`[bindEvents] Elemento #${id} não encontrado — listener "${event}" ignorado.`);
+        return;
+      }
+      el.addEventListener(event, handler, options);
+    }
+
     function bindEvents() {
       // Navigation tabs
       document.querySelectorAll(".nav-tab").forEach(btn => {
@@ -6958,13 +7261,13 @@ service cloud.firestore {
       });
 
       // Terminal command execution & Enter shortcut
-      document.getElementById("btnExecute").addEventListener("click", handleExecuteAnswer);
-      document.getElementById("btnNextQuestion").addEventListener("click", goToNextQuestion);
-      document.getElementById("commandInput").addEventListener("input", e => {
+      safeAddListener("btnExecute", "click", handleExecuteAnswer);
+      safeAddListener("btnNextQuestion", "click", goToNextQuestion);
+      safeAddListener("commandInput", "input", e => {
         state.draftInput = e.target.value;
         saveActiveSession();
       });
-      document.getElementById("commandInput").addEventListener("keydown", e => {
+      safeAddListener("commandInput", "keydown", e => {
         if (e.key === "Enter") {
           e.preventDefault();
           handleExecuteAnswer();
@@ -6994,7 +7297,7 @@ service cloud.firestore {
       });
 
       // Draw a fresh round from the internal bank using active filters
-      document.getElementById("btnNewRoundHeader").addEventListener("click", () => {
+      safeAddListener("btnNewRoundHeader", "click", () => {
         const icon = document.getElementById("refreshIconHeader");
         icon.classList.add("animate-spin");
         setTimeout(() => icon.classList.remove("animate-spin"), 450);
@@ -7004,7 +7307,7 @@ service cloud.firestore {
       });
 
       // Apply quiz difficulty & topic filters and draw new round
-      document.getElementById("btnApplyQuizFilters").addEventListener("click", () => {
+      safeAddListener("btnApplyQuizFilters", "click", () => {
         const newDiff = document.getElementById("quizDifficultyFilter").value;
         const newTopic = document.getElementById("quizTopicFilter").value;
         const pool = getFilteredPool(newDiff, newTopic);
@@ -7020,10 +7323,10 @@ service cloud.firestore {
       });
 
       // Entry gate form (user name + initial filters)
-      document.getElementById("gateDifficultySelect").addEventListener("change", updateGateAvailability);
-      document.getElementById("gateTopicSelect").addEventListener("change", updateGateAvailability);
+      safeAddListener("gateDifficultySelect", "change", updateGateAvailability);
+      safeAddListener("gateTopicSelect", "change", updateGateAvailability);
 
-      document.getElementById("entryGateForm").addEventListener("submit", e => {
+      safeAddListener("entryGateForm", "submit", e => {
         e.preventDefault();
         const nameInput = document.getElementById("gateUserNameInput");
         const errEl = document.getElementById("gateErrorMsg");
@@ -7056,24 +7359,24 @@ service cloud.firestore {
         }
       });
 
-      document.getElementById("btnSwitchUser").addEventListener("click", () => openEntryGate(false));
-      document.getElementById("btnCancelSwitchUser").addEventListener("click", () => {
+      safeAddListener("btnSwitchUser", "click", () => openEntryGate(false));
+      safeAddListener("btnCancelSwitchUser", "click", () => {
         document.getElementById("entryGateModal").classList.add("hidden");
       });
 
       // CTA in report
-      document.getElementById("btnStartNewDynamic").addEventListener("click", () => {
+      safeAddListener("btnStartNewDynamic", "click", () => {
         if (startSession()) {
           showToast(`Novo simulado iniciado (${describeFilter(state.selectedDifficulty, state.selectedTopic)}).`, "success");
         }
       });
 
-      document.getElementById("btnSkip").addEventListener("click", handleSkipQuestion);
-      document.getElementById("btnCopyExpected").addEventListener("click", () => {
+      safeAddListener("btnSkip", "click", handleSkipQuestion);
+      safeAddListener("btnCopyExpected", "click", () => {
         copyToClipboard(document.getElementById("feedbackExpectedCmd").textContent);
       });
 
-      document.getElementById("btnFinishEarly").addEventListener("click", () => {
+      safeAddListener("btnFinishEarly", "click", () => {
         openConfirmModal(
           "Finalizar simulado agora?",
           `Você respondeu ${state.answers.length} de ${state.questions.length} questões. Deseja encerrar agora e gerar o relatório parcial?`,
@@ -7081,7 +7384,7 @@ service cloud.firestore {
         );
       });
 
-      document.getElementById("btnGoToQuizFromEmpty").addEventListener("click", () => switchTab("simulado"));
+      safeAddListener("btnGoToQuizFromEmpty", "click", () => switchTab("simulado"));
 
       // Review filters
       document.querySelectorAll(".review-filter-btn").forEach(btn => {
@@ -7098,7 +7401,7 @@ service cloud.firestore {
       });
 
       // History view toggles
-      document.getElementById("btnHistViewSessions").addEventListener("click", () => {
+      safeAddListener("btnHistViewSessions", "click", () => {
         state.historyView = "sessions";
         document.getElementById("histSessionsContainer").classList.remove("hidden");
         document.getElementById("histQuestionsContainer").classList.add("hidden");
@@ -7107,7 +7410,7 @@ service cloud.firestore {
         document.getElementById("btnHistViewQuestions").className = "px-3 py-1.5 rounded-md text-xs font-semibold text-[#8B949E] hover:text-white transition cursor-pointer";
       });
 
-      document.getElementById("btnHistViewQuestions").addEventListener("click", () => {
+      safeAddListener("btnHistViewQuestions", "click", () => {
         state.historyView = "questions";
         document.getElementById("histSessionsContainer").classList.add("hidden");
         document.getElementById("histQuestionsContainer").classList.remove("hidden");
@@ -7118,27 +7421,27 @@ service cloud.firestore {
       });
 
       // History filters (user + topic + status + search)
-      document.getElementById("histFilterUser").addEventListener("change", e => {
+      safeAddListener("histFilterUser", "change", e => {
         state.historyUserFilter = e.target.value;
         renderHistoryTab();
       });
-      document.getElementById("btnHistClearUserFilter").addEventListener("click", () => {
+      safeAddListener("btnHistClearUserFilter", "click", () => {
         state.historyUserFilter = "ALL";
         renderHistoryTab();
       });
-      document.getElementById("btnGoToRankingFromHist").addEventListener("click", () => switchTab("ranking"));
-      document.getElementById("histFilterTopic").addEventListener("change", renderHistoryQuestions);
-      document.getElementById("histFilterStatus").addEventListener("change", renderHistoryQuestions);
-      document.getElementById("histSearchInput").addEventListener("input", renderHistoryQuestions);
+      safeAddListener("btnGoToRankingFromHist", "click", () => switchTab("ranking"));
+      safeAddListener("histFilterTopic", "change", renderHistoryQuestions);
+      safeAddListener("histFilterStatus", "change", renderHistoryQuestions);
+      safeAddListener("histSearchInput", "input", renderHistoryQuestions);
 
       // Ranking view toggles & filters
-      document.getElementById("btnRankViewUsers").addEventListener("click", () => {
+      safeAddListener("btnRankViewUsers", "click", () => {
         state.rankingView = "users";
         document.getElementById("btnRankViewUsers").className = "px-3 py-1.5 rounded-md text-xs font-semibold bg-[#EE0000] text-white transition cursor-pointer";
         document.getElementById("btnRankViewRuns").className = "px-3 py-1.5 rounded-md text-xs font-semibold text-[#8B949E] hover:text-white transition cursor-pointer";
         renderRankingTab();
       });
-      document.getElementById("btnRankViewRuns").addEventListener("click", () => {
+      safeAddListener("btnRankViewRuns", "click", () => {
         state.rankingView = "runs";
         document.getElementById("btnRankViewRuns").className = "px-3 py-1.5 rounded-md text-xs font-semibold bg-[#EE0000] text-white transition cursor-pointer";
         document.getElementById("btnRankViewUsers").className = "px-3 py-1.5 rounded-md text-xs font-semibold text-[#8B949E] hover:text-white transition cursor-pointer";
@@ -7147,7 +7450,7 @@ service cloud.firestore {
       ["rankSortBy", "rankFilterPeriod", "rankFilterDifficulty", "rankFilterTopic"].forEach(id => {
         document.getElementById(id).addEventListener("change", renderRankingTab);
       });
-      document.getElementById("btnRankRefresh").addEventListener("click", async () => {
+      safeAddListener("btnRankRefresh", "click", async () => {
         const icon = document.getElementById("rankRefreshIcon");
         icon.classList.add("animate-spin");
         if (state.usePublicFirestore && state.user) {
@@ -7169,20 +7472,20 @@ service cloud.firestore {
       });
 
       // Cloud Config & Diagnostic Modal
-      document.getElementById("storageStatusBadge").addEventListener("click", openCloudConfigModal);
-      document.getElementById("btnOpenCloudConfigFromRanking").addEventListener("click", openCloudConfigModal);
-      document.getElementById("btnCloseCloudConfigModal").addEventListener("click", () => {
+      safeAddListener("storageStatusBadge", "click", openCloudConfigModal);
+      safeAddListener("btnOpenCloudConfigFromRanking", "click", openCloudConfigModal);
+      safeAddListener("btnCloseCloudConfigModal", "click", () => {
         document.getElementById("cloudConfigModal").classList.add("hidden");
       });
-      document.getElementById("cloudConfigModal").addEventListener("click", e => {
+      safeAddListener("cloudConfigModal", "click", e => {
         if (e.target.id === "cloudConfigModal") {
           document.getElementById("cloudConfigModal").classList.add("hidden");
         }
       });
-      document.getElementById("btnCopyFirestoreRules").addEventListener("click", () => {
+      safeAddListener("btnCopyFirestoreRules", "click", () => {
         copyToClipboard(getFirestoreRulesText());
       });
-      document.getElementById("cloudConfigForm").addEventListener("submit", async e => {
+      safeAddListener("cloudConfigForm", "submit", async e => {
         e.preventDefault();
         try {
           const parsedCfg = parseFirebaseConfigText(document.getElementById("cloudConfigJsonInput").value);
@@ -7201,8 +7504,8 @@ service cloud.firestore {
           showToast(state.cloudSyncError, "error");
         }
       });
-      document.getElementById("btnSyncLocalToCloud").addEventListener("click", () => syncLocalSessionsToCloud(true));
-      document.getElementById("btnRemoveLocalCloudConfig").addEventListener("click", async () => {
+      safeAddListener("btnSyncLocalToCloud", "click", () => syncLocalSessionsToCloud(true));
+      safeAddListener("btnRemoveLocalCloudConfig", "click", async () => {
         localStorage.removeItem(CLOUD_CONFIG_STORAGE_KEY);
         document.getElementById("cloudConfigJsonInput").value = "";
         await initStorage();
@@ -7216,10 +7519,10 @@ service cloud.firestore {
       });
 
       // Import JSON (merge histories from other browsers/users)
-      document.getElementById("btnImportJson").addEventListener("click", () => {
+      safeAddListener("btnImportJson", "click", () => {
         document.getElementById("importJsonInput").click();
       });
-      document.getElementById("importJsonInput").addEventListener("change", e => {
+      safeAddListener("importJsonInput", "change", e => {
         const file = e.target.files?.[0];
         if (!file) return;
         const reader = new FileReader();
@@ -7279,7 +7582,7 @@ service cloud.firestore {
       });
 
       // Export JSON
-      document.getElementById("btnExportJson").addEventListener("click", () => {
+      safeAddListener("btnExportJson", "click", () => {
         const dataStr = JSON.stringify({
           exportedAt: new Date().toISOString(),
           activeUser: state.userName || null,
@@ -7297,7 +7600,7 @@ service cloud.firestore {
       });
 
       // Clear History (disabled by design)
-      document.getElementById("btnClearHistory").addEventListener("click", e => {
+      safeAddListener("btnClearHistory", "click", e => {
         e.preventDefault();
         e.stopPropagation();
         return false;
