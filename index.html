@@ -860,7 +860,7 @@
           <span id="cloudModalSourceLabel" class="font-mono-code text-[#C9D1D9]">Nenhuma</span>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[#8B949E]">Config injetada no deploy:</span>
+          <span class="text-[#8B949E]">Configuração global no HTML:</span>
           <span id="cloudModalBuildInjectedLabel" class="font-mono-code font-bold text-[#D29922]">NÃO</span>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -878,7 +878,7 @@
         <div id="cloudModalErrorBox" class="hidden rounded-lg border border-[#F85149]/40 bg-[#F85149]/10 p-2.5 text-[#FF7B72] leading-relaxed"></div>
       </div>
 
-      <!-- Config Form (for quick testing before GitHub Actions secret deploy) -->
+      <!-- Config Form (diagnóstico e teste local) -->
       <form id="cloudConfigForm" class="space-y-3">
         <div>
           <label for="cloudConfigJsonInput" class="block text-[11px] font-semibold uppercase tracking-wider text-[#C9D1D9] mb-1">
@@ -891,7 +891,7 @@
             class="w-full rounded-xl bg-[#0D1117] border border-[#30363D] p-3 font-mono-code text-xs text-[#E6EDF3] placeholder-[#484F58] focus:outline-none focus:border-[#58A6FF]"
           ></textarea>
           <p class="text-[11px] text-[#8B949E] mt-1">
-            Salvar aqui testa imediatamente <strong>neste navegador</strong>. Para ativar para <strong>todos os usuários</strong> no GitHub Pages, adicione o mesmo JSON no Secret <code class="font-mono-code text-[#58A6FF]">FIREBASE_CONFIG</code> do repositório (ou cole em <code class="font-mono-code text-[#58A6FF]">EXTERNAL_FIREBASE_CONFIG</code>).
+            Salvar aqui testa imediatamente <strong>neste navegador</strong>. Para compartilhar com <strong>todos os usuários</strong>, configure o objeto Firebase na constante <code class="font-mono-code text-[#58A6FF]">EXTERNAL_FIREBASE_CONFIG</code> deste HTML e publique novamente o arquivo.
           </p>
         </div>
 
@@ -943,13 +943,22 @@
     import { getFirestore, collection, addDoc, setDoc, getDocs, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
-    // 0. CONFIGURAÇÃO DE NUVEM PARA HOSPEDAGEM ESTÁTICA (GITHUB PAGES / ACTIONS)
+    // 0. CONFIGURAÇÃO GLOBAL DO FIREBASE (ARQUIVO ÚNICO)
     // =========================================================================
-    // O workflow .github/workflows/deploy.yml substitui automaticamente os
-    // marcadores abaixo durante o build usando o Secret FIREBASE_CONFIG.
-    // Você também pode colar o objeto firebaseConfig diretamente aqui se preferir.
-    const EXTERNAL_FIREBASE_CONFIG = /* __RHEL9_FIREBASE_CONFIG__ */ null;
-    const EXTERNAL_APP_ID = /* __RHEL9_APP_ID__ */ "rhel9-lab-default";
+    // Esta configuração fica no próprio HTML e é compartilhada por todos os
+    // visitantes do site publicado. Substitua APENAS o valor de apiKey pelo
+    // valor completo obtido em Firebase Console > Configurações do projeto >
+    // Geral > Seus apps > Aplicativo da Web. Não use chave de conta de serviço.
+    const EXTERNAL_FIREBASE_CONFIG = {
+      apiKey: "COLE_SUA_API_KEY_DO_FIREBASE_AQUI",
+      authDomain: "linux-lab-eb1d8.firebaseapp.com",
+      projectId: "linux-lab-eb1d8",
+      storageBucket: "linux-lab-eb1d8.firebasestorage.app",
+      messagingSenderId: "946530233064",
+      appId: "1:946530233064:web:bcd2e04f03acf8c3a8375d",
+      measurementId: "G-2ESV4Q1EFC"
+    };
+    const EXTERNAL_APP_ID = "rhel9-lab-default";
     const CLOUD_CONFIG_STORAGE_KEY = "rhel9_lab_cloud_config_v1";
 
     // =========================================================================
@@ -4790,7 +4799,7 @@
         const appId = (typeof __app_id !== "undefined" && __app_id) ? __app_id : EXTERNAL_APP_ID;
         return { config: cfg, appId, source: "env" };
       }
-      // 2. Configuração injetada pelo GitHub Actions ou definida diretamente em EXTERNAL_FIREBASE_CONFIG
+      // 2. Configuração global definida no próprio HTML publicado
       const injectedCfg = getBuildInjectedConfig();
       if (injectedCfg) {
         return { config: injectedCfg, appId: EXTERNAL_APP_ID || "rhel9-lab-default", source: "external" };
@@ -4904,7 +4913,7 @@ service cloud.firestore {
 
       const sourceMap = {
         env: "Ambiente do editor (__firebase_config)",
-        external: "Deploy / Repositório (EXTERNAL_FIREBASE_CONFIG)",
+        external: "HTML publicado (Firebase global)",
         local: "Salva manualmente neste navegador",
         none: "Nenhuma configurada"
       };
@@ -4926,7 +4935,7 @@ service cloud.firestore {
           errBox.textContent = activeError;
           errBox.className = "rounded-lg border border-[#F85149]/40 bg-[#F85149]/10 p-2.5 text-[#FF7B72] leading-relaxed";
         } else if (state.usePublicFirestore && isLocalManual) {
-          errBox.textContent = "Atenção: o HTML publicado neste endereço NÃO contém o Secret FIREBASE_CONFIG. Outros usuários que abrirem o link ficarão em modo local. Clique em 'Remover Config Local' após configurar o deploy para testar a injeção real.";
+          errBox.textContent = "Atenção: a configuração global não está ativa. Confira a constante EXTERNAL_FIREBASE_CONFIG neste HTML e publique novamente o arquivo.";
           errBox.className = "rounded-lg border border-[#D29922]/50 bg-[#D29922]/10 p-2.5 text-[#F2CC60] leading-relaxed";
         } else {
           errBox.className = "hidden";
@@ -4988,10 +4997,10 @@ service cloud.firestore {
           rankBadge.textContent = "Config Manual (Só Este Navegador)";
           rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#D29922]/10 border border-[#D29922]/30 text-[#D29922]";
         }
-        if (rankNote) rankNote.textContent = "Este navegador conectou via JSON colado manualmente, mas o HTML publicado no GitHub Pages ainda não recebeu o Secret FIREBASE_CONFIG.";
+        if (rankNote) rankNote.textContent = "Este navegador está usando uma configuração Firebase salva localmente. Para compartilhar, configure EXTERNAL_FIREBASE_CONFIG no HTML publicado.";
         if (histInfo) histInfo.textContent = "Conectado via configuração manual local — outros dispositivos ainda não compartilham automaticamente.";
         if (warnBanner) warnBanner.classList.remove("hidden");
-        if (warnText) warnText.textContent = "Atenção: o deploy do GitHub Pages NÃO injetou o FIREBASE_CONFIG neste HTML. Outros usuários verão 'Sync Local' até ajustar Settings → Pages → Source: GitHub Actions e re-executar o workflow.";
+        if (warnText) warnText.textContent = "Atenção: o HTML publicado ainda não contém uma configuração Firebase global válida. Verifique EXTERNAL_FIREBASE_CONFIG.";
       } else if (state.usePublicFirestore) {
         if (headerStatus) headerStatus.textContent = "Ranking Global Ativo";
         if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-[#3FB950] pulse-dot";
@@ -5020,13 +5029,13 @@ service cloud.firestore {
           rankBadge.textContent = "Sync Local (Este Navegador)";
           rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#D29922]/10 border border-[#D29922]/30 text-[#D29922]";
         }
-        if (rankNote) rankNote.textContent = "Modo local: outros dispositivos não compartilham estes dados até configurar o banco em nuvem no deploy do GitHub Actions.";
+        if (rankNote) rankNote.textContent = "Modo local: outros dispositivos não compartilham estes dados até configurar uma instância Firebase global no HTML publicado.";
         if (histInfo) histInfo.textContent = "Modo local ativo (apenas este navegador). Configure a nuvem para compartilhar entre todos os usuários.";
         if (warnBanner) warnBanner.classList.remove("hidden");
         if (warnText) {
           warnText.textContent = state.cloudSyncError
             ? `Não foi possível conectar ao ranking global: ${state.cloudSyncError}`
-            : "O site está hospedado de forma estática (GitHub Pages / GitHub Actions) sem o Secret FIREBASE_CONFIG configurado. Enquanto isso, cada usuário vê apenas o próprio navegador.";
+            : "O HTML publicado não possui uma configuração Firebase global válida. Enquanto isso, cada usuário vê apenas o próprio navegador.";
         }
       }
       updateCloudModalUI();
@@ -7181,7 +7190,7 @@ service cloud.firestore {
           showToast("Testando conexão com o ranking global...", "info");
           const ok = await initStorage(parsedCfg, customAppId);
           if (ok && !state.cloudSyncError && !state.cloudWriteError) {
-            showToast("Conectado neste navegador! Para valer em todos os dispositivos, confira o deploy do GitHub Actions.", "success");
+            showToast("Conectado neste navegador! Para compartilhar com todos, publique o HTML contendo a configuração Firebase global.", "success");
           } else {
             showToast(`Configuração salva, mas com aviso: ${state.cloudWriteError || state.cloudSyncError || "verifique as regras do Firestore."}`, "warning");
           }
