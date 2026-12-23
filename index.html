@@ -198,7 +198,7 @@
           <div class="flex flex-wrap items-center gap-2 sm:gap-3">
             <span id="questionCounter" class="text-sm sm:text-base font-bold text-white font-mono-code">Questão 1 de 25</span>
             <span id="batchSourceBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#58A6FF]/10 text-[#58A6FF] border border-[#58A6FF]/30">
-              Banco Interno RHEL 9
+              Banco Interno 
             </span>
           </div>
           <div class="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm font-mono-code">
@@ -220,7 +220,6 @@
           <div id="progressBarFill" class="h-full bg-gradient-to-r from-[#C9190B] to-[#EE0000] transition-all duration-300" style="width: 4%"></div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 mt-3 text-[11px] text-[#8B949E]">
-          <span id="coverageDescText">Cobertura garantida: todos os 21 assuntos do RHEL 9 no sorteio de 25 questões</span>
           <button id="btnFinishEarly" type="button" class="text-[#8B949E] hover:text-[#F85149] underline underline-offset-2 transition cursor-pointer">
             Finalizar agora e gerar relatório parcial
           </button>
@@ -278,14 +277,14 @@
                 <span class="w-2.5 h-2.5 rounded-full bg-[#F85149]/80"></span>
                 <span class="w-2.5 h-2.5 rounded-full bg-[#D29922]/80"></span>
                 <span class="w-2.5 h-2.5 rounded-full bg-[#3FB950]/80"></span>
-                <span class="ml-2 text-[11px] font-mono-code text-[#8B949E]">bash — root@rhel9.local — 80×24</span>
+                <span class="ml-2 text-[11px] font-mono-code text-[#8B949E]">bash — root@Server.local — 80×24</span>
               </div>
               <span class="text-[10px] font-mono-code text-[#8B949E]">ENTER para executar</span>
             </div>
 
             <!-- Prompt + Input -->
             <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2 font-mono-code text-sm">
-              <span class="text-[#3FB950] font-semibold select-none shrink-0">[root@rhel9 ~]#</span>
+              <span class="text-[#3FB950] font-semibold select-none shrink-0">[root@Server ~]#</span>
               <input
                 id="commandInput"
                 type="text"
@@ -340,7 +339,7 @@
                 <div id="feedbackUserCmd" class="text-[#E6EDF3] break-all"></div>
               </div>
               <div class="rounded-lg bg-[#0D1117] border border-[#30363D] p-3">
-                <div class="text-[10px] font-sans uppercase tracking-wider text-[#8B949E] mb-1">Gabarito canônico RHEL 9</div>
+                <div class="text-[10px] font-sans uppercase tracking-wider text-[#8B949E] mb-1">Gabarito canônico</div>
                 <div id="feedbackExpectedCmd" class="text-[#3FB950] break-all"></div>
               </div>
             </div>
@@ -356,7 +355,7 @@
       <!-- Topics Quick Map -->
       <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Tópicos Cobertos do RHEL 9 (<span id="topicsCountLabel">21</span> assuntos)</h3>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Tópicos<span id="topicsCountLabel"></span></h3>
           <span class="text-[11px] font-mono-code text-[#8B949E]">Embaralhamento Fisher-Yates</span>
         </div>
         <div id="topicsChipGrid" class="flex flex-wrap gap-2"></div>
