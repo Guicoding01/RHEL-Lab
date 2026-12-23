@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Linux Lab — Treinador Interativo </title>
+  <title>Linux Lab </title>
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -103,7 +103,7 @@
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">RHEL 9 Lab</h1>
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Linux Lab</h1>
               <span class="hidden sm:inline-flex text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-[#EE0000]/15 text-[#FF6B6B] border border-[#EE0000]/30 font-semibold">EL9</span>
             </div>
             <p class="text-[11px] sm:text-xs text-[#8B949E]">Treinador Interativo de Comandos</p>
@@ -163,6 +163,18 @@
           </svg>
           Relatório &amp; Performance
         </button>
+        <button data-tab="ranking" class="nav-tab text-[#8B949E] hover:text-[#E6EDF3] px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap rounded-t-lg transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+            <path d="M4 22h16"/>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+          </svg>
+          Ranking
+          <span id="navRankingCount" class="text-[11px] font-mono-code px-1.5 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#D29922]">0</span>
+        </button>
         <button data-tab="historico" class="nav-tab text-[#8B949E] hover:text-[#E6EDF3] px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap rounded-t-lg transition flex items-center gap-2 cursor-pointer">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="9"/>
@@ -208,7 +220,6 @@
           <div id="progressBarFill" class="h-full bg-gradient-to-r from-[#C9190B] to-[#EE0000] transition-all duration-300" style="width: 4%"></div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 mt-3 text-[11px] text-[#8B949E]">
-          <span id="coverageDescText">Cobertura garantida: todos os 21 assuntos do RHEL 9 no sorteio de 25 questões</span>
           <button id="btnFinishEarly" type="button" class="text-[#8B949E] hover:text-[#F85149] underline underline-offset-2 transition cursor-pointer">
             Finalizar agora e gerar relatório parcial
           </button>
@@ -344,7 +355,7 @@
       <!-- Topics Quick Map -->
       <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Tópicos <span id="topicsCountLabel"></span></h3>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Tópicos Cobertos<span id="topicsCountLabel"></span></h3>
           <span class="text-[11px] font-mono-code text-[#8B949E]">Embaralhamento Fisher-Yates</span>
         </div>
         <div id="topicsChipGrid" class="flex flex-wrap gap-2"></div>
@@ -472,8 +483,124 @@
       </div>
     </section>
 
-    <!-- ========== TAB 3: HISTÓRICO ========== -->
+    <!-- ========== TAB 3: RANKING ========== -->
+    <section id="tab-ranking" class="hidden animate-fade-in space-y-5">
+      <!-- Ranking Header & User Position Highlight -->
+      <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+              <span class="text-[#D29922]">🏆</span> Ranking Global — RHEL 9 Lab
+            </h2>
+            <span id="rankingSyncBadge" class="text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#58A6FF]/10 border border-[#58A6FF]/30 text-[#58A6FF]">
+              Sync Local
+            </span>
+          </div>
+          <p id="rankingSyncNote" class="text-xs text-[#8B949E] leading-relaxed">
+            Classificação consolidada a partir do histórico compartilhado de todos os participantes.
+          </p>
+        </div>
+        <div id="rankingMyPositionBanner" class="rounded-xl bg-[#0D1117] border border-[#30363D] px-4 py-3 text-xs flex items-center gap-3 shrink-0">
+          <div class="w-9 h-9 rounded-lg bg-[#161B22] border border-[#30363D] flex items-center justify-center font-mono-code font-bold text-[#D29922]" id="myRankPosValue">—</div>
+          <div>
+            <div class="text-[#8B949E]">Sua posição</div>
+            <div id="myRankPosSummary" class="font-semibold text-white">Finalize um simulado para entrar no ranking</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ranking Controls & Filters -->
+      <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex rounded-lg bg-[#0D1117] border border-[#30363D] p-1">
+            <button id="btnRankViewUsers" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-[#EE0000] text-white transition cursor-pointer">
+              Por Usuário (Melhor Marca)
+            </button>
+            <button id="btnRankViewRuns" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold text-[#8B949E] hover:text-white transition cursor-pointer">
+              Top Simulados Individuais
+            </button>
+          </div>
+          <button id="btnRankRefresh" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] transition cursor-pointer">
+            <svg id="rankRefreshIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+            Sincronizar Ranking
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-[#30363D]">
+          <div>
+            <label for="rankSortBy" class="block text-[10px] font-semibold uppercase tracking-wider text-[#8B949E] mb-1">Critério</label>
+            <select id="rankSortBy" class="w-full text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-2 text-[#E6EDF3] focus:outline-none focus:border-[#58A6FF]">
+              <option value="bestPercent">Melhor Nota (%)</option>
+              <option value="totalPoints">Pontuação Total Acumulada</option>
+              <option value="avgPercent">Média Geral (%)</option>
+              <option value="sessionsCount">Total de Simulados</option>
+            </select>
+          </div>
+          <div>
+            <label for="rankFilterPeriod" class="block text-[10px] font-semibold uppercase tracking-wider text-[#8B949E] mb-1">Período</label>
+            <select id="rankFilterPeriod" class="w-full text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-2 text-[#E6EDF3] focus:outline-none focus:border-[#58A6FF]">
+              <option value="ALL">Todo o Período</option>
+              <option value="7d">Últimos 7 dias</option>
+              <option value="30d">Últimos 30 dias</option>
+            </select>
+          </div>
+          <div>
+            <label for="rankFilterDifficulty" class="block text-[10px] font-semibold uppercase tracking-wider text-[#8B949E] mb-1">Dificuldade</label>
+            <select id="rankFilterDifficulty" class="w-full text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-2 text-[#E6EDF3] focus:outline-none focus:border-[#58A6FF]">
+              <option value="ALL">Todas (Misto)</option>
+              <option value="Básico">Básico</option>
+              <option value="Intermediário">Intermediário</option>
+              <option value="Avançado">Avançado</option>
+            </select>
+          </div>
+          <div>
+            <label for="rankFilterTopic" class="block text-[10px] font-semibold uppercase tracking-wider text-[#8B949E] mb-1">Assunto / Tópico</label>
+            <select id="rankFilterTopic" class="w-full text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-2 text-[#E6EDF3] focus:outline-none focus:border-[#58A6FF]">
+              <option value="ALL">Todos os 21 Assuntos</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Podium Top 3 -->
+      <div id="rankingPodiumContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"></div>
+
+      <!-- Leaderboard Table -->
+      <div class="bg-[#161B22] border border-[#30363D] rounded-xl overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-[#30363D] bg-[#1C2128] flex flex-wrap items-center justify-between gap-2">
+          <h3 id="rankingTableTitle" class="text-sm font-bold text-white">Tabela de Classificação</h3>
+          <span id="rankingTotalMeta" class="text-[11px] font-mono-code text-[#8B949E]">0 registros</span>
+        </div>
+        <div id="rankingTableContainer" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- ========== TAB 4: HISTÓRICO ========== -->
     <section id="tab-historico" class="hidden animate-fade-in space-y-5">
+      <!-- Shared History Info Banner -->
+      <div class="bg-[#161B22] border border-[#30363D] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2 text-[#C9D1D9]">
+          <svg class="w-4 h-4 text-[#58A6FF] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span id="historySyncInfoText">Histórico compartilhado: todos os usuários podem visualizar os simulados uns dos outros.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnHistClearUserFilter" type="button" class="hidden text-xs px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#E6EDF3] transition cursor-pointer">
+            Mostrar todos
+          </button>
+          <button id="btnGoToRankingFromHist" type="button" class="text-xs font-semibold px-3 py-1 rounded-lg bg-[#D29922]/15 border border-[#D29922]/40 text-[#D29922] hover:bg-[#D29922]/25 transition cursor-pointer">
+            Ver Ranking 🏆
+          </button>
+        </div>
+      </div>
+
       <!-- Cumulative KPIs -->
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-3.5">
@@ -502,11 +629,18 @@
         </div>
       </div>
 
-      <!-- Performance Evolution Chart -->
-      <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 class="text-sm font-bold text-white">Evolução da Performance</h3>
-          <div class="flex items-center gap-2">
+      <!-- Evolution Chart -->
+      <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Evolução de Performance</h3>
+            <p class="text-[11px] text-[#8B949E]">Últimos 15 simulados registrados</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+            <button id="btnImportJson" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#3FB950] transition cursor-pointer" title="Mesclar histórico exportado de outro navegador/usuário">
+              Importar JSON
+            </button>
             <button id="btnExportJson" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] transition cursor-pointer">
               Exportar JSON
             </button>
@@ -687,7 +821,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, setDoc, getDocs, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
 
     // =========================================================================
     // 1. CONSTANTS & 21 RHEL 9 TOPICS
@@ -718,6 +853,7 @@
 
     const LOCAL_STORAGE_KEY = "rhel9_lab_history_v1";
     const USER_STORAGE_KEY = "rhel9_lab_active_user_v1";
+    const ACTIVE_SESSION_STORAGE_KEY = "rhel9_lab_active_session_v1";
 
     // =========================================================================
     // 2. VALIDATED INTERNAL QUESTION BANK (465 RHEL 9 QUESTIONS — 21 TOPICS)
@@ -4222,17 +4358,22 @@
       timerSeconds: 0,
       timerInterval: null,
       sessionFinished: false,
+      awaitingNext: false,     // True when feedback panel is displayed and waiting for "Próxima Questão"
+      draftInput: "",          // Preserves command being typed across page reloads
       currentReport: null,
-      historySessions: [],     // All saved sessions
+      historySessions: [],     // All saved sessions (shared across all users)
       historyQuestions: [],    // Flattened saved question attempts
       historyView: "sessions", // "sessions" | "questions"
+      rankingView: "users",    // "users" | "runs"
       reviewFilter: "all",
       // Firebase
       db: null,
       auth: null,
       user: null,
       appId: typeof __app_id !== "undefined" ? __app_id : "rhel9-lab-default",
-      useFirestore: false
+      useFirestore: false,
+      usePublicFirestore: false,
+      unsubscribePublicSessions: null
     };
 
     // =========================================================================
@@ -4327,41 +4468,122 @@
       }
     }
 
-    function updateBankLabels() {
-      const totalQ = INITIAL_BANK.length;
-      const totalT = TOPICS.length;
-      document.getElementById("apiStatusText").textContent = `Banco Interno • ${totalQ} questões`;
-      document.getElementById("topicsCountLabel").textContent = String(totalT);
-      document.getElementById("reportTopicsCountLabel").textContent = String(totalT);
-      document.getElementById("coverageDescText").textContent = `Cobertura garantida: até 25 questões sorteadas entre ${totalQ} questões (${totalT} assuntos)`;
+    function getInitials(name) {
+      const clean = String(name || "?").trim();
+      if (!clean) return "?";
+      const parts = clean.split(/\s+/).filter(Boolean);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
 
-    function getFilteredPool(difficulty, topic) {
-      return INITIAL_BANK.filter(q => {
-        if (difficulty && difficulty !== "ALL" && q.difficulty !== difficulty) return false;
-        if (topic && topic !== "ALL" && q.topic !== topic) return false;
-        return true;
+    function normalizeDisplayUser(name) {
+      const trimmed = name ? String(name).trim().replace(/\s+/g, " ") : "";
+      return trimmed || "Não identificado";
+    }
+
+    function getSessionSignature(s) {
+      const u = normalizeDisplayUser(s.userName).toLowerCase();
+      const d = s.dateIso || "";
+      const sc = Number(s.score ?? 0);
+      const tot = Number(s.totalQuestions ?? 0);
+      return `${u}|${d}|${sc}|${tot}`;
+    }
+
+    function normalizeSessionData(raw, fallbackId = "") {
+      let parsedAnswers = [];
+      try {
+        parsedAnswers = typeof raw.answersJson === "string"
+          ? JSON.parse(raw.answersJson)
+          : (Array.isArray(raw.answers) ? raw.answers : []);
+      } catch (e) {
+        parsedAnswers = [];
+      }
+      const resolvedUser = raw.userName ? String(raw.userName).trim() : "";
+      const normalizedAnswers = parsedAnswers.map(a => ({
+        ...a,
+        userName: (a.userName && String(a.userName).trim()) ? String(a.userName).trim() : resolvedUser
+      }));
+      return {
+        ...raw,
+        id: raw.id || fallbackId || `sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        userName: resolvedUser,
+        score: Number(raw.score ?? 0),
+        totalQuestions: Number(raw.totalQuestions ?? (normalizedAnswers.length || 0)),
+        percent: Number(raw.percent ?? 0),
+        durationSec: Number(raw.durationSec ?? 0),
+        difficultyFilter: raw.difficultyFilter || "ALL",
+        topicFilter: raw.topicFilter || "ALL",
+        answers: normalizedAnswers
+      };
+    }
+
+    function rebuildHistoryQuestionsFromSessions() {
+      const flattened = [];
+      state.historySessions.forEach(s => {
+        if (Array.isArray(s.answers)) {
+          s.answers.forEach(a => flattened.push({ ...a, userName: a.userName || s.userName || "" }));
+        }
       });
+      state.historyQuestions = flattened;
     }
 
-    function describeFilter(difficulty, topic) {
-      const diffTxt = difficulty === "ALL" ? "Todas (Misto)" : difficulty;
-      const topicTxt = topic === "ALL" ? `Todos os ${TOPICS.length} Assuntos` : topic;
-      return `${diffTxt} • ${topicTxt}`;
+    function mergeAndSortSessions(existingList, incomingList) {
+      const byKey = new Map();
+      const pushOrMerge = rawItem => {
+        if (!rawItem || !rawItem.dateIso) return;
+        const item = normalizeSessionData(rawItem, rawItem.id);
+        const sig = getSessionSignature(item);
+        const prev = byKey.get(sig);
+        if (!prev) {
+          byKey.set(sig, item);
+        } else {
+          // Prefer record with more answer detail or persistent non-local id
+          const prevAnswers = Array.isArray(prev.answers) ? prev.answers.length : 0;
+          const nextAnswers = Array.isArray(item.answers) ? item.answers.length : 0;
+          const nextIsCloud = item.id && !String(item.id).startsWith("local-");
+          const prevIsCloud = prev.id && !String(prev.id).startsWith("local-");
+          if (nextAnswers > prevAnswers || (nextIsCloud && !prevIsCloud)) {
+            byKey.set(sig, item);
+          }
+        }
+      };
+
+      existingList.forEach(pushOrMerge);
+      incomingList.forEach(pushOrMerge);
+
+      return Array.from(byKey.values()).sort((a, b) => new Date(b.dateIso) - new Date(a.dateIso));
     }
 
-    function updateGateAvailability() {
-      const diff = document.getElementById("gateDifficultySelect").value;
-      const topic = document.getElementById("gateTopicSelect").value;
-      const pool = getFilteredPool(diff, topic);
-      const roundSize = Math.min(25, pool.length);
-      const el = document.getElementById("gateAvailableCount");
-      if (pool.length === 0) {
-        el.textContent = "0 disponíveis para esta combinação";
-        el.className = "text-[#F85149] font-semibold";
+    function updateStorageStatusUI() {
+      const headerStatus = document.getElementById("storageStatusText");
+      const rankBadge = document.getElementById("rankingSyncBadge");
+      const rankNote = document.getElementById("rankingSyncNote");
+      const histInfo = document.getElementById("historySyncInfoText");
+
+      if (state.usePublicFirestore) {
+        if (headerStatus) headerStatus.textContent = "Cloud Pública Ativa";
+        if (rankBadge) {
+          rankBadge.textContent = "Cloud Multi-Usuário (Tempo Real)";
+          rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#3FB950]/10 border border-[#3FB950]/30 text-[#3FB950]";
+        }
+        if (rankNote) rankNote.textContent = "Todos os usuários conectados compartilham e atualizam este ranking e histórico em tempo real via nuvem.";
+        if (histInfo) histInfo.textContent = "Histórico global em tempo real: todos os usuários veem os simulados uns dos outros.";
+      } else if (state.useFirestore) {
+        if (headerStatus) headerStatus.textContent = "Cloud Privada (Local)";
+        if (rankBadge) {
+          rankBadge.textContent = "Sync Privado / Local";
+          rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#D29922]/10 border border-[#D29922]/30 text-[#D29922]";
+        }
+        if (rankNote) rankNote.textContent = "A coleção pública na nuvem não pôde ser acessada; exibindo registros salvos localmente. Use Exportar/Importar JSON no Histórico para juntar dados de outros dispositivos.";
+        if (histInfo) histInfo.textContent = "Exibindo todos os usuários salvos neste dispositivo/conta. Use Importar JSON para mesclar relatórios de outras máquinas.";
       } else {
-        el.textContent = `${pool.length} disponíveis • rodada de ${roundSize}`;
-        el.className = "text-[#3FB950] font-semibold";
+        if (headerStatus) headerStatus.textContent = "Sync Local";
+        if (rankBadge) {
+          rankBadge.textContent = "Sync Local (Este Navegador)";
+          rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#58A6FF]/10 border border-[#58A6FF]/30 text-[#58A6FF]";
+        }
+        if (rankNote) rankNote.textContent = "Todos os usuários que usarem este navegador compartilham o ranking automaticamente. Para juntar dados de outros computadores, use Exportar/Importar JSON na aba Histórico.";
+        if (histInfo) histInfo.textContent = "Histórico compartilhado entre todos os usuários neste navegador (use Importar JSON para mesclar históricos de outros PCs).";
       }
     }
 
@@ -4372,6 +4594,48 @@
         badge.classList.remove("hidden");
       } else {
         badge.classList.add("hidden");
+      }
+    }
+
+    function getFilteredPool(difficulty = "ALL", topic = "ALL") {
+      return INITIAL_BANK.filter(q => {
+        if (difficulty !== "ALL" && q.difficulty !== difficulty) return false;
+        if (topic !== "ALL" && q.topic !== topic) return false;
+        return true;
+      });
+    }
+
+    function describeFilter(difficulty = "ALL", topic = "ALL") {
+      if (difficulty === "ALL" && topic === "ALL") return "Todas as dificuldades • Todos os assuntos";
+      if (difficulty !== "ALL" && topic === "ALL") return `Nível ${difficulty} • Todos os assuntos`;
+      if (difficulty === "ALL" && topic !== "ALL") return `${topic} • Todas as dificuldades`;
+      return `${topic} • ${difficulty}`;
+    }
+
+    function updateBankLabels() {
+      const statusText = document.getElementById("apiStatusText");
+      if (statusText) statusText.textContent = `Banco Interno • ${INITIAL_BANK.length} questões`;
+      const topicsCount = document.getElementById("topicsCountLabel");
+      if (topicsCount) topicsCount.textContent = String(TOPICS.length);
+      const reportTopicsCount = document.getElementById("reportTopicsCountLabel");
+      if (reportTopicsCount) reportTopicsCount.textContent = String(TOPICS.length);
+      const coverageDesc = document.getElementById("coverageDescText");
+      if (coverageDesc) coverageDesc.textContent = `Cobertura garantida: todos os ${TOPICS.length} assuntos do RHEL 9 no sorteio de 25 questões`;
+    }
+
+    function updateGateAvailability() {
+      const diffEl = document.getElementById("gateDifficultySelect");
+      const topicEl = document.getElementById("gateTopicSelect");
+      const countEl = document.getElementById("gateAvailableCount");
+      if (!diffEl || !topicEl || !countEl) return;
+      const pool = getFilteredPool(diffEl.value, topicEl.value);
+      const roundSize = Math.min(25, pool.length);
+      if (pool.length === 0) {
+        countEl.textContent = "0 disponíveis";
+        countEl.className = "text-[#F85149] font-semibold";
+      } else {
+        countEl.textContent = `${pool.length} disponíveis • rodada de ${roundSize}`;
+        countEl.className = "text-[#3FB950] font-semibold";
       }
     }
 
@@ -4410,6 +4674,7 @@
       const modal = document.getElementById("entryGateModal");
       const input = document.getElementById("gateUserNameInput");
       const cancelBtn = document.getElementById("btnCancelSwitchUser");
+      const submitBtn = document.getElementById("btnEnterSystem");
       const errEl = document.getElementById("gateErrorMsg");
 
       errEl.classList.add("hidden");
@@ -4419,7 +4684,11 @@
       updateGateAvailability();
       renderRecentUsersOnGate();
 
-      cancelBtn.classList.toggle("hidden", isInitial || !state.userName || state.questions.length === 0);
+      const hasOngoingSession = !isInitial && state.userName && state.questions.length > 0;
+      cancelBtn.classList.toggle("hidden", !hasOngoingSession);
+      if (submitBtn) {
+        submitBtn.textContent = hasOngoingSession ? "Iniciar Novo Simulado →" : "Entrar e Iniciar Simulado →";
+      }
       modal.classList.remove("hidden");
       setTimeout(() => input.focus(), 50);
     }
@@ -4444,8 +4713,9 @@
       const gateTopic = document.getElementById("gateTopicSelect");
       const quizTopic = document.getElementById("quizTopicFilter");
       const histTopic = document.getElementById("histFilterTopic");
+      const rankTopic = document.getElementById("rankFilterTopic");
 
-      [gateTopic, quizTopic, histTopic].forEach(sel => {
+      [gateTopic, quizTopic, histTopic, rankTopic].forEach(sel => {
         if (!sel) return;
         const firstOpt = sel.options[0];
         sel.innerHTML = "";
@@ -4486,8 +4756,67 @@
     }
 
     // =========================================================================
-    // 5. FIREBASE FIRESTORE + LOCALSTORAGE FALLBACK
+    // 5. FIREBASE FIRESTORE (SHARED PUBLIC COLLECTION) + LOCALSTORAGE FALLBACK
     // =========================================================================
+    function getPublicSessionsCollection() {
+      return collection(state.db, "artifacts", state.appId, "public", "data", "sessions");
+    }
+
+    function getLegacyUserSessionsCollection() {
+      return collection(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions");
+    }
+
+    function refreshSharedViewsIfVisible() {
+      updateHistoryNavCount();
+      if (state.activeTab === "historico") {
+        renderHistoryTab();
+      } else if (state.activeTab === "ranking") {
+        renderRankingTab();
+      }
+    }
+
+    async function fetchPublicSessions() {
+      if (!state.usePublicFirestore || !state.db) return false;
+      try {
+        const snap = await getDocs(getPublicSessionsCollection());
+        const remote = [];
+        snap.forEach(d => remote.push(normalizeSessionData(d.data(), d.id)));
+        state.historySessions = mergeAndSortSessions(state.historySessions, remote);
+        rebuildHistoryQuestionsFromSessions();
+        saveToLocalStorage();
+        refreshSharedViewsIfVisible();
+        return true;
+      } catch (err) {
+        console.debug("Erro ao buscar sessões públicas:", err?.message || err);
+        return false;
+      }
+    }
+
+    function subscribePublicSessions() {
+      if (!state.usePublicFirestore || !state.db) return;
+      if (typeof state.unsubscribePublicSessions === "function") {
+        state.unsubscribePublicSessions();
+      }
+      try {
+        state.unsubscribePublicSessions = onSnapshot(
+          getPublicSessionsCollection(),
+          snap => {
+            const remote = [];
+            snap.forEach(d => remote.push(normalizeSessionData(d.data(), d.id)));
+            state.historySessions = mergeAndSortSessions(state.historySessions, remote);
+            rebuildHistoryQuestionsFromSessions();
+            saveToLocalStorage();
+            refreshSharedViewsIfVisible();
+          },
+          err => {
+            console.debug("Snapshot público desativado:", err?.message || err);
+          }
+        );
+      } catch (err) {
+        console.debug("Erro ao assinar snapshot público:", err?.message || err);
+      }
+    }
+
     async function initStorage() {
       // Load localStorage immediately so UI is instant
       loadFromLocalStorage();
@@ -4510,15 +4839,58 @@
           state.user = state.auth.currentUser;
           if (state.user) {
             state.useFirestore = true;
-            document.getElementById("storageStatusText").textContent = "Cloud Sync Ativo";
-            await loadFromFirestore();
+            // First try shared public collection so ALL users see each other's history & ranking
+            try {
+              const publicCol = getPublicSessionsCollection();
+              const pubSnap = await getDocs(publicCol);
+              const pubSessions = [];
+              const pubSigs = new Set();
+              pubSnap.forEach(d => {
+                const s = normalizeSessionData(d.data(), d.id);
+                pubSessions.push(s);
+                pubSigs.add(getSessionSignature(s));
+              });
+
+              state.usePublicFirestore = true;
+              state.historySessions = mergeAndSortSessions(state.historySessions, pubSessions);
+
+              // Also migrate any legacy private user sessions into public collection
+              try {
+                const legacySnap = await getDocs(getLegacyUserSessionsCollection());
+                const legacySessions = [];
+                legacySnap.forEach(d => legacySessions.push(normalizeSessionData(d.data(), d.id)));
+                if (legacySessions.length > 0) {
+                  state.historySessions = mergeAndSortSessions(state.historySessions, legacySessions);
+                  for (const ls of legacySessions) {
+                    if (!pubSigs.has(getSessionSignature(ls))) {
+                      try {
+                        await setDoc(doc(publicCol, ls.id), serializeSessionForFirestore(ls));
+                      } catch (migErr) {
+                        console.debug("Migração para coleção pública ignorada:", migErr?.message || migErr);
+                      }
+                    }
+                  }
+                }
+              } catch (legErr) {
+                console.debug("Sem coleção privada legada:", legErr?.message || legErr);
+              }
+
+              rebuildHistoryQuestionsFromSessions();
+              saveToLocalStorage();
+              subscribePublicSessions();
+            } catch (pubErr) {
+              console.debug("Fallback para coleção privada do usuário:", pubErr?.message || pubErr);
+              state.usePublicFirestore = false;
+              await loadFromFirestore();
+            }
           }
         }
       } catch (err) {
         console.debug("Firestore fallback to localStorage:", err?.message || err);
         state.useFirestore = false;
-        document.getElementById("storageStatusText").textContent = "Sync Local";
+        state.usePublicFirestore = false;
       }
+      updateStorageStatusUI();
       updateHistoryNavCount();
     }
 
@@ -4527,8 +4899,14 @@
         const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.sessions)) state.historySessions = parsed.sessions;
-        if (Array.isArray(parsed.questions)) state.historyQuestions = parsed.questions;
+        if (Array.isArray(parsed.sessions)) {
+          state.historySessions = mergeAndSortSessions([], parsed.sessions);
+        }
+        if (state.historySessions.length > 0) {
+          rebuildHistoryQuestionsFromSessions();
+        } else if (Array.isArray(parsed.questions)) {
+          state.historyQuestions = parsed.questions;
+        }
       } catch (e) {
         console.debug("Erro ao ler localStorage:", e);
       }
@@ -4545,25 +4923,34 @@
       }
     }
 
+    function serializeSessionForFirestore(sessionRecord) {
+      return {
+        userName: sessionRecord.userName,
+        dateIso: sessionRecord.dateIso,
+        score: sessionRecord.score,
+        totalQuestions: sessionRecord.totalQuestions,
+        percent: sessionRecord.percent,
+        performanceLabel: sessionRecord.performanceLabel,
+        performanceSub: sessionRecord.performanceSub || "",
+        marketLevel: sessionRecord.marketLevel,
+        marketSub: sessionRecord.marketSub || "",
+        difficultyFilter: sessionRecord.difficultyFilter || "ALL",
+        topicFilter: sessionRecord.topicFilter || "ALL",
+        durationSec: sessionRecord.durationSec || 0,
+        batchSourceLabel: sessionRecord.batchSourceLabel || "",
+        answersJson: JSON.stringify(sessionRecord.answers || [])
+      };
+    }
+
     async function loadFromFirestore() {
       if (!state.useFirestore || !state.user) return;
       try {
-        const sessionsCol = collection(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions");
-        const snap = await getDocs(sessionsCol);
+        const snap = await getDocs(getLegacyUserSessionsCollection());
         const loadedSessions = [];
-        const loadedQuestions = [];
-        snap.forEach(d => {
-          const data = d.data();
-          const parsedAnswers = typeof data.answersJson === "string" ? JSON.parse(data.answersJson) : (data.answers || []);
-          const resolvedUser = data.userName || "";
-          const normalizedAnswers = parsedAnswers.map(a => ({ ...a, userName: a.userName || resolvedUser }));
-          loadedSessions.push({ ...data, id: d.id, userName: resolvedUser, answers: normalizedAnswers });
-          normalizedAnswers.forEach(a => loadedQuestions.push(a));
-        });
-        loadedSessions.sort((a, b) => new Date(b.dateIso) - new Date(a.dateIso));
+        snap.forEach(d => loadedSessions.push(normalizeSessionData(d.data(), d.id)));
         if (loadedSessions.length > 0) {
-          state.historySessions = loadedSessions;
-          state.historyQuestions = loadedQuestions;
+          state.historySessions = mergeAndSortSessions(state.historySessions, loadedSessions);
+          rebuildHistoryQuestionsFromSessions();
           saveToLocalStorage();
         }
       } catch (err) {
@@ -4572,28 +4959,23 @@
     }
 
     async function persistSession(sessionRecord) {
-      state.historySessions.unshift(sessionRecord);
-      state.historyQuestions = [...sessionRecord.answers, ...state.historyQuestions];
+      state.historySessions = mergeAndSortSessions(state.historySessions, [sessionRecord]);
+      rebuildHistoryQuestionsFromSessions();
       saveToLocalStorage();
       updateHistoryNavCount();
 
       if (state.useFirestore && state.user) {
+        const payload = serializeSessionForFirestore(sessionRecord);
+        if (state.usePublicFirestore) {
+          try {
+            await setDoc(doc(getPublicSessionsCollection(), sessionRecord.id), payload);
+            return;
+          } catch (err) {
+            console.debug("Erro ao gravar na coleção pública, tentando privada:", err?.message || err);
+          }
+        }
         try {
-          const sessionsCol = collection(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions");
-          await addDoc(sessionsCol, {
-            userName: sessionRecord.userName,
-            dateIso: sessionRecord.dateIso,
-            score: sessionRecord.score,
-            totalQuestions: sessionRecord.totalQuestions,
-            percent: sessionRecord.percent,
-            performanceLabel: sessionRecord.performanceLabel,
-            marketLevel: sessionRecord.marketLevel,
-            difficultyFilter: sessionRecord.difficultyFilter || "ALL",
-            topicFilter: sessionRecord.topicFilter || "ALL",
-            durationSec: sessionRecord.durationSec,
-            batchSourceLabel: sessionRecord.batchSourceLabel,
-            answersJson: JSON.stringify(sessionRecord.answers)
-          });
+          await addDoc(getLegacyUserSessionsCollection(), payload);
         } catch (err) {
           console.debug("Erro ao gravar sessão no Firestore:", err?.message || err);
         }
@@ -4608,8 +4990,7 @@
 
       if (state.useFirestore && state.user) {
         try {
-          const sessionsCol = collection(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions");
-          const snap = await getDocs(sessionsCol);
+          const snap = await getDocs(getLegacyUserSessionsCollection());
           for (const d of snap.docs) {
             await deleteDoc(doc(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions", d.id));
           }
@@ -4618,11 +4999,133 @@
         }
       }
       renderHistoryTab();
+      renderRankingTab();
       showToast("Histórico limpo com sucesso.", "success");
     }
 
     function updateHistoryNavCount() {
       document.getElementById("navHistoryCount").textContent = String(state.historySessions.length);
+      const rankBadge = document.getElementById("navRankingCount");
+      if (rankBadge) {
+        const uniqueUsers = new Set(state.historySessions.map(s => normalizeDisplayUser(s.userName).toLowerCase()));
+        rankBadge.textContent = String(uniqueUsers.size);
+      }
+    }
+
+    // =========================================================================
+    // 5B. ACTIVE SESSION PERSISTENCE (SOBREVIVE AO REFRESH DA PÁGINA)
+    // =========================================================================
+    function saveActiveSession() {
+      try {
+        if (!state.userName || !Array.isArray(state.questions) || state.questions.length === 0) return;
+        const payload = {
+          version: 1,
+          userName: state.userName,
+          selectedDifficulty: state.selectedDifficulty,
+          selectedTopic: state.selectedTopic,
+          batchNumber: state.batchNumber,
+          batchSourceLabel: state.batchSourceLabel,
+          recentQuestionIds: state.recentQuestionIds,
+          questions: state.questions,
+          currentIndex: state.currentIndex,
+          answers: state.answers,
+          awaitingNext: Boolean(state.awaitingNext),
+          draftInput: state.draftInput || "",
+          timerSeconds: state.timerSeconds,
+          sessionFinished: Boolean(state.sessionFinished),
+          currentReport: state.currentReport,
+          activeTab: state.activeTab,
+          savedAt: new Date().toISOString()
+        };
+        localStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        console.debug("Erro ao salvar sessão ativa:", e);
+      }
+    }
+
+    function loadActiveSession() {
+      try {
+        const raw = localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY);
+        if (!raw) return null;
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== "object") return null;
+        if (!saved.userName || !Array.isArray(saved.questions) || saved.questions.length === 0) return null;
+        return saved;
+      } catch (e) {
+        console.debug("Erro ao carregar sessão ativa:", e);
+        return null;
+      }
+    }
+
+    function startSessionTimer() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      document.getElementById("sessionTimer").textContent = formatTime(state.timerSeconds);
+      state.timerInterval = setInterval(() => {
+        if (!state.sessionFinished) {
+          state.timerSeconds += 1;
+          document.getElementById("sessionTimer").textContent = formatTime(state.timerSeconds);
+          if (state.timerSeconds % 5 === 0) saveActiveSession();
+        }
+      }, 1000);
+    }
+
+    function restoreActiveSession(saved) {
+      state.userName = String(saved.userName).trim();
+      if (!loadActiveUserName()) saveActiveUserName(state.userName);
+
+      state.selectedDifficulty = saved.selectedDifficulty || "ALL";
+      state.selectedTopic = saved.selectedTopic || "ALL";
+      state.batchNumber = Number(saved.batchNumber || 1);
+      state.batchSourceLabel = saved.batchSourceLabel || `Banco Interno (${INITIAL_BANK.length} qst) • Rodada #${state.batchNumber}`;
+      state.recentQuestionIds = Array.isArray(saved.recentQuestionIds) ? saved.recentQuestionIds : [];
+      state.questions = saved.questions;
+      state.currentIndex = Math.min(Math.max(0, Number(saved.currentIndex || 0)), state.questions.length - 1);
+      state.answers = Array.isArray(saved.answers) ? saved.answers : [];
+      state.awaitingNext = Boolean(saved.awaitingNext);
+      state.draftInput = typeof saved.draftInput === "string" ? saved.draftInput : "";
+      state.timerSeconds = Math.max(0, Number(saved.timerSeconds || 0));
+      state.sessionFinished = Boolean(saved.sessionFinished);
+      state.currentReport = saved.currentReport || null;
+
+      document.getElementById("entryGateModal").classList.add("hidden");
+      document.getElementById("quizDifficultyFilter").value = state.selectedDifficulty;
+      document.getElementById("quizTopicFilter").value = state.selectedTopic;
+      document.getElementById("activeFilterInfo").textContent = `Filtro ativo: ${describeFilter(state.selectedDifficulty, state.selectedTopic)} (${state.questions.length} questões nesta rodada)`;
+      document.getElementById("sessionTimer").textContent = formatTime(state.timerSeconds);
+      updateHeaderUserUI();
+
+      renderTopicsChips();
+      renderCurrentQuestion();
+
+      if (state.sessionFinished) {
+        if (state.timerInterval) clearInterval(state.timerInterval);
+        const total = state.questions.length;
+        document.getElementById("progressBarFill").style.width = "100%";
+        if (state.answers[state.currentIndex]) {
+          showFeedbackPanel(state.answers[state.currentIndex]);
+        } else {
+          document.getElementById("commandInput").disabled = true;
+          document.getElementById("btnExecute").classList.add("hidden");
+          document.getElementById("btnSkip").disabled = true;
+          const nextBtn = document.getElementById("btnNextQuestion");
+          nextBtn.classList.remove("hidden");
+          nextBtn.textContent = "Ver Relatório Final →";
+        }
+        renderReport(state.currentReport);
+        switchTab(saved.activeTab || "relatorio");
+        showToast("Última sessão e relatório restaurados.", "info");
+      } else {
+        startSessionTimer();
+        if (state.awaitingNext && state.answers[state.currentIndex]) {
+          showFeedbackPanel(state.answers[state.currentIndex]);
+        } else {
+          state.awaitingNext = false;
+          const input = document.getElementById("commandInput");
+          input.value = state.draftInput || "";
+        }
+        switchTab(saved.activeTab || "simulado");
+        showToast(`Sessão restaurada: Questão ${state.currentIndex + 1} de ${state.questions.length}.`, "info");
+      }
     }
 
     // =========================================================================
@@ -4690,21 +5193,18 @@
 
       state.currentIndex = 0;
       state.answers = [];
+      state.awaitingNext = false;
+      state.draftInput = "";
       state.timerSeconds = 0;
       state.sessionFinished = false;
       state.currentReport = null;
 
-      if (state.timerInterval) clearInterval(state.timerInterval);
-      state.timerInterval = setInterval(() => {
-        if (!state.sessionFinished) {
-          state.timerSeconds += 1;
-          document.getElementById("sessionTimer").textContent = formatTime(state.timerSeconds);
-        }
-      }, 1000);
+      startSessionTimer();
 
       renderTopicsChips();
       renderCurrentQuestion();
       switchTab("simulado");
+      saveActiveSession();
       return true;
     }
 
@@ -4804,7 +5304,7 @@
 
       const nextBtn = document.getElementById("btnNextQuestion");
       nextBtn.classList.remove("hidden");
-      nextBtn.textContent = state.currentIndex + 1 >= state.questions.length ? "Ver Relatório Final →" : "Próxima Questão →";
+      nextBtn.textContent = state.sessionFinished || state.currentIndex + 1 >= state.questions.length ? "Ver Relatório Final →" : "Próxima Questão →";
 
       const scoreSum = state.answers.reduce((acc, a) => acc + a.score, 0);
       document.getElementById("liveScore").textContent = scoreSum.toFixed(1);
@@ -4871,8 +5371,12 @@
     }
 
     function handleExecuteAnswer() {
+      if (state.sessionFinished) {
+        switchTab("relatorio");
+        return;
+      }
       const input = document.getElementById("commandInput");
-      if (input.disabled) {
+      if (input.disabled || state.awaitingNext) {
         goToNextQuestion();
         return;
       }
@@ -4885,6 +5389,7 @@
       }
 
       const q = state.questions[state.currentIndex];
+      if (!q) return;
       const evaluation = checkLocalValidation(q, raw);
 
       const record = {
@@ -4902,11 +5407,16 @@
         timestamp: new Date().toISOString()
       };
       state.answers.push(record);
+      state.awaitingNext = true;
+      state.draftInput = "";
       showFeedbackPanel(record);
+      saveActiveSession();
     }
 
     function handleSkipQuestion() {
+      if (state.sessionFinished || state.awaitingNext) return;
       const q = state.questions[state.currentIndex];
+      if (!q) return;
       const record = {
         questionId: q.id,
         userName: state.userName || "Não identificado",
@@ -4922,15 +5432,25 @@
         timestamp: new Date().toISOString()
       };
       state.answers.push(record);
+      state.awaitingNext = true;
+      state.draftInput = "";
       showFeedbackPanel(record);
+      saveActiveSession();
     }
 
     function goToNextQuestion() {
+      if (state.sessionFinished) {
+        switchTab("relatorio");
+        return;
+      }
       if (state.currentIndex + 1 >= state.questions.length) {
         finishSession();
       } else {
         state.currentIndex += 1;
+        state.awaitingNext = false;
+        state.draftInput = "";
         renderCurrentQuestion();
+        saveActiveSession();
       }
     }
 
@@ -4944,6 +5464,8 @@
       }
 
       state.sessionFinished = true;
+      state.awaitingNext = false;
+      state.draftInput = "";
       if (state.timerInterval) clearInterval(state.timerInterval);
 
       const totalQuestions = state.answers.length;
@@ -4973,7 +5495,7 @@
       }
 
       const sessionRecord = {
-        id: `local-${Date.now()}`,
+        id: `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         userName: state.userName || "Não identificado",
         difficultyFilter: state.selectedDifficulty,
         topicFilter: state.selectedTopic,
@@ -4994,7 +5516,8 @@
       await persistSession(sessionRecord);
       renderReport(sessionRecord);
       switchTab("relatorio");
-      showToast("Simulado finalizado! Relatório e histórico atualizados.", "success");
+      saveActiveSession();
+      showToast("Simulado finalizado! Relatório, Ranking e Histórico atualizados.", "success");
     }
 
     function renderReport(rep) {
@@ -5073,42 +5596,450 @@
     }
 
     function renderReviewList() {
-      const rep = state.currentReport;
-      if (!rep) return;
       const container = document.getElementById("reviewListContainer");
-      const filtered = rep.answers.filter(a => state.reviewFilter === "all" || a.status === state.reviewFilter);
-      if (!filtered.length) {
-        container.innerHTML = `<p class="text-xs text-[#8B949E] py-3">Nenhuma questão encontrada para este filtro.</p>`;
+      if (!container) return;
+      const rep = state.currentReport;
+      if (!rep || !Array.isArray(rep.answers) || rep.answers.length === 0) {
+        container.innerHTML = `<p class="text-xs text-[#8B949E] py-3 text-center">Nenhuma questão registrada neste relatório.</p>`;
         return;
       }
 
-      container.innerHTML = filtered.map((a, idx) => {
+      const filter = state.reviewFilter || "all";
+      const items = rep.answers.filter(a => filter === "all" || a.status === filter);
+      if (items.length === 0) {
+        container.innerHTML = `<p class="text-xs text-[#8B949E] py-3 text-center">Nenhuma questão corresponde ao filtro selecionado.</p>`;
+        return;
+      }
+
+      container.innerHTML = items.map((a, idx) => {
         const badgeCls =
           a.status === "correct" ? "text-[#3FB950] border-[#3FB950]/40 bg-[#3FB950]/10" :
           a.status === "partial" ? "text-[#D29922] border-[#D29922]/40 bg-[#D29922]/10" :
-          a.status === "skipped" ? "text-[#8B949E] border-[#30363D] bg-[#0D1117]" :
+          a.status === "skipped" ? "text-[#8B949E] border-[#30363D] bg-[#161B22]" :
           "text-[#F85149] border-[#F85149]/40 bg-[#F85149]/10";
-        const label =
+        const statusLabel =
           a.status === "correct" ? "CORRETO" :
           a.status === "partial" ? "PARCIAL" :
           a.status === "skipped" ? "PULADO" : "ERRO";
         return `
-          <details class="rounded-lg border border-[#30363D] bg-[#0D1117] p-3.5 group">
-            <summary class="flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-[10px] font-mono-code font-bold px-2 py-0.5 rounded border ${badgeCls}">${label}</span>
-                <span class="text-xs font-semibold text-[#58A6FF]">${a.topic}</span>
-                <span class="text-xs text-[#E6EDF3] truncate">${a.question}</span>
+          <div class="rounded-lg border border-[#30363D] bg-[#0D1117] p-3.5 space-y-1.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono-code text-[#8B949E]">#${idx + 1}</span>
+                <span class="px-2 py-0.5 rounded border font-mono-code font-bold text-[10px] ${badgeCls}">${statusLabel} (+${a.score})</span>
+                <span class="font-semibold text-[#58A6FF]">${escapeHtml(a.topic)}</span>
+                <span class="text-[#8B949E]">${escapeHtml(a.difficulty)}</span>
               </div>
-              <span class="text-[11px] font-mono-code text-[#8B949E]">+${a.score} pt</span>
-            </summary>
-            <div class="mt-3 pt-3 border-t border-[#30363D] space-y-2 text-xs font-mono-code">
-              <div><span class="text-[#8B949E] font-sans">Digitado:</span> <span class="text-[#E6EDF3]">${a.userCmd || "(vazio)"}</span></div>
-              <div><span class="text-[#8B949E] font-sans">Esperado:</span> <span class="text-[#3FB950]">${a.expectedCommand}</span></div>
-              <p class="font-sans text-[#8B949E] leading-relaxed">${a.feedback || ""}</p>
+              <span class="font-mono-code text-[11px] text-[#8B949E]">${escapeHtml(a.questionId || "")}</span>
             </div>
-          </details>`;
+            <p class="text-[#E6EDF3] leading-relaxed">${escapeHtml(a.question)}</p>
+            <div class="font-mono-code text-[11px] grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
+              <div class="rounded bg-[#161B22] border border-[#30363D] px-2.5 py-1.5 break-all">
+                <span class="text-[#8B949E] font-sans text-[10px] uppercase block mb-0.5">Seu comando</span>
+                ${escapeHtml(a.userCmd || "(nenhum)")}
+              </div>
+              <div class="rounded bg-[#161B22] border border-[#30363D] px-2.5 py-1.5 break-all text-[#3FB950]">
+                <span class="text-[#8B949E] font-sans text-[10px] uppercase block mb-0.5">Gabarito</span>
+                ${escapeHtml(a.expectedCommand)}
+              </div>
+            </div>
+          </div>`;
       }).join("");
+    }
+
+    // =========================================================================
+    // 9B. RENDER RANKING TAB (LEADERBOARD MULTI-USUÁRIO)
+    // =========================================================================
+    function classifyPercent(pct) {
+      const performanceLabel = pct >= 70 ? "BOM" : pct >= 40 ? "RUIM" : "PÉSSIMO";
+      const marketLevel = pct >= 80 ? "AVANÇADO" : pct >= 50 ? "INTERMEDIÁRIO" : "BÁSICO";
+      return { performanceLabel, marketLevel };
+    }
+
+    function getFilteredRankingEntries() {
+      const period = document.getElementById("rankFilterPeriod")?.value || "ALL";
+      const diffFilter = document.getElementById("rankFilterDifficulty")?.value || "ALL";
+      const topicFilter = document.getElementById("rankFilterTopic")?.value || "ALL";
+      const nowMs = Date.now();
+      const cutoffMs = period === "7d" ? nowMs - 7 * 86400000 : period === "30d" ? nowMs - 30 * 86400000 : 0;
+
+      const entries = [];
+      state.historySessions.forEach(s => {
+        const dtMs = new Date(s.dateIso).getTime();
+        if (cutoffMs && (!Number.isFinite(dtMs) || dtMs < cutoffMs)) return;
+
+        if (topicFilter === "ALL" && diffFilter === "ALL") {
+          entries.push({
+            session: s,
+            userName: normalizeDisplayUser(s.userName),
+            score: Number(s.score || 0),
+            totalQuestions: Number(s.totalQuestions || 0),
+            percent: Number(s.percent || 0),
+            durationSec: Number(s.durationSec || 0),
+            performanceLabel: s.performanceLabel || classifyPercent(Number(s.percent || 0)).performanceLabel,
+            marketLevel: s.marketLevel || classifyPercent(Number(s.percent || 0)).marketLevel,
+            dateIso: s.dateIso
+          });
+          return;
+        }
+
+        // When filtering by topic and/or difficulty, compute exact metrics on matching answers
+        const answers = Array.isArray(s.answers) ? s.answers : [];
+        const matchedAnswers = answers.filter(a => {
+          if (topicFilter !== "ALL" && a.topic !== topicFilter) return false;
+          if (diffFilter !== "ALL" && a.difficulty !== diffFilter) return false;
+          return true;
+        });
+
+        if (matchedAnswers.length === 0) {
+          // Fallback if session had no detailed answers array but matched metadata
+          const diffOk = diffFilter === "ALL" || (s.difficultyFilter || "ALL") === diffFilter;
+          const topicOk = topicFilter === "ALL" || (s.topicFilter || "ALL") === topicFilter;
+          if (answers.length === 0 && diffOk && topicOk) {
+            entries.push({
+              session: s,
+              userName: normalizeDisplayUser(s.userName),
+              score: Number(s.score || 0),
+              totalQuestions: Number(s.totalQuestions || 0),
+              percent: Number(s.percent || 0),
+              durationSec: Number(s.durationSec || 0),
+              performanceLabel: s.performanceLabel || classifyPercent(Number(s.percent || 0)).performanceLabel,
+              marketLevel: s.marketLevel || classifyPercent(Number(s.percent || 0)).marketLevel,
+              dateIso: s.dateIso
+            });
+          }
+          return;
+        }
+
+        const sc = matchedAnswers.reduce((acc, a) => acc + Number(a.score || 0), 0);
+        const tot = matchedAnswers.length;
+        const pct = Math.round((sc / tot) * 100);
+        const cls = classifyPercent(pct);
+        entries.push({
+          session: s,
+          userName: normalizeDisplayUser(s.userName),
+          score: Number(sc.toFixed(1)),
+          totalQuestions: tot,
+          percent: pct,
+          durationSec: Number(s.durationSec || 0),
+          performanceLabel: cls.performanceLabel,
+          marketLevel: cls.marketLevel,
+          dateIso: s.dateIso
+        });
+      });
+
+      return entries;
+    }
+
+    function renderRankingTab() {
+      updateStorageStatusUI();
+      const sortBy = document.getElementById("rankSortBy")?.value || "bestPercent";
+      const entries = getFilteredRankingEntries();
+      const activeUserNorm = normalizeDisplayUser(state.userName).toLowerCase();
+
+      const podiumEl = document.getElementById("rankingPodiumContainer");
+      const tableEl = document.getElementById("rankingTableContainer");
+      const tableTitle = document.getElementById("rankingTableTitle");
+      const totalMeta = document.getElementById("rankingTotalMeta");
+      const myRankPosValue = document.getElementById("myRankPosValue");
+      const myRankPosSummary = document.getElementById("myRankPosSummary");
+
+      if (entries.length === 0) {
+        podiumEl.innerHTML = "";
+        tableTitle.textContent = state.rankingView === "users" ? "Classificação por Usuário" : "Top Simulados Individuais";
+        totalMeta.textContent = "0 registros";
+        myRankPosValue.textContent = "—";
+        myRankPosSummary.textContent = "Nenhum resultado para os filtros selecionados";
+        tableEl.innerHTML = `
+          <div class="p-8 text-center space-y-2">
+            <p class="text-sm font-semibold text-white">Nenhum simulado pontuado neste filtro</p>
+            <p class="text-xs text-[#8B949E]">Finalize um simulado ou ajuste os filtros de período, dificuldade ou assunto.</p>
+          </div>`;
+        return;
+      }
+
+      if (state.rankingView === "users") {
+        // Aggregate per user
+        const map = new Map();
+        entries.forEach(e => {
+          const key = e.userName.toLowerCase();
+          if (!map.has(key)) {
+            map.set(key, {
+              key,
+              userName: e.userName,
+              sessionsCount: 0,
+              totalPoints: 0,
+              totalQuestions: 0,
+              sumPercent: 0,
+              bestEntry: e,
+              lastDateIso: e.dateIso
+            });
+          }
+          const agg = map.get(key);
+          agg.sessionsCount += 1;
+          agg.totalPoints += e.score;
+          agg.totalQuestions += e.totalQuestions;
+          agg.sumPercent += e.percent;
+          if (new Date(e.dateIso) > new Date(agg.lastDateIso)) {
+            agg.lastDateIso = e.dateIso;
+            agg.userName = e.userName;
+          }
+          const b = agg.bestEntry;
+          if (
+            e.percent > b.percent ||
+            (e.percent === b.percent && e.score > b.score) ||
+            (e.percent === b.percent && e.score === b.score && e.totalQuestions > b.totalQuestions) ||
+            (e.percent === b.percent && e.score === b.score && e.totalQuestions === b.totalQuestions && e.durationSec < b.durationSec)
+          ) {
+            agg.bestEntry = e;
+          }
+        });
+
+        const rankedUsers = Array.from(map.values()).map(u => {
+          const avgPct = u.sessionsCount ? Math.round(u.sumPercent / u.sessionsCount) : 0;
+          return {
+            ...u,
+            totalPoints: Number(u.totalPoints.toFixed(1)),
+            avgPercent: avgPct,
+            bestPercent: u.bestEntry.percent,
+            bestScore: u.bestEntry.score,
+            bestTotal: u.bestEntry.totalQuestions,
+            bestTimeSec: u.bestEntry.durationSec,
+            bestPerfLabel: u.bestEntry.performanceLabel,
+            bestMarketLevel: u.bestEntry.marketLevel,
+            bestSession: u.bestEntry.session
+          };
+        });
+
+        rankedUsers.sort((a, b) => {
+          if (sortBy === "totalPoints") {
+            return b.totalPoints - a.totalPoints || b.avgPercent - a.avgPercent || b.sessionsCount - a.sessionsCount;
+          }
+          if (sortBy === "avgPercent") {
+            return b.avgPercent - a.avgPercent || b.totalQuestions - a.totalQuestions || b.bestPercent - a.bestPercent;
+          }
+          if (sortBy === "sessionsCount") {
+            return b.sessionsCount - a.sessionsCount || b.avgPercent - a.avgPercent || b.totalPoints - a.totalPoints;
+          }
+          return b.bestPercent - a.bestPercent || b.bestScore - a.bestScore || a.bestTimeSec - b.bestTimeSec || b.sessionsCount - a.sessionsCount;
+        });
+
+        tableTitle.textContent = "Classificação Geral por Usuário";
+        totalMeta.textContent = `${rankedUsers.length} usuário${rankedUsers.length > 1 ? "s" : ""} • ${entries.length} simulado${entries.length > 1 ? "s" : ""}`;
+
+        // Active user banner
+        const myIdx = rankedUsers.findIndex(u => u.key === activeUserNorm);
+        if (state.userName && myIdx >= 0) {
+          const me = rankedUsers[myIdx];
+          myRankPosValue.textContent = `#${myIdx + 1}`;
+          myRankPosSummary.textContent = `${me.userName} • Melhor: ${me.bestPercent}% • Total: ${me.totalPoints} pts`;
+        } else {
+          myRankPosValue.textContent = "—";
+          myRankPosSummary.textContent = state.userName ? `${state.userName} ainda não possui simulados neste filtro` : "Finalize um simulado para entrar no ranking";
+        }
+
+        // Podium Top 3
+        const podiumOrder = [
+          { idx: 0, medal: "🥇", border: "border-[#D29922]/70", bg: "from-[#D29922]/15 to-[#161B22]", text: "text-[#F2CC60]", orderCls: "order-1 md:order-2 md:pb-6" },
+          { idx: 1, medal: "🥈", border: "border-[#8B949E]/60", bg: "from-[#8B949E]/15 to-[#161B22]", text: "text-[#C9D1D9]", orderCls: "order-2 md:order-1" },
+          { idx: 2, medal: "🥉", border: "border-[#B87333]/60", bg: "from-[#B87333]/15 to-[#161B22]", text: "text-[#E3A06A]", orderCls: "order-3 md:order-3" }
+        ];
+        podiumEl.innerHTML = podiumOrder.map(slot => {
+          const u = rankedUsers[slot.idx];
+          if (!u) {
+            return `
+              <div class="${slot.orderCls} rounded-xl border border-dashed border-[#30363D] bg-[#0D1117]/60 p-5 text-center text-xs text-[#484F58]">
+                <div class="text-2xl mb-1 opacity-40">${slot.medal}</div>
+                <div>${slot.idx + 1}º lugar disponível</div>
+              </div>`;
+          }
+          const isMe = state.userName && u.key === activeUserNorm;
+          const perfCls = u.bestPerfLabel === "BOM" ? "text-[#3FB950]" : u.bestPerfLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]";
+          const metricLabel = sortBy === "totalPoints" ? `${u.totalPoints} pts` : sortBy === "avgPercent" ? `${u.avgPercent}% média` : sortBy === "sessionsCount" ? `${u.sessionsCount} sim.` : `${u.bestPercent}%`;
+          return `
+            <div class="${slot.orderCls} rounded-xl border ${slot.border} bg-gradient-to-b ${slot.bg} p-5 flex flex-col items-center text-center shadow-lg ${isMe ? "ring-2 ring-[#EE0000]/60" : ""}">
+              <div class="text-2xl mb-2">${slot.medal}</div>
+              <div class="w-12 h-12 rounded-full bg-[#0D1117] border ${slot.border} flex items-center justify-center font-mono-code font-bold text-sm text-white mb-2">
+                ${escapeHtml(getInitials(u.userName))}
+              </div>
+              <div class="flex items-center gap-1.5 max-w-full">
+                <span class="font-bold text-white text-sm sm:text-base truncate">${escapeHtml(u.userName)}</span>
+                ${isMe ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#EE0000]/20 text-[#FF6B6B] border border-[#EE0000]/40">Você</span>` : ""}
+              </div>
+              <div class="text-3xl font-extrabold font-mono-code ${slot.text} mt-1.5">${escapeHtml(metricLabel)}</div>
+              <div class="text-[11px] font-mono-code text-[#8B949E] mt-1">
+                Melhor: ${u.bestScore}/${u.bestTotal} • ⏱ ${formatTime(u.bestTimeSec)}
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-1.5 mt-3">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] ${perfCls}">${escapeHtml(u.bestPerfLabel)}</span>
+                <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">${escapeHtml(u.bestMarketLevel)}</span>
+                <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#8B949E]">${u.sessionsCount} sim.</span>
+              </div>
+            </div>`;
+        }).join("");
+
+        // Table rows
+        tableEl.innerHTML = `
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[#30363D] text-[10px] uppercase tracking-wider text-[#8B949E] bg-[#0D1117]/60">
+                <th class="py-3 px-4">Pos.</th>
+                <th class="py-3 px-4">Usuário</th>
+                <th class="py-3 px-4">Melhor Nota</th>
+                <th class="py-3 px-4">Média</th>
+                <th class="py-3 px-4">Pts. Totais</th>
+                <th class="py-3 px-4">Simulados</th>
+                <th class="py-3 px-4">Nível</th>
+                <th class="py-3 px-4">Performance</th>
+                <th class="py-3 px-4">Tempo</th>
+                <th class="py-3 px-4 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#30363D]/70">
+              ${rankedUsers.map((u, idx) => {
+                const posDisplay = idx === 0 ? "🥇 1º" : idx === 1 ? "🥈 2º" : idx === 2 ? "🥉 3º" : `#${idx + 1}`;
+                const isMe = state.userName && u.key === activeUserNorm;
+                const perfCls = u.bestPerfLabel === "BOM" ? "text-[#3FB950]" : u.bestPerfLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]";
+                return `
+                  <tr class="hover:bg-[#1C2128]/70 transition ${isMe ? "bg-[#EE0000]/5" : ""}">
+                    <td class="py-3 px-4 font-mono-code font-bold text-white whitespace-nowrap">${posDisplay}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">
+                      <div class="flex items-center gap-2">
+                        <span class="font-semibold text-white">${escapeHtml(u.userName)}</span>
+                        ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#EE0000]/20 text-[#FF6B6B] border border-[#EE0000]/40">Você</span>` : ""}
+                      </div>
+                      <div class="text-[10px] text-[#8B949E]">Último: ${new Date(u.lastDateIso).toLocaleDateString("pt-BR")}</div>
+                    </td>
+                    <td class="py-3 px-4 font-mono-code font-bold text-[#3FB950] whitespace-nowrap">${u.bestPercent}% <span class="text-[#8B949E] font-normal">(${u.bestScore}/${u.bestTotal})</span></td>
+                    <td class="py-3 px-4 font-mono-code text-[#58A6FF] whitespace-nowrap">${u.avgPercent}%</td>
+                    <td class="py-3 px-4 font-mono-code text-[#E6EDF3] whitespace-nowrap">${u.totalPoints}</td>
+                    <td class="py-3 px-4 font-mono-code text-[#C9D1D9] whitespace-nowrap">${u.sessionsCount}</td>
+                    <td class="py-3 px-4 whitespace-nowrap"><span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">${escapeHtml(u.bestMarketLevel)}</span></td>
+                    <td class="py-3 px-4 font-bold whitespace-nowrap ${perfCls}">${escapeHtml(u.bestPerfLabel)}</td>
+                    <td class="py-3 px-4 font-mono-code text-[#8B949E] whitespace-nowrap">${formatTime(u.bestTimeSec)}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                      <button type="button" data-view-user-history="${escapeHtml(u.userName)}" class="rank-view-hist-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
+                        Ver histórico
+                      </button>
+                    </td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+
+        tableEl.querySelectorAll(".rank-view-hist-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.historyUserFilter = btn.dataset.viewUserHistory;
+            switchTab("historico");
+          });
+        });
+      } else {
+        // Individual Top Runs
+        const rankedRuns = [...entries].sort((a, b) => {
+          if (sortBy === "totalPoints") {
+            return b.score - a.score || b.percent - a.percent || a.durationSec - b.durationSec;
+          }
+          return b.percent - a.percent || b.score - a.score || b.totalQuestions - a.totalQuestions || a.durationSec - b.durationSec;
+        });
+
+        tableTitle.textContent = "Top Simulados Individuais";
+        totalMeta.textContent = `${rankedRuns.length} simulado${rankedRuns.length > 1 ? "s" : ""}`;
+
+        const myIdx = rankedRuns.findIndex(r => r.userName.toLowerCase() === activeUserNorm);
+        if (state.userName && myIdx >= 0) {
+          const mr = rankedRuns[myIdx];
+          myRankPosValue.textContent = `#${myIdx + 1}`;
+          myRankPosSummary.textContent = `Melhor rodada: ${mr.percent}% (${mr.score}/${mr.totalQuestions})`;
+        } else {
+          myRankPosValue.textContent = "—";
+          myRankPosSummary.textContent = "Nenhuma rodada sua neste filtro";
+        }
+
+        const podiumOrder = [
+          { idx: 0, medal: "🥇", border: "border-[#D29922]/70", bg: "from-[#D29922]/15 to-[#161B22]", text: "text-[#F2CC60]", orderCls: "order-1 md:order-2 md:pb-6" },
+          { idx: 1, medal: "🥈", border: "border-[#8B949E]/60", bg: "from-[#8B949E]/15 to-[#161B22]", text: "text-[#C9D1D9]", orderCls: "order-2 md:order-1" },
+          { idx: 2, medal: "🥉", border: "border-[#B87333]/60", bg: "from-[#B87333]/15 to-[#161B22]", text: "text-[#E3A06A]", orderCls: "order-3 md:order-3" }
+        ];
+        podiumEl.innerHTML = podiumOrder.map(slot => {
+          const r = rankedRuns[slot.idx];
+          if (!r) {
+            return `
+              <div class="${slot.orderCls} rounded-xl border border-dashed border-[#30363D] bg-[#0D1117]/60 p-5 text-center text-xs text-[#484F58]">
+                <div class="text-2xl mb-1 opacity-40">${slot.medal}</div>
+                <div>${slot.idx + 1}º lugar disponível</div>
+              </div>`;
+          }
+          const isMe = state.userName && r.userName.toLowerCase() === activeUserNorm;
+          const perfCls = r.performanceLabel === "BOM" ? "text-[#3FB950]" : r.performanceLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]";
+          return `
+            <div class="${slot.orderCls} rounded-xl border ${slot.border} bg-gradient-to-b ${slot.bg} p-5 flex flex-col items-center text-center shadow-lg ${isMe ? "ring-2 ring-[#EE0000]/60" : ""}">
+              <div class="text-2xl mb-2">${slot.medal}</div>
+              <div class="w-12 h-12 rounded-full bg-[#0D1117] border ${slot.border} flex items-center justify-center font-mono-code font-bold text-sm text-white mb-2">
+                ${escapeHtml(getInitials(r.userName))}
+              </div>
+              <div class="flex items-center gap-1.5 max-w-full">
+                <span class="font-bold text-white text-sm sm:text-base truncate">${escapeHtml(r.userName)}</span>
+                ${isMe ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#EE0000]/20 text-[#FF6B6B] border border-[#EE0000]/40">Você</span>` : ""}
+              </div>
+              <div class="text-3xl font-extrabold font-mono-code ${slot.text} mt-1.5">${r.percent}%</div>
+              <div class="text-[11px] font-mono-code text-[#8B949E] mt-1">${r.score}/${r.totalQuestions} • ⏱ ${formatTime(r.durationSec)}</div>
+              <div class="flex flex-wrap items-center justify-center gap-1.5 mt-3">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] ${perfCls}">${escapeHtml(r.performanceLabel)}</span>
+                <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">${escapeHtml(r.marketLevel)}</span>
+              </div>
+            </div>`;
+        }).join("");
+
+        tableEl.innerHTML = `
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[#30363D] text-[10px] uppercase tracking-wider text-[#8B949E] bg-[#0D1117]/60">
+                <th class="py-3 px-4">Pos.</th>
+                <th class="py-3 px-4">Usuário</th>
+                <th class="py-3 px-4">Pontuação</th>
+                <th class="py-3 px-4">Nível</th>
+                <th class="py-3 px-4">Performance</th>
+                <th class="py-3 px-4">Tempo</th>
+                <th class="py-3 px-4">Data</th>
+                <th class="py-3 px-4 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#30363D]/70">
+              ${rankedRuns.slice(0, 100).map((r, idx) => {
+                const posDisplay = idx === 0 ? "🥇 1º" : idx === 1 ? "🥈 2º" : idx === 2 ? "🥉 3º" : `#${idx + 1}`;
+                const isMe = state.userName && r.userName.toLowerCase() === activeUserNorm;
+                const perfCls = r.performanceLabel === "BOM" ? "text-[#3FB950]" : r.performanceLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]";
+                return `
+                  <tr class="hover:bg-[#1C2128]/70 transition ${isMe ? "bg-[#EE0000]/5" : ""}">
+                    <td class="py-3 px-4 font-mono-code font-bold text-white whitespace-nowrap">${posDisplay}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">
+                      <span class="font-semibold text-white">${escapeHtml(r.userName)}</span>
+                      ${isMe ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-[#EE0000]/20 text-[#FF6B6B] border border-[#EE0000]/40">Você</span>` : ""}
+                    </td>
+                    <td class="py-3 px-4 font-mono-code font-bold text-[#3FB950] whitespace-nowrap">${r.percent}% <span class="text-[#8B949E] font-normal">(${r.score}/${r.totalQuestions})</span></td>
+                    <td class="py-3 px-4 whitespace-nowrap"><span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">${escapeHtml(r.marketLevel)}</span></td>
+                    <td class="py-3 px-4 font-bold whitespace-nowrap ${perfCls}">${escapeHtml(r.performanceLabel)}</td>
+                    <td class="py-3 px-4 font-mono-code text-[#8B949E] whitespace-nowrap">${formatTime(r.durationSec)}</td>
+                    <td class="py-3 px-4 font-mono-code text-[#8B949E] whitespace-nowrap">${new Date(r.dateIso).toLocaleString("pt-BR")}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                      <button type="button" data-open-rank-run="${idx}" class="rank-open-run-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
+                        Ver relatório
+                      </button>
+                    </td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+
+        tableEl.querySelectorAll(".rank-open-run-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.openRankRun);
+            state.currentReport = rankedRuns[idx].session;
+            renderReport(state.currentReport);
+            switchTab("relatorio");
+          });
+        });
+      }
     }
 
     // =========================================================================
@@ -5122,8 +6053,11 @@
     }
 
     function renderHistoryTab() {
+      updateStorageStatusUI();
       populateHistoryUserFilter();
       const userFilter = state.historyUserFilter || "ALL";
+      const clearBtn = document.getElementById("btnHistClearUserFilter");
+      if (clearBtn) clearBtn.classList.toggle("hidden", userFilter === "ALL");
       const sessions = state.historySessions.filter(s => matchesUserFilter(s.userName, userFilter));
       const allQs = state.historyQuestions.filter(q => matchesUserFilter(q.userName, userFilter));
 
@@ -5269,7 +6203,7 @@
     // =========================================================================
     function switchTab(tabName) {
       state.activeTab = tabName;
-      ["simulado", "relatorio", "historico"].forEach(name => {
+      ["simulado", "relatorio", "ranking", "historico"].forEach(name => {
         const sec = document.getElementById(`tab-${name}`);
         if (sec) sec.classList.toggle("hidden", name !== tabName);
       });
@@ -5283,6 +6217,8 @@
 
       if (tabName === "relatorio") {
         renderReport(state.currentReport);
+      } else if (tabName === "ranking") {
+        renderRankingTab();
       } else if (tabName === "historico") {
         renderHistoryTab();
       } else if (tabName === "simulado") {
@@ -5292,6 +6228,7 @@
           input.focus();
         }
       }
+      if (state.questions.length > 0) saveActiveSession();
     }
 
     function bindEvents() {
@@ -5303,10 +6240,36 @@
       // Terminal command execution & Enter shortcut
       document.getElementById("btnExecute").addEventListener("click", handleExecuteAnswer);
       document.getElementById("btnNextQuestion").addEventListener("click", goToNextQuestion);
+      document.getElementById("commandInput").addEventListener("input", e => {
+        state.draftInput = e.target.value;
+        saveActiveSession();
+      });
       document.getElementById("commandInput").addEventListener("keydown", e => {
         if (e.key === "Enter") {
           e.preventDefault();
           handleExecuteAnswer();
+        }
+      });
+
+      // Persist session immediately before reload or tab switch
+      window.addEventListener("beforeunload", () => saveActiveSession());
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") saveActiveSession();
+      });
+
+      // Sync shared history & ranking across multiple tabs in the same browser
+      window.addEventListener("storage", e => {
+        if (e.key === LOCAL_STORAGE_KEY && e.newValue) {
+          try {
+            const parsed = JSON.parse(e.newValue);
+            if (Array.isArray(parsed.sessions)) {
+              state.historySessions = mergeAndSortSessions(state.historySessions, parsed.sessions);
+              rebuildHistoryQuestionsFromSessions();
+              refreshSharedViewsIfVisible();
+            }
+          } catch (err) {
+            console.debug("Erro ao sincronizar storage entre abas:", err);
+          }
         }
       });
 
@@ -5439,9 +6402,86 @@
         state.historyUserFilter = e.target.value;
         renderHistoryTab();
       });
+      document.getElementById("btnHistClearUserFilter").addEventListener("click", () => {
+        state.historyUserFilter = "ALL";
+        renderHistoryTab();
+      });
+      document.getElementById("btnGoToRankingFromHist").addEventListener("click", () => switchTab("ranking"));
       document.getElementById("histFilterTopic").addEventListener("change", renderHistoryQuestions);
       document.getElementById("histFilterStatus").addEventListener("change", renderHistoryQuestions);
       document.getElementById("histSearchInput").addEventListener("input", renderHistoryQuestions);
+
+      // Ranking view toggles & filters
+      document.getElementById("btnRankViewUsers").addEventListener("click", () => {
+        state.rankingView = "users";
+        document.getElementById("btnRankViewUsers").className = "px-3 py-1.5 rounded-md text-xs font-semibold bg-[#EE0000] text-white transition cursor-pointer";
+        document.getElementById("btnRankViewRuns").className = "px-3 py-1.5 rounded-md text-xs font-semibold text-[#8B949E] hover:text-white transition cursor-pointer";
+        renderRankingTab();
+      });
+      document.getElementById("btnRankViewRuns").addEventListener("click", () => {
+        state.rankingView = "runs";
+        document.getElementById("btnRankViewRuns").className = "px-3 py-1.5 rounded-md text-xs font-semibold bg-[#EE0000] text-white transition cursor-pointer";
+        document.getElementById("btnRankViewUsers").className = "px-3 py-1.5 rounded-md text-xs font-semibold text-[#8B949E] hover:text-white transition cursor-pointer";
+        renderRankingTab();
+      });
+      ["rankSortBy", "rankFilterPeriod", "rankFilterDifficulty", "rankFilterTopic"].forEach(id => {
+        document.getElementById(id).addEventListener("change", renderRankingTab);
+      });
+      document.getElementById("btnRankRefresh").addEventListener("click", async () => {
+        const icon = document.getElementById("rankRefreshIcon");
+        icon.classList.add("animate-spin");
+        if (state.usePublicFirestore) {
+          await fetchPublicSessions();
+        } else {
+          loadFromLocalStorage();
+        }
+        setTimeout(() => icon.classList.remove("animate-spin"), 450);
+        renderRankingTab();
+        showToast("Ranking e histórico sincronizados!", "success");
+      });
+
+      // Import JSON (merge histories from other browsers/users)
+      document.getElementById("btnImportJson").addEventListener("click", () => {
+        document.getElementById("importJsonInput").click();
+      });
+      document.getElementById("importJsonInput").addEventListener("change", e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async ev => {
+          try {
+            const parsed = JSON.parse(String(ev.target?.result || "{}"));
+            const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.sessions) ? parsed.sessions : []);
+            if (incoming.length === 0) {
+              showToast("Nenhuma sessão válida encontrada no arquivo JSON.", "warning");
+              return;
+            }
+            const beforeCount = state.historySessions.length;
+            state.historySessions = mergeAndSortSessions(state.historySessions, incoming);
+            rebuildHistoryQuestionsFromSessions();
+            saveToLocalStorage();
+            if (state.usePublicFirestore) {
+              for (const s of incoming) {
+                const norm = normalizeSessionData(s, s.id);
+                try {
+                  await setDoc(doc(getPublicSessionsCollection(), norm.id), serializeSessionForFirestore(norm));
+                } catch (err) {
+                  console.debug("Erro ao replicar sessão importada:", err?.message || err);
+                }
+              }
+            }
+            const added = state.historySessions.length - beforeCount;
+            refreshSharedViewsIfVisible();
+            renderRankingTab();
+            showToast(`Histórico mesclado! ${added} novo(s) simulado(s) adicionado(s).`, "success");
+          } catch (err) {
+            showToast("Arquivo JSON inválido.", "error");
+          } finally {
+            e.target.value = "";
+          }
+        };
+        reader.readAsText(file);
+      });
 
       // Export JSON
       document.getElementById("btnExportJson").addEventListener("click", () => {
@@ -5477,8 +6517,13 @@
       populateFilterSelects();
       bindEvents();
       await initStorage();
-      updateHeaderUserUI();
-      openEntryGate(true);
+      const savedSession = loadActiveSession();
+      if (savedSession) {
+        restoreActiveSession(savedSession);
+      } else {
+        updateHeaderUserUI();
+        openEntryGate(true);
+      }
     });
   </script>
 </body>
