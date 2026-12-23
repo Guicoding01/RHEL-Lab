@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RHEL 9 Lab — Treinador Interativo de Comandos</title>
+  <title>Linux Lab — Treinador Interativo </title>
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -103,18 +103,28 @@
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Linux Lab</h1>
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">RHEL 9 Lab</h1>
               <span class="hidden sm:inline-flex text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-[#EE0000]/15 text-[#FF6B6B] border border-[#EE0000]/30 font-semibold">EL9</span>
             </div>
-            
+            <p class="text-[11px] sm:text-xs text-[#8B949E]">Treinador Interativo de Comandos</p>
           </div>
         </div>
 
         <!-- Right Status Badges & Action -->
         <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div id="headerUserBadge" class="hidden inline-flex items-center gap-2 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] text-[#E6EDF3]">
+            <svg class="w-3.5 h-3.5 text-[#3FB950]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span id="headerUserNameText" class="max-w-[140px] truncate font-semibold">—</span>
+            <button id="btnSwitchUser" type="button" class="text-[11px] text-[#58A6FF] hover:text-white underline underline-offset-2 ml-1 cursor-pointer" title="Trocar usuário ou configurar filtros">
+              Trocar
+            </button>
+          </div>
           <div id="apiStatusBadge" class="inline-flex items-center gap-2 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] text-[#8B949E]">
             <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-[#3FB950]"></span>
-            <span id="apiStatusText">Banco Interno • 165 questões</span>
+            <span id="apiStatusText">Banco Interno • 465 questões</span>
           </div>
           <div id="storageStatusBadge" class="hidden md:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] text-[#8B949E]" title="Status de persistência do histórico">
             <svg class="w-3.5 h-3.5 text-[#58A6FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -203,6 +213,28 @@
             Finalizar agora e gerar relatório parcial
           </button>
         </div>
+        <!-- Filters Bar: Difficulty & Topic -->
+        <div class="mt-4 pt-3.5 border-t border-[#30363D] flex flex-col sm:flex-row sm:items-end gap-3">
+          <div class="flex-1 min-w-[160px]">
+            <label for="quizDifficultyFilter" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8B949E] mb-1">Dificuldade</label>
+            <select id="quizDifficultyFilter" class="w-full text-xs sm:text-sm bg-[#0D1117] border border-[#30363D] rounded-lg px-3 py-2 text-[#E6EDF3] focus:outline-none focus:border-[#58A6FF]">
+              <option value="ALL">Todas (Misto)</option>
+              <option value="Básico">Básico</option>
+              <option value="Intermediário">Intermediário</option>
+              <option value="Avançado">Avançado</option>
+            </select>
+          </div>
+          <div class="flex-[2] min-w-[200px]">
+            <label for="quizTopicFilter" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8B949E] mb-1">Assunto / Tópico</label>
+            <select id="quizTopicFilter" class="w-full text-xs sm:text-sm bg-[#0D1117] border border-[#30363D] rounded-lg px-3 py-2 text-[#E6EDF3] focus:outline-none focus:border-[#58A6FF]">
+              <option value="ALL">Todos os 21 Assuntos</option>
+            </select>
+          </div>
+          <button id="btnApplyQuizFilters" type="button" class="w-full sm:w-auto px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#1F6FEB] hover:bg-[#388BFD] text-white transition cursor-pointer shrink-0">
+            Aplicar e Sortear
+          </button>
+        </div>
+        <div id="activeFilterInfo" class="mt-2 text-[11px] font-mono-code text-[#58A6FF]"></div>
       </div>
 
       <!-- Active Question Card -->
@@ -312,7 +344,7 @@
       <!-- Topics Quick Map -->
       <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Tópicos (<span id="topicsCountLabel">21</span> assuntos)</h3>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Tópicos <span id="topicsCountLabel"></span></h3>
           <span class="text-[11px] font-mono-code text-[#8B949E]">Embaralhamento Fisher-Yates</span>
         </div>
         <div id="topicsChipGrid" class="flex flex-wrap gap-2"></div>
@@ -343,6 +375,7 @@
             <div>
               <div class="flex flex-wrap items-center gap-2 mb-1">
                 <h2 class="text-xl sm:text-2xl font-bold text-white">Relatório de Performance RHEL 9</h2>
+                <span id="reportUserBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#3FB950]/10 border border-[#3FB950]/30 text-[#3FB950]">Usuário: —</span>
                 <span id="reportBatchBadge" class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">Banco Inicial</span>
               </div>
               <p id="reportDateText" class="text-xs text-[#8B949E]"></p>
@@ -510,18 +543,23 @@
             </button>
           </div>
 
-          <div id="histFiltersRow" class="hidden flex flex-wrap items-center gap-2">
-            <select id="histFilterTopic" class="text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-1.5 text-[#E6EDF3]">
-              <option value="ALL">Todos os Tópicos</option>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="histFilterUser" aria-label="Filtrar histórico por usuário" class="text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-1.5 text-[#E6EDF3]">
+              <option value="ALL">Todos os Usuários</option>
             </select>
-            <select id="histFilterStatus" class="text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-1.5 text-[#E6EDF3]">
-              <option value="ALL">Todos os Status</option>
-              <option value="correct">Acertos</option>
-              <option value="partial">Parciais</option>
-              <option value="incorrect">Erros</option>
-              <option value="skipped">Pulados</option>
-            </select>
-            <input id="histSearchInput" type="text" placeholder="Buscar comando ou termo..." class="text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-3 py-1.5 text-[#E6EDF3] placeholder-[#484F58] w-48" />
+            <div id="histFiltersRow" class="hidden flex flex-wrap items-center gap-2">
+              <select id="histFilterTopic" class="text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-1.5 text-[#E6EDF3]">
+                <option value="ALL">Todos os Tópicos</option>
+              </select>
+              <select id="histFilterStatus" class="text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-2.5 py-1.5 text-[#E6EDF3]">
+                <option value="ALL">Todos os Status</option>
+                <option value="correct">Acertos</option>
+                <option value="partial">Parciais</option>
+                <option value="incorrect">Erros</option>
+                <option value="skipped">Pulados</option>
+              </select>
+              <input id="histSearchInput" type="text" placeholder="Buscar comando ou termo..." class="text-xs bg-[#0D1117] border border-[#30363D] rounded-lg px-3 py-1.5 text-[#E6EDF3] placeholder-[#484F58] w-48" />
+            </div>
           </div>
         </div>
 
@@ -550,6 +588,98 @@
           Confirmar
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== ENTRY GATE MODAL (IDENTIFICAÇÃO DO USUÁRIO) ==================== -->
+  <div id="entryGateModal" class="fixed inset-0 z-50 bg-[#0D1117]/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#161B22] border border-[#30363D] rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5 my-auto animate-fade-in">
+      <!-- Brand Header -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-[#0D1117] border border-[#30363D] flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 32 32" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="4" width="28" height="24" rx="4" stroke="#EE0000" stroke-width="2.2" fill="#161B22"/>
+            <path d="M8 12L13 16L8 20" stroke="#3FB950" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M15.5 20H23.5" stroke="#58A6FF" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="25.5" cy="8.5" r="1.5" fill="#EE0000"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-xl font-bold text-white tracking-tight">RHEL 9 Lab</h2>
+          <p class="text-xs text-[#8B949E]">Identifique-se para registrar seu histórico e performance</p>
+        </div>
+      </div>
+
+      <form id="entryGateForm" class="space-y-4">
+        <!-- Name Field -->
+        <div>
+          <label for="gateUserNameInput" class="block text-xs font-semibold uppercase tracking-wider text-[#C9D1D9] mb-1.5">
+            Seu Nome <span class="text-[#F85149]">*</span>
+          </label>
+          <input
+            id="gateUserNameInput"
+            type="text"
+            required
+            maxlength="60"
+            autocomplete="name"
+            placeholder="Ex.: Maria Oliveira"
+            class="w-full rounded-xl bg-[#0D1117] border border-[#30363D] px-4 py-3 text-sm text-white placeholder-[#484F58] focus:outline-none focus:border-[#EE0000] transition"
+          />
+          <p id="gateErrorMsg" class="hidden mt-1.5 text-xs text-[#F85149]"></p>
+          <div id="gateRecentUsersWrap" class="hidden mt-2.5 space-y-1.5">
+            <span class="text-[11px] text-[#8B949E]">Usuários recentes no histórico:</span>
+            <div id="gateRecentUsers" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Difficulty & Topic Selectors -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label for="gateDifficultySelect" class="block text-xs font-semibold uppercase tracking-wider text-[#C9D1D9] mb-1.5">
+              Nível das Perguntas
+            </label>
+            <select id="gateDifficultySelect" class="w-full rounded-xl bg-[#0D1117] border border-[#30363D] px-3 py-2.5 text-xs sm:text-sm text-[#E6EDF3] focus:outline-none focus:border-[#58A6FF]">
+              <option value="ALL">Todas (Misto)</option>
+              <option value="Básico">Básico</option>
+              <option value="Intermediário">Intermediário</option>
+              <option value="Avançado">Avançado</option>
+            </select>
+          </div>
+          <div>
+            <label for="gateTopicSelect" class="block text-xs font-semibold uppercase tracking-wider text-[#C9D1D9] mb-1.5">
+              Assunto / Tópico
+            </label>
+            <select id="gateTopicSelect" class="w-full rounded-xl bg-[#0D1117] border border-[#30363D] px-3 py-2.5 text-xs sm:text-sm text-[#E6EDF3] focus:outline-none focus:border-[#58A6FF]">
+              <option value="ALL">Todos os 21 Assuntos</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-[#0D1117] border border-[#30363D] px-3.5 py-2.5 flex items-center justify-between text-xs font-mono-code">
+          <span class="text-[#8B949E]">Questões no filtro:</span>
+          <span id="gateAvailableCount" class="text-[#3FB950] font-semibold">465 disponíveis • rodada de 25</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+          <button
+            id="btnEnterSystem"
+            type="submit"
+            class="flex-1 py-3 px-4 rounded-xl bg-[#EE0000] hover:bg-[#C9190B] text-white text-sm font-bold transition shadow-lg cursor-pointer"
+          >
+            Entrar e Iniciar Simulado →
+          </button>
+          <button
+            id="btnCancelSwitchUser"
+            type="button"
+            class="hidden py-3 px-4 rounded-xl border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#C9D1D9] text-sm font-semibold transition cursor-pointer"
+          >
+            Cancelar
+          </button>
+        </div>
+      </form>
+      <p class="text-[11px] text-center text-[#8B949E]">
+        Seu nome será vinculado de forma persistente a cada simulado salvo no Histórico.
+      </p>
     </div>
   </div>
 
@@ -587,9 +717,10 @@
     ];
 
     const LOCAL_STORAGE_KEY = "rhel9_lab_history_v1";
+    const USER_STORAGE_KEY = "rhel9_lab_active_user_v1";
 
     // =========================================================================
-    // 2. VALIDATED INTERNAL QUESTION BANK (165 RHEL 9 QUESTIONS — 21 TOPICS)
+    // 2. VALIDATED INTERNAL QUESTION BANK (465 RHEL 9 QUESTIONS — 21 TOPICS)
     // =========================================================================
     const INITIAL_BANK = [
       // SELinux (3)
@@ -1925,16 +2056,2169 @@
     ];
 
     // =========================================================================
+    // 2B. EXPANSÃO DO BANCO INTERNO (+300 QUESTÕES VARIADAS — TOTAL 465)
+    // =========================================================================
+    const EXTRA_BANK_300 = [
+      // ==================== SELinux (+15: SE-07 a SE-21) ====================
+      {
+        id: "SE-07", topic: "SELinux", difficulty: "Básico",
+        question: "Exiba o status detalhado do SELinux (modo atual, modo configurado no boot, política carregada e versão).",
+        expectedCommand: "sestatus",
+        acceptedPatterns: ["^sestatus(\\s+-v)?$"],
+        explanation: "'sestatus' apresenta um panorama completo do estado operacional e de configuração do SELinux."
+      },
+      {
+        id: "SE-08", topic: "SELinux", difficulty: "Básico",
+        question: "Reative temporariamente o SELinux para o modo Enforcing em tempo de execução.",
+        expectedCommand: "setenforce 1",
+        acceptedPatterns: ["^setenforce\\s+(1|[Ee]nforcing)$"],
+        explanation: "'setenforce 1' coloca o SELinux de volta em modo impositivo sem reiniciar (caso não esteja Disabled)."
+      },
+      {
+        id: "SE-09", topic: "SELinux", difficulty: "Básico",
+        question: "Liste os arquivos de '/var/www/html' exibindo o contexto de segurança SELinux de cada item.",
+        expectedCommand: "ls -Z /var/www/html",
+        acceptedPatterns: ["^ls\\s+-[a-zA-Z]*Z[a-zA-Z]*\\s+/var/www/html/?$"],
+        explanation: "A flag '-Z' exibe usuário, papel, tipo e nível SELinux em comandos como ls, ps e id."
+      },
+      {
+        id: "SE-10", topic: "SELinux", difficulty: "Básico",
+        question: "Exiba apenas o contexto SELinux da sessão de usuário atual.",
+        expectedCommand: "id -Z",
+        acceptedPatterns: ["^id\\s+-Z$"],
+        explanation: "'id -Z' informa o contexto SELinux sob o qual seu shell atual está sendo executado."
+      },
+      {
+        id: "SE-11", topic: "SELinux", difficulty: "Básico",
+        question: "Liste todos os processos em execução exibindo o contexto SELinux associado a cada um.",
+        expectedCommand: "ps -eZ",
+        acceptedPatterns: ["^ps\\s+-(eZ|Ze|auxZ|efZ)$"],
+        explanation: "Conferir o tipo SELinux de processos (ex.: httpd_t, sshd_t) ajuda a diagnosticar bloqueios AVC."
+      },
+      {
+        id: "SE-12", topic: "SELinux", difficulty: "Intermediário",
+        question: "Liste todos os booleanos disponíveis do SELinux e seus estados atuais.",
+        expectedCommand: "getsebool -a",
+        acceptedPatterns: ["^getsebool\\s+-a$"],
+        explanation: "'getsebool -a' permite inspecionar rapidamente todos os ajustes de política dinâmicos do RHEL 9."
+      },
+      {
+        id: "SE-13", topic: "SELinux", difficulty: "Intermediário",
+        question: "Consulte o estado atual apenas do booleano SELinux 'httpd_enable_homedirs'.",
+        expectedCommand: "getsebool httpd_enable_homedirs",
+        acceptedPatterns: ["^getsebool\\s+httpd_enable_homedirs$"],
+        explanation: "Consultar um booleano específico evita filtrar toda a saída de 'getsebool -a'."
+      },
+      {
+        id: "SE-14", topic: "SELinux", difficulty: "Intermediário",
+        question: "Altere temporariamente apenas o tipo SELinux do arquivo '/srv/index.html' para 'httpd_sys_content_t' usando chcon.",
+        expectedCommand: "chcon -t httpd_sys_content_t /srv/index.html",
+        acceptedPatterns: ["^chcon\\s+-t\\s+httpd_sys_content_t\\s+/srv/index\\.html$"],
+        explanation: "'chcon' altera o rótulo imediatamente, mas não sobrevive a um relabel completo ou 'restorecon'."
+      },
+      {
+        id: "SE-15", topic: "SELinux", difficulty: "Intermediário",
+        question: "Liste todas as portas de rede mapeadas para tipos SELinux usando semanage.",
+        expectedCommand: "semanage port -l",
+        acceptedPatterns: ["^semanage\\s+port\\s+-l$"],
+        explanation: "'semanage port -l' mostra quais portas TCP/UDP estão autorizadas para cada serviço confinado."
+      },
+      {
+        id: "SE-16", topic: "SELinux", difficulty: "Intermediário",
+        question: "Restaure de forma verbosa o contexto SELinux padrão apenas do arquivo '/etc/hosts'.",
+        expectedCommand: "restorecon -v /etc/hosts",
+        acceptedPatterns: ["^restorecon\\s+-[a-zA-Z]*v[a-zA-Z]*\\s+/etc/hosts$"],
+        explanation: "Arquivos movidos de /tmp para /etc podem herdar rótulos errados; 'restorecon -v' corrige e informa a mudança."
+      },
+      {
+        id: "SE-17", topic: "SELinux", difficulty: "Avançado",
+        question: "Remova o mapeamento da porta TCP 8081 do tipo SELinux 'http_port_t' usando semanage.",
+        expectedCommand: "semanage port -d -t http_port_t -p tcp 8081",
+        acceptedPatterns: ["^semanage\\s+port\\s+-d\\s+-t\\s+http_port_t\\s+-p\\s+tcp\\s+8081$", "^semanage\\s+port\\s+-d\\s+-p\\s+tcp\\s+-t\\s+http_port_t\\s+8081$"],
+        explanation: "A flag '-d' (--delete) remove regras de porta criadas previamente pelo administrador."
+      },
+      {
+        id: "SE-18", topic: "SELinux", difficulty: "Avançado",
+        question: "Liste apenas as regras personalizadas locais de contexto de arquivo (fcontext) usando semanage.",
+        expectedCommand: "semanage fcontext -l -C",
+        acceptedPatterns: ["^semanage\\s+fcontext\\s+-l(\\s+-C)?$"],
+        explanation: "A flag '-C' (--locallist) filtra somente customizações feitas localmente, facilitando auditorias."
+      },
+      {
+        id: "SE-19", topic: "SELinux", difficulty: "Avançado",
+        question: "Liste os booleanos do SELinux exibindo descrições e estado padrão vs atual usando semanage.",
+        expectedCommand: "semanage boolean -l",
+        acceptedPatterns: ["^semanage\\s+boolean\\s+-l(\\s+-C)?$"],
+        explanation: "'semanage boolean -l' explica claramente o propósito de cada booleano na política SELinux."
+      },
+      {
+        id: "SE-20", topic: "SELinux", difficulty: "Avançado",
+        question: "Analise o arquivo '/var/log/audit/audit.log' em busca de alertas SELinux legíveis com recomendações usando sealert.",
+        expectedCommand: "sealert -a /var/log/audit/audit.log",
+        acceptedPatterns: ["^sealert\\s+-a\\s+/var/log/audit/audit\\.log$"],
+        explanation: "'sealert -a' (pacote setroubleshoot-server) traduz negações AVC em explicações e comandos de correção."
+      },
+      {
+        id: "SE-21", topic: "SELinux", difficulty: "Avançado",
+        question: "Pesquise eventos recentes de negação AVC do SELinux diretamente nos logs de auditoria usando ausearch.",
+        expectedCommand: "ausearch -m avc -ts recent",
+        acceptedPatterns: ["^ausearch\\s+-m\\s+(avc|AVC)(\\s+-ts\\s+recent)?$"],
+        explanation: "'ausearch -m avc -ts recent' mostra bloqueios do SELinux ocorridos nos últimos 10 minutos."
+      },
+
+      // ==================== Cron (+14: CR-07 a CR-20) ====================
+      {
+        id: "CR-07", topic: "Cron", difficulty: "Básico",
+        question: "Liste as tarefas agendadas no crontab do usuário atual.",
+        expectedCommand: "crontab -l",
+        acceptedPatterns: ["^crontab\\s+-l$"],
+        explanation: "'crontab -l' exibe todas as entradas cron configuradas para o usuário conectado."
+      },
+      {
+        id: "CR-08", topic: "Cron", difficulty: "Básico",
+        question: "Remova completamente o crontab do usuário atual.",
+        expectedCommand: "crontab -r",
+        acceptedPatterns: ["^crontab\\s+-r(\\s+-i)?$"],
+        explanation: "Atenção: '-r' apaga todas as entradas do crontab; adicione '-i' para pedir confirmação."
+      },
+      {
+        id: "CR-09", topic: "Cron", difficulty: "Básico",
+        question: "Escreva apenas a expressão cron (5 campos) para executar um comando no início de toda hora (minuto 0).",
+        expectedCommand: "0 * * * *",
+        acceptedPatterns: ["^00?\\s+\\*\\s+\\*\\s+\\*\\s+\\*$"],
+        explanation: "No minuto 0 de todas as horas, dias, meses e dias da semana (equivalente a @hourly)."
+      },
+      {
+        id: "CR-10", topic: "Cron", difficulty: "Básico",
+        question: "Escreva apenas a expressão cron (5 campos) para executar um comando todos os dias à meia-noite (00:00).",
+        expectedCommand: "0 0 * * *",
+        acceptedPatterns: ["^00?\\s+00?\\s+\\*\\s+\\*\\s+\\*$"],
+        explanation: "Minuto 0, hora 0 todos os dias do ano (equivalente a @daily)."
+      },
+      {
+        id: "CR-11", topic: "Cron", difficulty: "Básico",
+        question: "Habilite no boot e inicie imediatamente o daemon do cron no RHEL 9.",
+        expectedCommand: "systemctl enable --now crond",
+        acceptedPatterns: ["^systemctl\\s+enable\\s+--now\\s+crond(\\.service)?$"],
+        explanation: "Garante que as tarefas agendadas sejam executadas imediatamente e após reinicializações."
+      },
+      {
+        id: "CR-12", topic: "Cron", difficulty: "Intermediário",
+        question: "Edite o crontab do usuário 'apache' sendo root.",
+        expectedCommand: "crontab -u apache -e",
+        acceptedPatterns: ["^crontab\\s+(-u\\s+apache\\s+-e|-e\\s+-u\\s+apache)$"],
+        explanation: "Permite ao administrador gerenciar agendamentos de contas de serviço sem trocar de usuário."
+      },
+      {
+        id: "CR-13", topic: "Cron", difficulty: "Intermediário",
+        question: "Remova o crontab do usuário 'teste' utilizando crontab.",
+        expectedCommand: "crontab -u teste -r",
+        acceptedPatterns: ["^crontab\\s+(-u\\s+teste\\s+-r|-r\\s+-u\\s+teste)$"],
+        explanation: "Combine '-u <usuario>' com '-r' para limpar agendamentos de uma conta específica."
+      },
+      {
+        id: "CR-14", topic: "Cron", difficulty: "Intermediário",
+        question: "Escreva apenas a expressão cron (5 campos) para executar uma tarefa a cada 5 minutos.",
+        expectedCommand: "*/5 * * * *",
+        acceptedPatterns: ["^\\*/5\\s+\\*\\s+\\*\\s+\\*\\s+\\*$"],
+        explanation: "O passo '*/5' no primeiro campo dispara o comando nos minutos 0, 5, 10, ..., 55."
+      },
+      {
+        id: "CR-15", topic: "Cron", difficulty: "Intermediário",
+        question: "Escreva apenas a expressão cron (5 campos) para rodar todo domingo às 03:00.",
+        expectedCommand: "0 3 * * 0",
+        acceptedPatterns: ["^00?\\s+0?3\\s+\\*\\s+\\*\\s+(0|7|[Ss]un)$"],
+        explanation: "No crontab, domingo é representado por 0, 7 ou Sun."
+      },
+      {
+        id: "CR-16", topic: "Cron", difficulty: "Intermediário",
+        question: "Liste as tarefas únicas agendadas na fila do comando 'at' para o usuário atual.",
+        expectedCommand: "atq",
+        acceptedPatterns: ["^(atq|at\\s+-l)$"],
+        explanation: "'atq' (ou 'at -l') exibe jobs de execução única gerenciados pelo daemon atd."
+      },
+      {
+        id: "CR-17", topic: "Cron", difficulty: "Avançado",
+        question: "Escreva apenas a expressão cron (5 campos) para rodar no dia 1º de cada mês às 08:00.",
+        expectedCommand: "0 8 1 * *",
+        acceptedPatterns: ["^00?\\s+0?8\\s+0?1\\s+\\*\\s+\\*$"],
+        explanation: "O terceiro campo representa o dia do mês (1–31); ideal para relatórios mensais."
+      },
+      {
+        id: "CR-18", topic: "Cron", difficulty: "Avançado",
+        question: "Liste apenas os timers ativos do systemd em execução no momento.",
+        expectedCommand: "systemctl list-timers",
+        acceptedPatterns: ["^systemctl\\s+list-timers$"],
+        explanation: "Exibe próxima execução, tempo restante e última execução de cada timer ativo."
+      },
+      {
+        id: "CR-19", topic: "Cron", difficulty: "Avançado",
+        question: "Liste os arquivos de agendamento modular de sistema localizados em '/etc/cron.d'.",
+        expectedCommand: "ls /etc/cron.d",
+        acceptedPatterns: ["^ls(\\s+-[a-zA-Z]+)?\\s+/etc/cron\\.d/?$"],
+        explanation: "Arquivos em /etc/cron.d/ seguem formato de 6 campos (incluindo o usuário de execução)."
+      },
+      {
+        id: "CR-20", topic: "Cron", difficulty: "Avançado",
+        question: "Remova da fila do 'at' a tarefa agendada com ID 5.",
+        expectedCommand: "atrm 5",
+        acceptedPatterns: ["^(atrm|at\\s+-r|at\\s+-d)\\s+5$"],
+        explanation: "'atrm <ID>' cancela um job único antes do horário programado."
+      },
+
+      // ==================== SSH (+15: SS-07 a SS-21) ====================
+      {
+        id: "SS-07", topic: "SSH", difficulty: "Básico",
+        question: "Verifique o status operacional do serviço servidor SSH no RHEL 9.",
+        expectedCommand: "systemctl status sshd",
+        acceptedPatterns: ["^systemctl\\s+status\\s+sshd(\\.service)?$"],
+        explanation: "Confirma se o daemon sshd está ativo, escutando conexões e sem erros recentes."
+      },
+      {
+        id: "SS-08", topic: "SSH", difficulty: "Básico",
+        question: "Habilite o serviço sshd na inicialização e inicie-o imediatamente.",
+        expectedCommand: "systemctl enable --now sshd",
+        acceptedPatterns: ["^systemctl\\s+enable\\s+--now\\s+sshd(\\.service)?$"],
+        explanation: "Mantém o acesso remoto SSH disponível imediatamente e após reboots."
+      },
+      {
+        id: "SS-09", topic: "SSH", difficulty: "Básico",
+        question: "Inicie uma conexão SSH como usuário 'root' para o IP '192.168.1.10' na porta padrão.",
+        expectedCommand: "ssh root@192.168.1.10",
+        acceptedPatterns: ["^ssh\\s+(root@192\\.168\\.1\\.10|-l\\s+root\\s+192\\.168\\.1\\.10)$"],
+        explanation: "A sintaxe mais comum do cliente SSH é 'ssh usuario@host'."
+      },
+      {
+        id: "SS-10", topic: "SSH", difficulty: "Básico",
+        question: "Exiba na tela o conteúdo da sua chave pública Ed25519 localizada em '~/.ssh/id_ed25519.pub'.",
+        expectedCommand: "cat ~/.ssh/id_ed25519.pub",
+        acceptedPatterns: ["^cat\\s+~/\\.ssh/id_ed25519\\.pub$"],
+        explanation: "Apenas o arquivo '.pub' deve ser copiado ou compartilhado com servidores remotos."
+      },
+      {
+        id: "SS-11", topic: "SSH", difficulty: "Básico",
+        question: "Defina a permissão segura correta (rwx apenas para o dono) no diretório '~/.ssh'.",
+        expectedCommand: "chmod 700 ~/.ssh",
+        acceptedPatterns: ["^chmod\\s+0?700\\s+~/\\.ssh/?$"],
+        explanation: "O sshd recusa autenticação por chave se ~/.ssh tiver permissões abertas para grupo ou outros."
+      },
+      {
+        id: "SS-12", topic: "SSH", difficulty: "Intermediário",
+        question: "Aplique a permissão segura (leitura/escrita apenas pelo dono) no arquivo '~/.ssh/authorized_keys'.",
+        expectedCommand: "chmod 600 ~/.ssh/authorized_keys",
+        acceptedPatterns: ["^chmod\\s+0?600\\s+~/\\.ssh/authorized_keys$"],
+        explanation: "Permissão 0600 em authorized_keys é requisito obrigatório do OpenSSH (StrictModes)."
+      },
+      {
+        id: "SS-13", topic: "SSH", difficulty: "Intermediário",
+        question: "Gere um par de chaves SSH usando o algoritmo RSA com tamanho de 4096 bits.",
+        expectedCommand: "ssh-keygen -t rsa -b 4096",
+        acceptedPatterns: ["^ssh-keygen\\s+(-t\\s+rsa\\s+-b\\s+4096|-b\\s+4096\\s+-t\\s+rsa)$"],
+        explanation: "Quando sistemas legados exigem RSA, 4096 bits oferece segurança muito superior ao padrão antigo."
+      },
+      {
+        id: "SS-14", topic: "SSH", difficulty: "Intermediário",
+        question: "Envie sua chave pública SSH para o usuário 'admin' no host '10.0.0.10' ouvindo na porta 2222.",
+        expectedCommand: "ssh-copy-id -p 2222 admin@10.0.0.10",
+        acceptedPatterns: ["^ssh-copy-id\\s+-p\\s+2222\\s+admin@10\\.0\\.0\\.10$"],
+        explanation: "No ssh-copy-id a opção de porta também usa '-p' minúsculo."
+      },
+      {
+        id: "SS-15", topic: "SSH", difficulty: "Intermediário",
+        question: "Abra uma sessão SFTP com o usuário 'deploy' em '10.0.0.15' utilizando a porta 2222.",
+        expectedCommand: "sftp -P 2222 deploy@10.0.0.15",
+        acceptedPatterns: ["^sftp\\s+-P\\s+2222\\s+deploy@10\\.0\\.0\\.15$"],
+        explanation: "Assim como o scp, o cliente sftp utiliza '-P' maiúsculo para especificar a porta."
+      },
+      {
+        id: "SS-16", topic: "SSH", difficulty: "Intermediário",
+        question: "Recarregue a configuração do serviço sshd sem derrubar as sessões SSH já estabelecidas.",
+        expectedCommand: "systemctl reload sshd",
+        acceptedPatterns: ["^systemctl\\s+reload\\s+sshd(\\.service)?$"],
+        explanation: "'reload' relê /etc/ssh/sshd_config mantendo conexões ativas intactas."
+      },
+      {
+        id: "SS-17", topic: "SSH", difficulty: "Avançado",
+        question: "Conecte via SSH ao servidor '10.0.0.8' com usuário 'user' especificando explicitamente a chave privada '~/.ssh/deploy_key'.",
+        expectedCommand: "ssh -i ~/.ssh/deploy_key user@10.0.0.8",
+        acceptedPatterns: ["^ssh\\s+-i\\s+~/\\.ssh/deploy_key\\s+user@10\\.0\\.0\\.8$", "^ssh\\s+user@10\\.0\\.0\\.8\\s+-i\\s+~/\\.ssh/deploy_key$"],
+        explanation: "A flag '-i' (--identity_file) seleciona qual chave privada será usada na autenticação."
+      },
+      {
+        id: "SS-18", topic: "SSH", difficulty: "Avançado",
+        question: "Crie um túnel SSH local encaminhando a porta local 8080 para 'localhost:80' via 'user@10.0.0.20'.",
+        expectedCommand: "ssh -L 8080:localhost:80 user@10.0.0.20",
+        acceptedPatterns: ["^ssh\\s+-L\\s+8080:localhost:80\\s+user@10\\.0\\.0\\.20$"],
+        explanation: "'-L porta_local:destino:porta_destino' estabelece port forwarding local seguro pelo túnel SSH."
+      },
+      {
+        id: "SS-19", topic: "SSH", difficulty: "Avançado",
+        question: "Exiba a impressão digital (fingerprint) da chave pública '~/.ssh/id_ed25519.pub'.",
+        expectedCommand: "ssh-keygen -l -f ~/.ssh/id_ed25519.pub",
+        acceptedPatterns: ["^ssh-keygen\\s+(-l\\s+-f|-f\\s+~/\\.ssh/id_ed25519\\.pub\\s+-l|-lf)\\s*~/\\.ssh/id_ed25519\\.pub$|^ssh-keygen\\s+-lf\\s+~/\\.ssh/id_ed25519\\.pub$"],
+        explanation: "'ssh-keygen -lf' permite validar o hash SHA256 de uma chave antes de confiá-la."
+      },
+      {
+        id: "SS-20", topic: "SSH", difficulty: "Avançado",
+        question: "Colete as chaves públicas de host apresentadas pelo servidor '10.0.0.20' usando ssh-keyscan.",
+        expectedCommand: "ssh-keyscan 10.0.0.20",
+        acceptedPatterns: ["^ssh-keyscan\\s+(-H\\s+)?10\\.0\\.0\\.20$"],
+        explanation: "'ssh-keyscan' é útil em automações para popular known_hosts sem interação."
+      },
+      {
+        id: "SS-21", topic: "SSH", difficulty: "Avançado",
+        question: "Conecte via SSH em 'admin@10.0.0.30' passando a opção inline para desativar a checagem interativa de host key ('StrictHostKeyChecking=no').",
+        expectedCommand: "ssh -o StrictHostKeyChecking=no admin@10.0.0.30",
+        acceptedPatterns: ["^ssh\\s+-o\\s+StrictHostKeyChecking=no\\s+admin@10\\.0\\.0\\.30$"],
+        explanation: "Qualquer diretiva do ssh_config pode ser passada pontualmente pela flag '-o'."
+      },
+
+      // ==================== Serviços de inicialização (+15: SV-07 a SV-21) ====================
+      {
+        id: "SV-07", topic: "Serviços de inicialização", difficulty: "Básico",
+        question: "Inicie imediatamente o serviço 'nginx' usando systemctl.",
+        expectedCommand: "systemctl start nginx",
+        acceptedPatterns: ["^systemctl\\s+start\\s+nginx(\\.service)?$"],
+        explanation: "'start' inicia a unit apenas na sessão atual sem alterá-la no boot."
+      },
+      {
+        id: "SV-08", topic: "Serviços de inicialização", difficulty: "Básico",
+        question: "Pare a execução imediata do serviço 'httpd'.",
+        expectedCommand: "systemctl stop httpd",
+        acceptedPatterns: ["^systemctl\\s+stop\\s+httpd(\\.service)?$"],
+        explanation: "'stop' encerra o processo gerenciado pelo systemd imediatamente."
+      },
+      {
+        id: "SV-09", topic: "Serviços de inicialização", difficulty: "Básico",
+        question: "Reinicie o serviço 'sshd' via systemctl.",
+        expectedCommand: "systemctl restart sshd",
+        acceptedPatterns: ["^systemctl\\s+restart\\s+sshd(\\.service)?$"],
+        explanation: "'restart' para e inicia novamente o serviço, aplicando alterações globais."
+      },
+      {
+        id: "SV-10", topic: "Serviços de inicialização", difficulty: "Básico",
+        question: "Recarregue a configuração do serviço 'nginx' sem interromper requisições ativas.",
+        expectedCommand: "systemctl reload nginx",
+        acceptedPatterns: ["^systemctl\\s+reload\\s+nginx(\\.service)?$"],
+        explanation: "Se o serviço suportar recarga a quente, 'reload' evita downtime."
+      },
+      {
+        id: "SV-11", topic: "Serviços de inicialização", difficulty: "Básico",
+        question: "Verifique de forma scriptável se o serviço 'firewalld' está ativo no momento (active/inactive).",
+        expectedCommand: "systemctl is-active firewalld",
+        acceptedPatterns: ["^systemctl\\s+is-active\\s+firewalld(\\.service)?$"],
+        explanation: "Retorna código de saída 0 quando ativo, sendo ideal para scripts de health check."
+      },
+      {
+        id: "SV-12", topic: "Serviços de inicialização", difficulty: "Intermediário",
+        question: "Verifique se o serviço 'crond' está habilitado para iniciar automaticamente no boot.",
+        expectedCommand: "systemctl is-enabled crond",
+        acceptedPatterns: ["^systemctl\\s+is-enabled\\s+crond(\\.service)?$"],
+        explanation: "'is-enabled' retorna enabled, disabled, static ou masked."
+      },
+      {
+        id: "SV-13", topic: "Serviços de inicialização", difficulty: "Intermediário",
+        question: "Desabilite o serviço 'httpd' para que não inicie mais no boot (sem pará-lo agora).",
+        expectedCommand: "systemctl disable httpd",
+        acceptedPatterns: ["^systemctl\\s+disable\\s+httpd(\\.service)?$"],
+        explanation: "Remove os links simbólicos do diretório .wants do target; use '--now' se quiser parar junto."
+      },
+      {
+        id: "SV-14", topic: "Serviços de inicialização", difficulty: "Intermediário",
+        question: "Desmascare o serviço 'bluetooth' previamente apontado para /dev/null.",
+        expectedCommand: "systemctl unmask bluetooth",
+        acceptedPatterns: ["^systemctl\\s+unmask\\s+bluetooth(\\.service)?$"],
+        explanation: "'unmask' remove o symlink para /dev/null voltando a permitir inicialização do serviço."
+      },
+      {
+        id: "SV-15", topic: "Serviços de inicialização", difficulty: "Intermediário",
+        question: "Consulte qual target (alvo) está configurado como padrão no boot do sistema.",
+        expectedCommand: "systemctl get-default",
+        acceptedPatterns: ["^systemctl\\s+get-default$"],
+        explanation: "Exibe normalmente 'multi-user.target' (texto) ou 'graphical.target' (GUI)."
+      },
+      {
+        id: "SV-16", topic: "Serviços de inicialização", difficulty: "Intermediário",
+        question: "Configure o ambiente gráfico como alvo padrão de inicialização do RHEL 9.",
+        expectedCommand: "systemctl set-default graphical.target",
+        acceptedPatterns: ["^systemctl\\s+set-default\\s+graphical\\.target$"],
+        explanation: "Aponta /etc/systemd/system/default.target para graphical.target (antigo runlevel 5)."
+      },
+      {
+        id: "SV-17", topic: "Serviços de inicialização", difficulty: "Avançado",
+        question: "Liste apenas os serviços (units do tipo service) que estão atualmente em execução.",
+        expectedCommand: "systemctl list-units --type=service --state=running",
+        acceptedPatterns: ["^systemctl\\s+list-units\\s+(--type=service\\s+--state=running|--state=running\\s+--type=service)$"],
+        explanation: "Permite auditar rapidamente todos os daemons ativos no servidor."
+      },
+      {
+        id: "SV-18", topic: "Serviços de inicialização", difficulty: "Avançado",
+        question: "Liste todos os arquivos de unit do tipo service instalados no sistema e seus estados de habilitação.",
+        expectedCommand: "systemctl list-unit-files --type=service",
+        acceptedPatterns: ["^systemctl\\s+list-unit-files\\s+--type=service$"],
+        explanation: "Inclui serviços inativos e desabilitados que não aparecem na lista padrão de units carregadas."
+      },
+      {
+        id: "SV-19", topic: "Serviços de inicialização", difficulty: "Avançado",
+        question: "Exiba o conteúdo completo do arquivo de unit e eventuais drop-ins do serviço 'sshd'.",
+        expectedCommand: "systemctl cat sshd",
+        acceptedPatterns: ["^systemctl\\s+cat\\s+sshd(\\.service)?$"],
+        explanation: "'systemctl cat' exibe a definição real carregada incluindo overrides em .service.d/."
+      },
+      {
+        id: "SV-20", topic: "Serviços de inicialização", difficulty: "Avançado",
+        question: "Exiba a árvore de dependências necessária para iniciar o serviço 'sshd'.",
+        expectedCommand: "systemctl list-dependencies sshd",
+        acceptedPatterns: ["^systemctl\\s+list-dependencies\\s+sshd(\\.service)?$"],
+        explanation: "Essencial para entender quais units impedem ou atrasam a subida de um serviço."
+      },
+      {
+        id: "SV-21", topic: "Serviços de inicialização", difficulty: "Avançado",
+        question: "Mostre o tempo total gasto no boot dividido entre kernel e userspace usando systemd-analyze.",
+        expectedCommand: "systemd-analyze time",
+        acceptedPatterns: ["^systemd-analyze(\\s+time)?$"],
+        explanation: "Útil para medir ganhos após desabilitar serviços desnecessários no boot."
+      },
+
+      // ==================== GRUB (+14: GR-07 a GR-20) ====================
+      {
+        id: "GR-07", topic: "GRUB", difficulty: "Básico",
+        question: "Exiba apenas a versão/release do kernel Linux atualmente em execução.",
+        expectedCommand: "uname -r",
+        acceptedPatterns: ["^uname\\s+-r$"],
+        explanation: "'uname -r' mostra exatamente qual versão de kernel foi carregada pelo GRUB2."
+      },
+      {
+        id: "GR-08", topic: "GRUB", difficulty: "Básico",
+        question: "Inspecione os parâmetros exatos passados ao kernel durante a inicialização atual.",
+        expectedCommand: "cat /proc/cmdline",
+        acceptedPatterns: ["^cat\\s+/proc/cmdline$"],
+        explanation: "Valida se alterações feitas com grubby realmente foram aplicadas no boot."
+      },
+      {
+        id: "GR-09", topic: "GRUB", difficulty: "Básico",
+        question: "Liste os kernels, initramfs e arquivos de boot localizados em '/boot'.",
+        expectedCommand: "ls /boot",
+        acceptedPatterns: ["^ls(\\s+-[a-zA-Z]+)?\\s+/boot/?$"],
+        explanation: "Permite verificar imagens vmlinuz, initramfs e espaço disponível em /boot."
+      },
+      {
+        id: "GR-10", topic: "GRUB", difficulty: "Básico",
+        question: "Exiba o índice numérico da entrada de kernel padrão configurada no grubby.",
+        expectedCommand: "grubby --default-index",
+        acceptedPatterns: ["^grubby\\s+--default-index$"],
+        explanation: "Mostra o número da entrada padrão usada no próximo boot."
+      },
+      {
+        id: "GR-11", topic: "GRUB", difficulty: "Básico",
+        question: "Exiba o arquivo de padrões globais usado pelo grub2-mkconfig no RHEL 9.",
+        expectedCommand: "cat /etc/default/grub",
+        acceptedPatterns: ["^cat\\s+/etc/default/grub$"],
+        explanation: "Controla tempo de timeout, tema e opções base do GRUB2."
+      },
+      {
+        id: "GR-12", topic: "GRUB", difficulty: "Intermediário",
+        question: "Exiba apenas o título exibido no menu do GRUB para o kernel padrão usando grubby.",
+        expectedCommand: "grubby --default-title",
+        acceptedPatterns: ["^grubby\\s+--default-title$"],
+        explanation: "Ajuda a conferir rapidamente o nome da opção destacada no menu de boot."
+      },
+      {
+        id: "GR-13", topic: "GRUB", difficulty: "Intermediário",
+        question: "Exiba os detalhes completos apenas da entrada de kernel padrão usando grubby.",
+        expectedCommand: "grubby --info=DEFAULT",
+        acceptedPatterns: ["^grubby\\s+--info=DEFAULT$"],
+        explanation: "Mostra index, kernel, initrd, args e root UUID da entrada padrão."
+      },
+      {
+        id: "GR-14", topic: "GRUB", difficulty: "Intermediário",
+        question: "Defina a entrada de índice 0 como kernel padrão para o próximo boot usando grubby.",
+        expectedCommand: "grubby --set-default-index=0",
+        acceptedPatterns: ["^grubby\\s+--set-default-index=0$"],
+        explanation: "Muito útil para reverter ou selecionar um kernel específico no menu BLS."
+      },
+      {
+        id: "GR-15", topic: "GRUB", difficulty: "Intermediário",
+        question: "Adicione o parâmetro 'net.ifnames=0' apenas ao kernel padrão usando grubby.",
+        expectedCommand: "grubby --update-kernel=DEFAULT --args=\"net.ifnames=0\"",
+        acceptedPatterns: ["^grubby\\s+--update-kernel=DEFAULT\\s+--args=[\"']?net\\.ifnames=0[\"']?$"],
+        explanation: "Permite testar novos parâmetros de kernel sem alterar entradas antigas de rollback."
+      },
+      {
+        id: "GR-16", topic: "GRUB", difficulty: "Intermediário",
+        question: "Liste os arquivos de especificação BLS de boot armazenados em '/boot/loader/entries'.",
+        expectedCommand: "ls /boot/loader/entries",
+        acceptedPatterns: ["^ls(\\s+-[a-zA-Z]+)?\\s+/boot/loader/entries/?$"],
+        explanation: "No RHEL 9, cada kernel possui seu próprio arquivo .conf dentro deste diretório."
+      },
+      {
+        id: "GR-17", topic: "GRUB", difficulty: "Avançado",
+        question: "Gere manualmente um hash de senha PBKDF2 compatível com o GRUB2.",
+        expectedCommand: "grub2-mkpasswd-pbkdf2",
+        acceptedPatterns: ["^grub2-mkpasswd-pbkdf2$"],
+        explanation: "Produz hashes grub.pbkdf2.sha512 para proteção personalizada de menus do GRUB2."
+      },
+      {
+        id: "GR-18", topic: "GRUB", difficulty: "Avançado",
+        question: "Defina o kernel '/boot/vmlinuz-5.14.0' como entrada padrão de boot pelo caminho usando grubby.",
+        expectedCommand: "grubby --set-default=/boot/vmlinuz-5.14.0",
+        acceptedPatterns: ["^grubby\\s+--set-default=/boot/vmlinuz-5\\.14\\.0$"],
+        explanation: "Alternativa explícita ao índice quando há vários kernels instalados."
+      },
+      {
+        id: "GR-19", topic: "GRUB", difficulty: "Avançado",
+        question: "Regenere forçadamente a imagem initramfs do kernel atual no RHEL 9 usando dracut.",
+        expectedCommand: "dracut -f",
+        acceptedPatterns: ["^dracut\\s+-f(\\s+--regenerate-all)?$"],
+        explanation: "Necessário após alterar drivers de armazenamento, LVM/RAID ou configurações no /etc/dracut.conf.d/."
+      },
+      {
+        id: "GR-20", topic: "GRUB", difficulty: "Avançado",
+        question: "Inspecione os módulos e arquivos embutidos na imagem initramfs do kernel atual usando lsinitrd.",
+        expectedCommand: "lsinitrd",
+        acceptedPatterns: ["^lsinitrd(\\s+.*)?$"],
+        explanation: "Confirma se drivers essenciais para montagem do root estão presentes no initramfs."
+      },
+
+      // ==================== Backup (+14: BK-07 a BK-20) ====================
+      {
+        id: "BK-07", topic: "Backup", difficulty: "Básico",
+        question: "Crie um arquivo tar sem compressão chamado 'dados.tar' contendo '/srv/dados'.",
+        expectedCommand: "tar -cvf dados.tar /srv/dados",
+        acceptedPatterns: ["^tar\\s+-[a-zA-Z]*c[a-zA-Z]*f\\s+dados\\.tar\\s+/srv/dados/?$"],
+        explanation: "Agrupa arquivos e diretórios preservando estrutura sem aplicar compressão adicional."
+      },
+      {
+        id: "BK-08", topic: "Backup", difficulty: "Básico",
+        question: "Extraia o arquivo 'dados.tar' no diretório atual de forma verbosa.",
+        expectedCommand: "tar -xvf dados.tar",
+        acceptedPatterns: ["^tar\\s+-[a-zA-Z]*x[a-zA-Z]*f\\s+dados\\.tar$"],
+        explanation: "A flag '-x' (--extract) extrai os itens arquivados no diretório de trabalho atual."
+      },
+      {
+        id: "BK-09", topic: "Backup", difficulty: "Básico",
+        question: "Compacte individualmente o arquivo 'app.log' gerando 'app.log.gz' com gzip.",
+        expectedCommand: "gzip app.log",
+        acceptedPatterns: ["^gzip\\s+app\\.log$"],
+        explanation: "'gzip' substitui o arquivo original pela versão compactada (.gz)."
+      },
+      {
+        id: "BK-10", topic: "Backup", difficulty: "Básico",
+        question: "Descompacte o arquivo 'app.log.gz' restaurando 'app.log'.",
+        expectedCommand: "gunzip app.log.gz",
+        acceptedPatterns: ["^(gunzip|gzip\\s+-d)\\s+app\\.log\\.gz$"],
+        explanation: "'gunzip' equivale a 'gzip -d' e restaura o arquivo original."
+      },
+      {
+        id: "BK-11", topic: "Backup", difficulty: "Básico",
+        question: "Liste o conteúdo do arquivo 'backup.tar' sem extrair nenhum dado.",
+        expectedCommand: "tar -tf backup.tar",
+        acceptedPatterns: ["^tar\\s+-[a-zA-Z]*t[a-zA-Z]*f\\s+backup\\.tar$"],
+        explanation: "Permite auditar rapidamente se todos os caminhos esperados estão dentro do backup."
+      },
+      {
+        id: "BK-12", topic: "Backup", difficulty: "Intermediário",
+        question: "Crie o backup 'etc.tar.xz' do diretório '/etc' utilizando compressão XZ.",
+        expectedCommand: "tar -cJvf etc.tar.xz /etc",
+        acceptedPatterns: ["^tar\\s+-[a-zA-Z]*c[a-zA-Z]*J[a-zA-Z]*f\\s+etc\\.tar\\.xz\\s+/etc/?$"],
+        explanation: "A flag '-J' (maiúsculo) ativa compressão XZ, obtendo ótimas taxas de compactação."
+      },
+      {
+        id: "BK-13", topic: "Backup", difficulty: "Intermediário",
+        question: "Extraia o arquivo 'etc.tar.xz' compactado com XZ no diretório atual.",
+        expectedCommand: "tar -xJvf etc.tar.xz",
+        acceptedPatterns: ["^tar\\s+-[a-zA-Z]*x[a-zA-Z]*J?[a-zA-Z]*f\\s+etc\\.tar\\.xz$"],
+        explanation: "O GNU tar moderno detecta compressão automaticamente, mas '-J' explicita o formato XZ."
+      },
+      {
+        id: "BK-14", topic: "Backup", difficulty: "Intermediário",
+        question: "Extraia o arquivo 'logs.tar.bz2' compactado com bzip2.",
+        expectedCommand: "tar -xjvf logs.tar.bz2",
+        acceptedPatterns: ["^tar\\s+-[a-zA-Z]*x[a-zA-Z]*j?[a-zA-Z]*f\\s+logs\\.tar\\.bz2$"],
+        explanation: "No tar, '-j' minúsculo corresponde à compactação/descompactação bzip2."
+      },
+      {
+        id: "BK-15", topic: "Backup", difficulty: "Intermediário",
+        question: "Sincronize '/srv/app/' para '/mnt/backup/' usando rsync em modo arquivo (-a), verboso (-v) e com compressão (-z).",
+        expectedCommand: "rsync -avz /srv/app/ /mnt/backup/",
+        acceptedPatterns: ["^rsync\\s+-[a-zA-Z]*a[a-zA-Z]*z[a-zA-Z]*\\s+/srv/app/?\\s+/mnt/backup/?$"],
+        explanation: "A barra final em '/srv/app/' copia apenas o conteúdo do diretório para dentro do destino."
+      },
+      {
+        id: "BK-16", topic: "Backup", difficulty: "Intermediário",
+        question: "Espelhe '/srv/web/' em '/backup/web/' com rsync removendo no destino arquivos apagados na origem.",
+        expectedCommand: "rsync -av --delete /srv/web/ /backup/web/",
+        acceptedPatterns: ["^rsync\\s+-[a-zA-Z]*a[a-zA-Z]*\\s+--delete\\s+/srv/web/?\\s+/backup/web/?$"],
+        explanation: "'--delete' mantém o backup como espelho exato; teste antes com '--dry-run'."
+      },
+      {
+        id: "BK-17", topic: "Backup", difficulty: "Avançado",
+        question: "Simule a sincronização de '/srv/dados/' para '/backup/dados/' com rsync sem alterar nenhum arquivo (dry-run).",
+        expectedCommand: "rsync -av --dry-run /srv/dados/ /backup/dados/",
+        acceptedPatterns: ["^rsync\\s+-[a-zA-Z]*a[a-zA-Z]*n?[a-zA-Z]*\\s+--dry-run\\s+/srv/dados/?\\s+/backup/dados/?$", "^rsync\\s+-[a-zA-Z]*a[a-zA-Z]*n[a-zA-Z]*\\s+/srv/dados/?\\s+/backup/dados/?$"],
+        explanation: "'-n' ou '--dry-run' mostra exatamente o que seria copiado ou excluído sem riscos."
+      },
+      {
+        id: "BK-18", topic: "Backup", difficulty: "Avançado",
+        question: "Faça backup dos primeiros 512 bytes (MBR) do disco '/dev/sda' para '/tmp/mbr.bak' usando dd.",
+        expectedCommand: "dd if=/dev/sda of=/tmp/mbr.bak bs=512 count=1",
+        acceptedPatterns: ["^dd\\s+if=/dev/sda\\s+of=/tmp/mbr\\.bak\\s+bs=512\\s+count=1$"],
+        explanation: "'bs=512 count=1' copia apenas o setor inicial do disco com tabela de partições MBR."
+      },
+      {
+        id: "BK-19", topic: "Backup", difficulty: "Avançado",
+        question: "Visualize o conteúdo de texto do arquivo compactado 'app.log.gz' diretamente no terminal sem descompactá-lo.",
+        expectedCommand: "zcat app.log.gz",
+        acceptedPatterns: ["^(zcat|gzcat)\\s+app\\.log\\.gz$"],
+        explanation: "'zcat' envia o conteúdo descompactado para stdout preservando o arquivo .gz original."
+      },
+      {
+        id: "BK-20", topic: "Backup", difficulty: "Avançado",
+        question: "Pesquise pela palavra 'ERROR' diretamente dentro do log compactado 'app.log.gz' usando zgrep.",
+        expectedCommand: "zgrep \"ERROR\" app.log.gz",
+        acceptedPatterns: ["^zgrep\\s+[\"']?ERROR[\"']?\\s+app\\.log\\.gz$"],
+        explanation: "'zgrep' evita descompactar arquivos antigos de log em disco apenas para buscar um termo."
+      },
+
+      // ==================== Firewall (+15: FW-07 a FW-21) ====================
+      {
+        id: "FW-07", topic: "Firewall", difficulty: "Básico",
+        question: "Verifique o status do serviço systemd 'firewalld'.",
+        expectedCommand: "systemctl status firewalld",
+        acceptedPatterns: ["^systemctl\\s+status\\s+firewalld(\\.service)?$"],
+        explanation: "Confirma se o serviço responsável pela filtragem nftables está em execução."
+      },
+      {
+        id: "FW-08", topic: "Firewall", difficulty: "Básico",
+        question: "Habilite no boot e inicie imediatamente o firewalld.",
+        expectedCommand: "systemctl enable --now firewalld",
+        acceptedPatterns: ["^systemctl\\s+enable\\s+--now\\s+firewalld(\\.service)?$"],
+        explanation: "No RHEL 9, o firewalld é o frontend padrão sobre nftables."
+      },
+      {
+        id: "FW-09", topic: "Firewall", difficulty: "Básico",
+        question: "Consulte qual é a zona padrão atual do firewalld.",
+        expectedCommand: "firewall-cmd --get-default-zone",
+        acceptedPatterns: ["^firewall-cmd\\s+--get-default-zone$"],
+        explanation: "Geralmente retorna 'public' em instalações padrão do RHEL 9."
+      },
+      {
+        id: "FW-10", topic: "Firewall", difficulty: "Básico",
+        question: "Exiba as zonas ativas do firewalld junto às interfaces e origens associadas.",
+        expectedCommand: "firewall-cmd --get-active-zones",
+        acceptedPatterns: ["^firewall-cmd\\s+--get-active-zones$"],
+        explanation: "Fundamental em servidores multi-homed com mais de uma placa de rede."
+      },
+      {
+        id: "FW-11", topic: "Firewall", difficulty: "Básico",
+        question: "Liste os nomes de todas as zonas predefinidas disponíveis no firewalld.",
+        expectedCommand: "firewall-cmd --get-zones",
+        acceptedPatterns: ["^firewall-cmd\\s+--get-zones$"],
+        explanation: "Exibe zonas como drop, block, public, external, dmz, work, home, internal e trusted."
+      },
+      {
+        id: "FW-12", topic: "Firewall", difficulty: "Intermediário",
+        question: "Liste somente os serviços permitidos atualmente na zona padrão do firewalld.",
+        expectedCommand: "firewall-cmd --list-services",
+        acceptedPatterns: ["^firewall-cmd\\s+--list-services$"],
+        explanation: "Mostra nomes de serviços como ssh, cockpit, dhcpv6-client, http ou https."
+      },
+      {
+        id: "FW-13", topic: "Firewall", difficulty: "Intermediário",
+        question: "Liste somente as portas explícitas liberadas na zona padrão do firewalld.",
+        expectedCommand: "firewall-cmd --list-ports",
+        acceptedPatterns: ["^firewall-cmd\\s+--list-ports$"],
+        explanation: "Mostra portas abertas manualmente no formato porta/protocolo."
+      },
+      {
+        id: "FW-14", topic: "Firewall", difficulty: "Intermediário",
+        question: "Remova permanentemente o serviço 'http' da zona padrão do firewalld.",
+        expectedCommand: "firewall-cmd --remove-service=http --permanent",
+        acceptedPatterns: ["^firewall-cmd\\s+(--remove-service=http\\s+--permanent|--permanent\\s+--remove-service=http)$"],
+        explanation: "Após remover a regra permanente, execute '--reload' para efetivar."
+      },
+      {
+        id: "FW-15", topic: "Firewall", difficulty: "Intermediário",
+        question: "Remova permanentemente a porta TCP 8080 da zona padrão do firewalld.",
+        expectedCommand: "firewall-cmd --remove-port=8080/tcp --permanent",
+        acceptedPatterns: ["^firewall-cmd\\s+(--remove-port=8080/tcp\\s+--permanent|--permanent\\s+--remove-port=8080/tcp)$"],
+        explanation: "Fechar portas não utilizadas reduz a superfície de ataque do servidor."
+      },
+      {
+        id: "FW-16", topic: "Firewall", difficulty: "Intermediário",
+        question: "Altere a zona padrão do firewalld para 'dmz'.",
+        expectedCommand: "firewall-cmd --set-default-zone=dmz",
+        acceptedPatterns: ["^firewall-cmd\\s+--set-default-zone=dmz$"],
+        explanation: "'--set-default-zone' já altera imediatamente tanto o runtime quanto a configuração permanente."
+      },
+      {
+        id: "FW-17", topic: "Firewall", difficulty: "Avançado",
+        question: "Liste todas as regras da zona específica 'internal' usando firewall-cmd.",
+        expectedCommand: "firewall-cmd --zone=internal --list-all",
+        acceptedPatterns: ["^firewall-cmd\\s+(--zone=internal\\s+--list-all|--list-all\\s+--zone=internal)$"],
+        explanation: "Sempre informe '--zone=' quando administrar ambientes segmentados."
+      },
+      {
+        id: "FW-18", topic: "Firewall", difficulty: "Avançado",
+        question: "Adicione permanentemente a origem '10.10.0.0/16' à zona 'internal' no firewalld.",
+        expectedCommand: "firewall-cmd --zone=internal --add-source=10.10.0.0/16 --permanent",
+        acceptedPatterns: ["^firewall-cmd\\s+(?=.*--zone=internal)(?=.*--add-source=10\\.10\\.0\\.0/16)(?=.*--permanent).*$"],
+        explanation: "Permite classificar tráfego por sub-rede IP independentemente da interface."
+      },
+      {
+        id: "FW-19", topic: "Firewall", difficulty: "Avançado",
+        question: "Converta todas as regras temporárias (runtime) atualmente ativas em regras permanentes no firewalld.",
+        expectedCommand: "firewall-cmd --runtime-to-permanent",
+        acceptedPatterns: ["^firewall-cmd\\s+--runtime-to-permanent$"],
+        explanation: "Útil após testar regras em tempo de execução e validá-las com segurança."
+      },
+      {
+        id: "FW-20", topic: "Firewall", difficulty: "Avançado",
+        question: "Ative o mascaramento NAT (masquerade) de forma permanente na zona 'external'.",
+        expectedCommand: "firewall-cmd --zone=external --add-masquerade --permanent",
+        acceptedPatterns: ["^firewall-cmd\\s+(?=.*--zone=external)(?=.*--add-masquerade)(?=.*--permanent).*$"],
+        explanation: "Masquerade habilita NAT de saída em roteadores/gateways RHEL 9."
+      },
+      {
+        id: "FW-21", topic: "Firewall", difficulty: "Avançado",
+        question: "Adicione um redirecionamento permanente na zona 'public' encaminhando TCP 80 para a porta local 8080.",
+        expectedCommand: "firewall-cmd --zone=public --add-forward-port=port=80:proto=tcp:toport=8080 --permanent",
+        acceptedPatterns: ["^firewall-cmd\\s+(?=.*--zone=public)(?=.*--add-forward-port=port=80:proto=tcp:toport=8080)(?=.*--permanent).*$"],
+        explanation: "Port forwarding permite expor aplicações rodando em portas não privilegiadas (>1024)."
+      },
+
+      // ==================== Hardware no Boot (+14: HW-07 a HW-20) ====================
+      {
+        id: "HW-07", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Básico",
+        question: "Liste todos os controladores e dispositivos USB detectados pelo kernel.",
+        expectedCommand: "lsusb",
+        acceptedPatterns: ["^lsusb(\\s+-[tv]+)?$"],
+        explanation: "'lsusb' inspeciona barramentos USB e dispositivos acoplados."
+      },
+      {
+        id: "HW-08", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Básico",
+        question: "Exiba o uso atual de memória RAM e swap em formato legível (MB/GB).",
+        expectedCommand: "free -h",
+        acceptedPatterns: ["^free\\s+-h$"],
+        explanation: "Permite validar rapidamente a memória total reconhecida pelo kernel no boot."
+      },
+      {
+        id: "HW-09", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Básico",
+        question: "Exiba todas as informações do sistema, nome do host, versão do kernel e arquitetura da máquina.",
+        expectedCommand: "uname -a",
+        acceptedPatterns: ["^uname\\s+-a$"],
+        explanation: "Mostra kernel, hostname, data de compilação e arquitetura (ex.: x86_64)."
+      },
+      {
+        id: "HW-10", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Básico",
+        question: "Liste em árvore todos os dispositivos de bloco (discos e partições) reconhecidos no boot.",
+        expectedCommand: "lsblk",
+        acceptedPatterns: ["^lsblk$"],
+        explanation: "Mostra discos NVMe, SCSI/virtio, LVM e seus pontos de montagem."
+      },
+      {
+        id: "HW-11", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Básico",
+        question: "Leia diretamente do pseudo-filesystem /proc os detalhes brutos de memória do sistema.",
+        expectedCommand: "cat /proc/meminfo",
+        acceptedPatterns: ["^cat\\s+/proc/meminfo$"],
+        explanation: "'/proc/meminfo' é a fonte direta usada por utilitários como free e top."
+      },
+      {
+        id: "HW-12", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Intermediário",
+        question: "Exiba o resumo dos blocos de memória online/offline do servidor usando lsmem.",
+        expectedCommand: "lsmem",
+        acceptedPatterns: ["^lsmem(\\s+--summary)?$"],
+        explanation: "'lsmem' ajuda a verificar suporte a hotplug e total de memória detectada."
+      },
+      {
+        id: "HW-13", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Intermediário",
+        question: "Exiba detalhes verbosos sobre todos os dispositivos PCI detectados.",
+        expectedCommand: "lspci -v",
+        acceptedPatterns: ["^lspci\\s+-v{1,2}$"],
+        explanation: "Apresenta IRQs, memória alocada e capacidades de cada adaptador PCI."
+      },
+      {
+        id: "HW-14", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Intermediário",
+        question: "Liste os dispositivos PCI mostrando qual driver/módulo de kernel está em uso para cada um.",
+        expectedCommand: "lspci -k",
+        acceptedPatterns: ["^lspci\\s+-k$"],
+        explanation: "Indispensável para verificar se placas de rede ou controladoras subiram com o módulo correto."
+      },
+      {
+        id: "HW-15", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Intermediário",
+        question: "Liste todos os módulos de kernel atualmente carregados na memória.",
+        expectedCommand: "lsmod",
+        acceptedPatterns: ["^lsmod$"],
+        explanation: "Mostra nome, tamanho e dependências dos drivers ativos no kernel Linux."
+      },
+      {
+        id: "HW-16", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Intermediário",
+        question: "Consulte via journalctl apenas erros críticos do kernel ocorridos durante o boot atual.",
+        expectedCommand: "journalctl -b -k -p err",
+        acceptedPatterns: ["^journalctl\\s+(?=.*-b)(?=.*-k)(?=.*-p\\s+err).*$"],
+        explanation: "Acelera o diagnóstico de falhas de hardware/driver no momento da inicialização."
+      },
+      {
+        id: "HW-17", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Avançado",
+        question: "Exiba informações físicas sobre pentes de memória RAM (slots, tamanho, tipo) via dmidecode.",
+        expectedCommand: "dmidecode -t memory",
+        acceptedPatterns: ["^dmidecode\\s+-t\\s+(memory|17)$"],
+        explanation: "Lê diretamente as tabelas SMBIOS do firmware para inventário físico de RAM."
+      },
+      {
+        id: "HW-18", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Avançado",
+        question: "Consulte fabricante, versão e data do BIOS/UEFI utilizando dmidecode.",
+        expectedCommand: "dmidecode -t bios",
+        acceptedPatterns: ["^dmidecode\\s+-t\\s+(bios|0)$"],
+        explanation: "Crucial para verificar atualizações de firmware antes de manutenções."
+      },
+      {
+        id: "HW-19", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Avançado",
+        question: "Acompanhe em tempo real novas mensagens do kernel (como inserção de discos ou placas) usando dmesg.",
+        expectedCommand: "dmesg -w",
+        acceptedPatterns: ["^dmesg\\s+-w(T)?$"],
+        explanation: "A flag '-w' (--follow) aguarda e imprime novos eventos de hardware instantaneamente."
+      },
+      {
+        id: "HW-20", topic: "Verificação de Hardware (Momento da inicialização)", difficulty: "Avançado",
+        question: "Exiba informações de um módulo de kernel específico, como 'xfs', usando modinfo.",
+        expectedCommand: "modinfo xfs",
+        acceptedPatterns: ["^modinfo\\s+xfs$"],
+        explanation: "'modinfo' mostra caminho do arquivo .ko, versão, autor e parâmetros aceitos."
+      },
+
+      // ==================== Usuários e Grupos (+15: US-22 a US-36) ====================
+      {
+        id: "US-22", topic: "Usuários e Grupos", difficulty: "Básico",
+        question: "Exiba apenas o nome do usuário efetivo da sessão atual.",
+        expectedCommand: "whoami",
+        acceptedPatterns: ["^whoami$"],
+        explanation: "Retorna o nome do usuário correspondente ao EUID ativo no terminal."
+      },
+      {
+        id: "US-23", topic: "Usuários e Grupos", difficulty: "Básico",
+        question: "Exiba apenas os nomes dos grupos dos quais o usuário 'carlos' participa.",
+        expectedCommand: "groups carlos",
+        acceptedPatterns: ["^groups\\s+carlos$"],
+        explanation: "Forma mais enxuta de consultar rapidamente grupo primário e suplementares."
+      },
+      {
+        id: "US-24", topic: "Usuários e Grupos", difficulty: "Básico",
+        question: "Exiba quem está conectado no servidor agora, tempo de uptime e o comando em execução de cada sessão.",
+        expectedCommand: "w",
+        acceptedPatterns: ["^w$"],
+        explanation: "Combina informações de uptime, usuários ativos e carga média do sistema."
+      },
+      {
+        id: "US-25", topic: "Usuários e Grupos", difficulty: "Básico",
+        question: "Liste os usuários atualmente logados no sistema exibindo terminal, horário e origem.",
+        expectedCommand: "who",
+        acceptedPatterns: ["^who(\\s+-[a-zA-Z]+)?$"],
+        explanation: "Útil para confirmar sessões ativas antes de reiniciar um servidor."
+      },
+      {
+        id: "US-26", topic: "Usuários e Grupos", difficulty: "Básico",
+        question: "Altere ou defina a senha do usuário 'ana' sendo administrador.",
+        expectedCommand: "passwd ana",
+        acceptedPatterns: ["^passwd\\s+ana$"],
+        explanation: "Atualiza o hash criptografado correspondente em /etc/shadow."
+      },
+      {
+        id: "US-27", topic: "Usuários e Grupos", difficulty: "Intermediário",
+        question: "Crie um usuário comum chamado 'joao' utilizando as definições padrão do RHEL 9.",
+        expectedCommand: "useradd joao",
+        acceptedPatterns: ["^useradd\\s+joao$"],
+        explanation: "No RHEL 9, 'useradd' já cria o diretório home e grupo privado conforme /etc/login.defs."
+      },
+      {
+        id: "US-28", topic: "Usuários e Grupos", difficulty: "Intermediário",
+        question: "Altere o shell padrão de login do usuário 'joao' para '/bin/bash'.",
+        expectedCommand: "usermod -s /bin/bash joao",
+        acceptedPatterns: ["^usermod\\s+-s\\s+/bin/bash\\s+joao$"],
+        explanation: "Para contas sem acesso interativo costuma-se usar '/sbin/nologin'."
+      },
+      {
+        id: "US-29", topic: "Usuários e Grupos", difficulty: "Intermediário",
+        question: "Renomeie o login do usuário 'velho_nome' para 'novo_nome' usando usermod.",
+        expectedCommand: "usermod -l novo_nome velho_nome",
+        acceptedPatterns: ["^usermod\\s+-l\\s+novo_nome\\s+velho_nome$"],
+        explanation: "'-l' altera o nome de login preservando UID e permissões de arquivos."
+      },
+      {
+        id: "US-30", topic: "Usuários e Grupos", difficulty: "Intermediário",
+        question: "Altere o diretório home de 'joao' para '/opt/joao' movendo automaticamente seu conteúdo atual.",
+        expectedCommand: "usermod -d /opt/joao -m joao",
+        acceptedPatterns: ["^usermod\\s+(-d\\s+/opt/joao\\s+-m|-m\\s+-d\\s+/opt/joao)\\s+joao$"],
+        explanation: "Sem '-m' (--move-home), o novo diretório home não recebe os arquivos do anterior."
+      },
+      {
+        id: "US-31", topic: "Usuários e Grupos", difficulty: "Intermediário",
+        question: "Defina a idade mínima da senha de 'ana' para 7 dias antes de permitir nova alteração.",
+        expectedCommand: "chage -m 7 ana",
+        acceptedPatterns: ["^chage\\s+-m\\s+7\\s+ana$"],
+        explanation: "A flag '-m' (minúsculo) evita trocas sucessivas para burlar o histórico de senhas."
+      },
+      {
+        id: "US-32", topic: "Usuários e Grupos", difficulty: "Avançado",
+        question: "Configure o aviso prévio de expiração de senha do usuário 'ana' para 14 dias usando chage.",
+        expectedCommand: "chage -W 14 ana",
+        acceptedPatterns: ["^chage\\s+-W\\s+14\\s+ana$"],
+        explanation: "A flag '-W' (--warndays) define quantos dias antes o usuário será alertado no login."
+      },
+      {
+        id: "US-33", topic: "Usuários e Grupos", difficulty: "Avançado",
+        question: "Configure o período de inatividade pós-expiração da senha de 'ana' para 30 dias.",
+        expectedCommand: "chage -I 30 ana",
+        acceptedPatterns: ["^chage\\s+-I\\s+30\\s+ana$"],
+        explanation: "A flag '-I' (--inactive) bloqueia a conta caso a senha expirada não seja renovada no prazo."
+      },
+      {
+        id: "US-34", topic: "Usuários e Grupos", difficulty: "Avançado",
+        question: "Defina exatamente a lista de membros do grupo 'devops' como 'ana,joao' usando gpasswd.",
+        expectedCommand: "gpasswd -M ana,joao devops",
+        acceptedPatterns: ["^gpasswd\\s+-M\\s+ana,joao\\s+devops$"],
+        explanation: "'-M' substitui integralmente a lista de membros do grupo pelos usuários especificados."
+      },
+      {
+        id: "US-35", topic: "Usuários e Grupos", difficulty: "Avançado",
+        question: "Consulte os detalhes e membros do grupo 'wheel' nos bancos NSS usando getent.",
+        expectedCommand: "getent group wheel",
+        acceptedPatterns: ["^getent\\s+group\\s+wheel$"],
+        explanation: "Funciona tanto para grupos locais (/etc/group) quanto para diretórios corporativos AD/LDAP."
+      },
+      {
+        id: "US-36", topic: "Usuários e Grupos", difficulty: "Avançado",
+        question: "Exiba o registro do último login de todas as contas cadastradas usando lastlog.",
+        expectedCommand: "lastlog",
+        acceptedPatterns: ["^lastlog$"],
+        explanation: "Útil em auditorias de segurança para identificar contas ociosas ou nunca acessadas."
+      },
+
+      // ==================== Gerenciamento de Discos (+15: DK-07 a DK-21) ====================
+      {
+        id: "DK-07", topic: "Gerenciamento de Discos", difficulty: "Básico",
+        question: "Exiba o espaço total consumido apenas pelo diretório '/var/log' em formato resumido e legível.",
+        expectedCommand: "du -sh /var/log",
+        acceptedPatterns: ["^du\\s+-(sh|hs)\\s+/var/log/?$"],
+        explanation: "'-s' resume em uma única linha e '-h' exibe unidades legíveis (KB/MB/GB)."
+      },
+      {
+        id: "DK-08", topic: "Gerenciamento de Discos", difficulty: "Básico",
+        question: "Exiba a utilização de inodes em todos os filesystems montados.",
+        expectedCommand: "df -i",
+        acceptedPatterns: ["^df\\s+-i$"],
+        explanation: "Um disco pode parecer ter espaço livre, mas falhar ao gravar se esgotar todos os inodes."
+      },
+      {
+        id: "DK-09", topic: "Gerenciamento de Discos", difficulty: "Básico",
+        question: "Exiba os dispositivos de bloco mostrando o caminho completo (ex.: /dev/sda1) usando lsblk.",
+        expectedCommand: "lsblk -p",
+        acceptedPatterns: ["^lsblk\\s+-p$"],
+        explanation: "'-p' (--paths) evita erros de digitação mostrando o caminho absoluto do dispositivo."
+      },
+      {
+        id: "DK-10", topic: "Gerenciamento de Discos", difficulty: "Básico",
+        question: "Exiba as partições ou arquivos de swap atualmente ativos no sistema.",
+        expectedCommand: "swapon --show",
+        acceptedPatterns: ["^swapon\\s+(--show|-s)$"],
+        explanation: "Mostra nome, tipo, tamanho, uso e prioridade de cada área de swap."
+      },
+      {
+        id: "DK-11", topic: "Gerenciamento de Discos", difficulty: "Básico",
+        question: "Liste em árvore todos os pontos de montagem ativos utilizando findmnt.",
+        expectedCommand: "findmnt",
+        acceptedPatterns: ["^findmnt$"],
+        explanation: "'findmnt' apresenta origem, tipo e opções de montagem de forma mais limpa que 'mount'."
+      },
+      {
+        id: "DK-12", topic: "Gerenciamento de Discos", difficulty: "Intermediário",
+        question: "Formate a partição '/dev/sdb2' com o sistema de arquivos ext4.",
+        expectedCommand: "mkfs.ext4 /dev/sdb2",
+        acceptedPatterns: ["^mkfs\\.ext4\\s+/dev/sdb2$"],
+        explanation: "Embora XFS seja o padrão do RHEL 9, ext4 segue suportado (especialmente quando há redução de volume)."
+      },
+      {
+        id: "DK-13", topic: "Gerenciamento de Discos", difficulty: "Intermediário",
+        question: "Monte manualmente a partição '/dev/sdb1' no diretório '/mnt/dados'.",
+        expectedCommand: "mount /dev/sdb1 /mnt/dados",
+        acceptedPatterns: ["^mount\\s+/dev/sdb1\\s+/mnt/dados/?$"],
+        explanation: "Para persistir após reboot, adicione a entrada pelo UUID em /etc/fstab."
+      },
+      {
+        id: "DK-14", topic: "Gerenciamento de Discos", difficulty: "Intermediário",
+        question: "Desmonte o sistema de arquivos montado em '/mnt/dados'.",
+        expectedCommand: "umount /mnt/dados",
+        acceptedPatterns: ["^umount\\s+/mnt/dados/?$"],
+        explanation: "Atenção à grafia: o comando é 'umount' (sem o primeiro 'n')."
+      },
+      {
+        id: "DK-15", topic: "Gerenciamento de Discos", difficulty: "Intermediário",
+        question: "Inicialize o disco '/dev/sdb' como um Volume Físico (PV) do LVM.",
+        expectedCommand: "pvcreate /dev/sdb",
+        acceptedPatterns: ["^pvcreate\\s+/dev/sdb$"],
+        explanation: "É o primeiro passo para adicionar discos a um Volume Group LVM."
+      },
+      {
+        id: "DK-16", topic: "Gerenciamento de Discos", difficulty: "Intermediário",
+        question: "Crie um Volume Group chamado 'vg_dados' usando o volume físico '/dev/sdb'.",
+        expectedCommand: "vgcreate vg_dados /dev/sdb",
+        acceptedPatterns: ["^vgcreate\\s+vg_dados\\s+/dev/sdb$"],
+        explanation: "O VG agrega um ou mais PVs em um pool de armazenamento gerenciável."
+      },
+      {
+        id: "DK-17", topic: "Gerenciamento de Discos", difficulty: "Avançado",
+        question: "Crie um Volume Lógico chamado 'lv_app' com tamanho de 5G dentro do grupo 'vg_dados'.",
+        expectedCommand: "lvcreate -L 5G -n lv_app vg_dados",
+        acceptedPatterns: ["^lvcreate\\s+(-L\\s+5G\\s+-n\\s+lv_app|-n\\s+lv_app\\s+-L\\s+5G)\\s+vg_dados$"],
+        explanation: "Após criar o LV, formate-o (ex.: mkfs.xfs) e configure montagem em /etc/fstab."
+      },
+      {
+        id: "DK-18", topic: "Gerenciamento de Discos", difficulty: "Avançado",
+        question: "Exiba o resumo compacto de todos os Volumes Físicos (PVs) LVM cadastrados.",
+        expectedCommand: "pvs",
+        acceptedPatterns: ["^pvs$"],
+        explanation: "Mostra tamanho total e espaço livre disponível em cada PV."
+      },
+      {
+        id: "DK-19", topic: "Gerenciamento de Discos", difficulty: "Avançado",
+        question: "Exiba o resumo compacto de todos os Volume Groups (VGs) LVM.",
+        expectedCommand: "vgs",
+        acceptedPatterns: ["^vgs$"],
+        explanation: "Essencial para saber quanto espaço ainda pode ser alocado em novos LVs."
+      },
+      {
+        id: "DK-20", topic: "Gerenciamento de Discos", difficulty: "Avançado",
+        question: "Exiba o resumo compacto de todos os Volumes Lógicos (LVs) LVM.",
+        expectedCommand: "lvs",
+        acceptedPatterns: ["^lvs$"],
+        explanation: "Mostra LV, VG, atributos e tamanho de cada volume lógico."
+      },
+      {
+        id: "DK-21", topic: "Gerenciamento de Discos", difficulty: "Avançado",
+        question: "Expanda a quente o filesystem XFS já montado no ponto de montagem '/mnt/dados'.",
+        expectedCommand: "xfs_growfs /mnt/dados",
+        acceptedPatterns: ["^xfs_growfs\\s+/mnt/dados/?$"],
+        explanation: "Diferente do ext4 (que usa o dispositivo), o xfs_growfs no RHEL 9 recebe o ponto de montagem."
+      },
+
+      // ==================== Logs (+14: LG-07 a LG-20) ====================
+      {
+        id: "LG-07", topic: "Logs", difficulty: "Básico",
+        question: "Exiba apenas as últimas 20 linhas registradas no journald.",
+        expectedCommand: "journalctl -n 20",
+        acceptedPatterns: ["^journalctl\\s+-n\\s*20$"],
+        explanation: "'-n' (--lines) limita a saída às N entradas mais recentes."
+      },
+      {
+        id: "LG-08", topic: "Logs", difficulty: "Básico",
+        question: "Exiba todos os logs coletados desde a inicialização atual do sistema.",
+        expectedCommand: "journalctl -b",
+        acceptedPatterns: ["^journalctl\\s+-b(\\s+0)?$"],
+        explanation: "Filtra automaticamente apenas registros do boot corrente."
+      },
+      {
+        id: "LG-09", topic: "Logs", difficulty: "Básico",
+        question: "Exiba todos os logs referentes ao boot imediatamente anterior ao atual.",
+        expectedCommand: "journalctl -b -1",
+        acceptedPatterns: ["^journalctl\\s+-b\\s+-1$"],
+        explanation: "Essencial para investigar falhas ou travamentos ocorridos antes de um reboot."
+      },
+      {
+        id: "LG-10", topic: "Logs", difficulty: "Básico",
+        question: "Exiba as últimas 50 linhas do log geral tradicional '/var/log/messages'.",
+        expectedCommand: "tail -n 50 /var/log/messages",
+        acceptedPatterns: ["^tail\\s+(-n\\s*50|-50)\\s+/var/log/messages$"],
+        explanation: "No RHEL 9, rsyslog ainda grava mensagens gerais em /var/log/messages."
+      },
+      {
+        id: "LG-11", topic: "Logs", difficulty: "Básico",
+        question: "Exiba o histórico recente de logins bem-sucedidos e reinicializações do sistema.",
+        expectedCommand: "last",
+        acceptedPatterns: ["^last(\\s+-n\\s*\\d+)?$"],
+        explanation: "O comando 'last' lê os registros binários mantidos em /var/log/wtmp."
+      },
+      {
+        id: "LG-12", topic: "Logs", difficulty: "Intermediário",
+        question: "Consulte os logs do serviço 'httpd' registrados desde hoje ('today') via journalctl.",
+        expectedCommand: "journalctl -u httpd --since today",
+        acceptedPatterns: ["^journalctl\\s+(-u\\s+httpd(\\.service)?\\s+--since\\s+today|--since\\s+today\\s+-u\\s+httpd(\\.service)?)$"],
+        explanation: "Combina filtro de unit com recorte temporal legível."
+      },
+      {
+        id: "LG-13", topic: "Logs", difficulty: "Intermediário",
+        question: "Abra o journalctl saltando diretamente para o final das entradas mais recentes.",
+        expectedCommand: "journalctl -e",
+        acceptedPatterns: ["^journalctl\\s+-e$"],
+        explanation: "A flag '-e' (--pager-end) facilita inspecionar imediatamente eventos recém-ocorridos."
+      },
+      {
+        id: "LG-14", topic: "Logs", difficulty: "Intermediário",
+        question: "Exiba os logs do journalctl em ordem cronológica reversa (mais novos primeiro).",
+        expectedCommand: "journalctl -r",
+        acceptedPatterns: ["^journalctl\\s+-r$"],
+        explanation: "Útil para ler diretamente os últimos eventos sem precisar rolar até o fim."
+      },
+      {
+        id: "LG-15", topic: "Logs", difficulty: "Intermediário",
+        question: "Acompanhe todos os novos logs do sistema em tempo real via journalctl.",
+        expectedCommand: "journalctl -f",
+        acceptedPatterns: ["^journalctl\\s+-f$"],
+        explanation: "Funciona como 'tail -f' unificado para todas as units do sistema."
+      },
+      {
+        id: "LG-16", topic: "Logs", difficulty: "Intermediário",
+        question: "Consulte o histórico de tentativas de login malsucedidas no servidor usando lastb.",
+        expectedCommand: "lastb",
+        acceptedPatterns: ["^lastb(\\s+-n\\s*\\d+)?$"],
+        explanation: "Lê /var/log/btmp para detectar força bruta ou senhas incorretas."
+      },
+      {
+        id: "LG-17", topic: "Logs", difficulty: "Avançado",
+        question: "Remova logs arquivados do journald mais antigos que 7 dias.",
+        expectedCommand: "journalctl --vacuum-time=7d",
+        acceptedPatterns: ["^journalctl\\s+--vacuum-time=7d$"],
+        explanation: "Libera espaço em /var/log/journal preservando os últimos 7 dias de histórico."
+      },
+      {
+        id: "LG-18", topic: "Logs", difficulty: "Avançado",
+        question: "Reduza o tamanho total dos logs arquivados do journald para no máximo 500M.",
+        expectedCommand: "journalctl --vacuum-size=500M",
+        acceptedPatterns: ["^journalctl\\s+--vacuum-size=500M$"],
+        explanation: "Útil em emergências quando /var está próximo de atingir 100% de uso."
+      },
+      {
+        id: "LG-19", topic: "Logs", difficulty: "Avançado",
+        question: "Filtre no journalctl apenas entradas geradas pelo UID numérico 1000.",
+        expectedCommand: "journalctl _UID=1000",
+        acceptedPatterns: ["^journalctl\\s+_UID=1000$"],
+        explanation: "O journald permite filtrar por campos estruturados como _UID, _PID e _COMM."
+      },
+      {
+        id: "LG-20", topic: "Logs", difficulty: "Avançado",
+        question: "Force imediatamente a rotação de logs seguindo as regras de '/etc/logrotate.conf'.",
+        expectedCommand: "logrotate -f /etc/logrotate.conf",
+        acceptedPatterns: ["^logrotate\\s+-f\\s+/etc/logrotate\\.conf$"],
+        explanation: "'-f' (--force) valida e executa a rotação mesmo que os critérios de tempo não tenham vencido."
+      },
+
+      // ==================== ACL (+14: AC-07 a AC-20) ====================
+      {
+        id: "AC-07", topic: "ACL", difficulty: "Básico",
+        question: "Conceda permissão apenas de leitura (r) ao usuário 'ana' no arquivo '/srv/doc.txt' via ACL.",
+        expectedCommand: "setfacl -m u:ana:r /srv/doc.txt",
+        acceptedPatterns: ["^setfacl\\s+-m\\s+u:ana:r--?\\s+/srv/doc\\.txt$|^setfacl\\s+-m\\s+u:ana:r\\s+/srv/doc\\.txt$"],
+        explanation: "Permite acesso específico a um usuário sem modificar dono ou grupo do arquivo."
+      },
+      {
+        id: "AC-08", topic: "ACL", difficulty: "Básico",
+        question: "Conceda leitura e travessia/execução (rx) ao grupo 'suporte' no diretório '/srv/app' via ACL.",
+        expectedCommand: "setfacl -m g:suporte:rx /srv/app",
+        acceptedPatterns: ["^setfacl\\s+-m\\s+g:suporte:r-?x\\s+/srv/app/?$"],
+        explanation: "Para listar e entrar em um diretório, o grupo precisa de 'r' e 'x'."
+      },
+      {
+        id: "AC-09", topic: "ACL", difficulty: "Básico",
+        question: "Remova todas as permissões de 'outros' (o::---) em '/srv/secreto.txt' usando setfacl.",
+        expectedCommand: "setfacl -m o::--- /srv/secreto.txt",
+        acceptedPatterns: ["^setfacl\\s+-m\\s+o::---\\s+/srv/secreto\\.txt$"],
+        explanation: "Também é possível ajustar as entradas POSIX base (u::, g::, o::) via setfacl."
+      },
+      {
+        id: "AC-10", topic: "ACL", difficulty: "Básico",
+        question: "Liste os atributos e permissões de '/srv/relatorio.txt' verificando se existe o sinal '+' indicando ACL.",
+        expectedCommand: "ls -l /srv/relatorio.txt",
+        acceptedPatterns: ["^ls\\s+-l\\s+/srv/relatorio\\.txt$"],
+        explanation: "No 'ls -l', o caractere '+' ao final das permissões indica presença de ACL estendida."
+      },
+      {
+        id: "AC-11", topic: "ACL", difficulty: "Básico",
+        question: "Exiba as ACLs (incluindo eventuais ACLs default) aplicadas ao diretório '/srv/projeto'.",
+        expectedCommand: "getfacl /srv/projeto",
+        acceptedPatterns: ["^getfacl\\s+/srv/projeto/?$"],
+        explanation: "Linhas iniciadas com 'default:' determinam a herança automática para novos arquivos."
+      },
+      {
+        id: "AC-12", topic: "ACL", difficulty: "Intermediário",
+        question: "Limite a máscara efetiva (mask) da ACL de '/srv/relatorio.txt' apenas a leitura (r).",
+        expectedCommand: "setfacl -m m::r /srv/relatorio.txt",
+        acceptedPatterns: ["^setfacl\\s+-m\\s+m::r--?\\s+/srv/relatorio\\.txt$|^setfacl\\s+-m\\s+m::r\\s+/srv/relatorio\\.txt$"],
+        explanation: "A máscara define o teto máximo efetivo de permissões para usuários/grupos nomeados na ACL."
+      },
+      {
+        id: "AC-13", topic: "ACL", difficulty: "Intermediário",
+        question: "Remova apenas a entrada de ACL do grupo 'suporte' no diretório '/srv/app'.",
+        expectedCommand: "setfacl -x g:suporte /srv/app",
+        acceptedPatterns: ["^setfacl\\s+-x\\s+g:suporte\\s+/srv/app/?$"],
+        explanation: "'-x' remove entradas específicas sem tocar nas demais permissões estendidas."
+      },
+      {
+        id: "AC-14", topic: "ACL", difficulty: "Intermediário",
+        question: "Remova todas as ACLs padrão (default) do diretório '/srv/projeto' mantendo as ACLs de acesso atuais.",
+        expectedCommand: "setfacl -k /srv/projeto",
+        acceptedPatterns: ["^setfacl\\s+-k\\s+/srv/projeto/?$"],
+        explanation: "A flag '-k' (--remove-default) limpa somente a herança futura do diretório."
+      },
+      {
+        id: "AC-15", topic: "ACL", difficulty: "Intermediário",
+        question: "Configure uma ACL default concedendo 'rwx' ao usuário 'ana' para novos itens criados em '/srv/projeto'.",
+        expectedCommand: "setfacl -d -m u:ana:rwx /srv/projeto",
+        acceptedPatterns: ["^setfacl\\s+(-d\\s+-m\\s+u:ana:rwx|-m\\s+d:u:ana:rwx)\\s+/srv/projeto/?$"],
+        explanation: "Garante acesso automático de leitura, escrita e execução aos novos arquivos criados na pasta."
+      },
+      {
+        id: "AC-16", topic: "ACL", difficulty: "Intermediário",
+        question: "Exiba recursivamente as ACLs de todos os arquivos e subdiretórios dentro de '/srv/dados'.",
+        expectedCommand: "getfacl -R /srv/dados",
+        acceptedPatterns: ["^getfacl\\s+-R\\s+/srv/dados/?$"],
+        explanation: "Excelente para gerar backups de permissões ACL (redirecionando a saída para um arquivo)."
+      },
+      {
+        id: "AC-17", topic: "ACL", difficulty: "Avançado",
+        question: "Bloqueie explicitamente o usuário 'joao' (sem nenhuma permissão) em '/srv/segredo.txt' via ACL.",
+        expectedCommand: "setfacl -m u:joao:--- /srv/segredo.txt",
+        acceptedPatterns: ["^setfacl\\s+-m\\s+u:joao:---\\s+/srv/segredo\\.txt$"],
+        explanation: "Mesmo que o grupo de 'joao' tenha acesso, a entrada nomeada explícita prevalece negando-o."
+      },
+      {
+        id: "AC-18", topic: "ACL", difficulty: "Avançado",
+        question: "Exiba a ACL de '/srv/relatorio.txt' omitindo as linhas de cabeçalho de comentário.",
+        expectedCommand: "getfacl --omit-header /srv/relatorio.txt",
+        acceptedPatterns: ["^getfacl\\s+(--omit-header|-c)\\s+/srv/relatorio\\.txt$"],
+        explanation: "A flag '-c' ou '--omit-header' facilita o processamento de ACLs em scripts."
+      },
+      {
+        id: "AC-19", topic: "ACL", difficulty: "Avançado",
+        question: "Exiba somente as entradas de ACL default (padrão) do diretório '/srv/projeto'.",
+        expectedCommand: "getfacl -d /srv/projeto",
+        acceptedPatterns: ["^getfacl\\s+-d\\s+/srv/projeto/?$"],
+        explanation: "'-d' mostra exclusivamente as regras que serão herdadas por novos arquivos."
+      },
+      {
+        id: "AC-20", topic: "ACL", difficulty: "Avançado",
+        question: "Remova recursivamente todas as ACLs estendidas de '/srv/compartilhado' e seu conteúdo.",
+        expectedCommand: "setfacl -R -b /srv/compartilhado",
+        acceptedPatterns: ["^setfacl\\s+(-R\\s+-b|-b\\s+-R|-Rb|-bR)\\s+/srv/compartilhado/?$"],
+        explanation: "Restaura toda a árvore para o modelo tradicional POSIX de dono, grupo e outros."
+      },
+
+      // ==================== Navegação de Diretórios (+14: NV-09 a NV-22) ====================
+      {
+        id: "NV-09", topic: "Navegação de Diretórios", difficulty: "Básico",
+        question: "Volte imediatamente para o diretório home do usuário atual usando o atalho til.",
+        expectedCommand: "cd ~",
+        acceptedPatterns: ["^cd(\\s+~)?$"],
+        explanation: "'cd' sem argumentos ou 'cd ~' retorna sempre para o $HOME."
+      },
+      {
+        id: "NV-10", topic: "Navegação de Diretórios", difficulty: "Básico",
+        question: "Suba um nível na hierarquia indo para o diretório pai.",
+        expectedCommand: "cd ..",
+        acceptedPatterns: ["^cd\\s+\\.\\./?$"],
+        explanation: "'..' sempre referencia o diretório imediatamente superior."
+      },
+      {
+        id: "NV-11", topic: "Navegação de Diretórios", difficulty: "Básico",
+        question: "Navegue diretamente para o diretório raiz do sistema de arquivos.",
+        expectedCommand: "cd /",
+        acceptedPatterns: ["^cd\\s+/$"],
+        explanation: "A barra '/' é o topo absoluto de toda a árvore de diretórios Linux."
+      },
+      {
+        id: "NV-12", topic: "Navegação de Diretórios", difficulty: "Básico",
+        question: "Liste todos os arquivos do diretório atual, incluindo arquivos ocultos.",
+        expectedCommand: "ls -a",
+        acceptedPatterns: ["^ls\\s+-a$"],
+        explanation: "No Linux, arquivos iniciados por ponto (.) são ocultos por padrão."
+      },
+      {
+        id: "NV-13", topic: "Navegação de Diretórios", difficulty: "Básico",
+        question: "Liste o conteúdo do diretório atual em formato longo exibindo permissões, dono, tamanho e data.",
+        expectedCommand: "ls -l",
+        acceptedPatterns: ["^ls\\s+-l$"],
+        explanation: "A visualização longa é a base para conferir permissões e proprietários."
+      },
+      {
+        id: "NV-14", topic: "Navegação de Diretórios", difficulty: "Intermediário",
+        question: "Liste os arquivos em formato longo com os modificados mais recentemente aparecendo por último.",
+        expectedCommand: "ls -ltr",
+        acceptedPatterns: ["^ls\\s+-([ltr]{3})$"],
+        explanation: "Combinar '-l', '-t' e '-r' deixa os arquivos mais novos próximos ao prompt."
+      },
+      {
+        id: "NV-15", topic: "Navegação de Diretórios", difficulty: "Intermediário",
+        question: "Liste os arquivos em formato longo ordenados por tamanho (maiores primeiro).",
+        expectedCommand: "ls -lS",
+        acceptedPatterns: ["^ls\\s+-(lS|Sl|lSh|lhS)$"],
+        explanation: "'-S' (maiúsculo) acelera a localização dos maiores arquivos em uma pasta."
+      },
+      {
+        id: "NV-16", topic: "Navegação de Diretórios", difficulty: "Intermediário",
+        question: "Liste recursivamente todo o conteúdo de '/etc/ssh' e seus subdiretórios.",
+        expectedCommand: "ls -R /etc/ssh",
+        acceptedPatterns: ["^ls\\s+-R\\s+/etc/ssh/?$"],
+        explanation: "'-R' (maiúsculo) percorre recursivamente todas as pastas abaixo do alvo."
+      },
+      {
+        id: "NV-17", topic: "Navegação de Diretórios", difficulty: "Intermediário",
+        question: "Liste o diretório atual classificando os tipos com sufixo ('/' diretórios, '*' executáveis, '@' symlinks).",
+        expectedCommand: "ls -F",
+        acceptedPatterns: ["^ls\\s+-F$"],
+        explanation: "Facilita distinguir rapidamente pastas, links e scripts executáveis."
+      },
+      {
+        id: "NV-18", topic: "Navegação de Diretórios", difficulty: "Intermediário",
+        question: "Suba dois níveis na árvore de diretórios em um único comando cd.",
+        expectedCommand: "cd ../..",
+        acceptedPatterns: ["^cd\\s+\\.\\./\\.\\./?$"],
+        explanation: "Encadear '..' permite navegar de forma relativa por múltiplos níveis."
+      },
+      {
+        id: "NV-19", topic: "Navegação de Diretórios", difficulty: "Avançado",
+        question: "Empilhe o diretório atual na pilha de diretórios e vá para '/var/log' usando pushd.",
+        expectedCommand: "pushd /var/log",
+        acceptedPatterns: ["^pushd\\s+/var/log/?$"],
+        explanation: "'pushd' facilita alternar entre vários diretórios durante tarefas administrativas."
+      },
+      {
+        id: "NV-20", topic: "Navegação de Diretórios", difficulty: "Avançado",
+        question: "Remova o diretório do topo da pilha e retorne ao diretório anterior usando popd.",
+        expectedCommand: "popd",
+        acceptedPatterns: ["^popd$"],
+        explanation: "Par direto de 'pushd' para retornar à pasta de origem."
+      },
+      {
+        id: "NV-21", topic: "Navegação de Diretórios", difficulty: "Avançado",
+        question: "Exiba numerada a pilha atual de diretórios visitados usando dirs.",
+        expectedCommand: "dirs -v",
+        acceptedPatterns: ["^dirs\\s+-v$"],
+        explanation: "Exibe os índices numéricos que podem ser acessados com 'cd ~N'."
+      },
+      {
+        id: "NV-22", topic: "Navegação de Diretórios", difficulty: "Avançado",
+        question: "Liste em formato longo com contexto SELinux o diretório '/var/www'.",
+        expectedCommand: "ls -lZ /var/www",
+        acceptedPatterns: ["^ls\\s+-(lZ|Zl)\\s+/var/www/?$"],
+        explanation: "Une permissões POSIX e rótulos SELinux em uma única saída."
+      },
+
+      // ==================== Manipulação de Arquivos (+14: MF-10 a MF-23) ====================
+      {
+        id: "MF-10", topic: "Manipulação de Arquivos", difficulty: "Básico",
+        question: "Crie um único diretório chamado '/tmp/novo_dir'.",
+        expectedCommand: "mkdir /tmp/novo_dir",
+        acceptedPatterns: ["^mkdir\\s+/tmp/novo_dir/?$"],
+        explanation: "'mkdir' cria o diretório especificado caso o diretório pai já exista."
+      },
+      {
+        id: "MF-11", topic: "Manipulação de Arquivos", difficulty: "Básico",
+        question: "Apague o arquivo regular '/tmp/teste.log'.",
+        expectedCommand: "rm /tmp/teste.log",
+        acceptedPatterns: ["^rm\\s+/tmp/teste\\.log$"],
+        explanation: "No Linux, arquivos removidos por 'rm' não vão para lixeira."
+      },
+      {
+        id: "MF-12", topic: "Manipulação de Arquivos", difficulty: "Básico",
+        question: "Renomeie o arquivo 'antigo.txt' para 'novo.txt' no diretório atual.",
+        expectedCommand: "mv antigo.txt novo.txt",
+        acceptedPatterns: ["^mv\\s+antigo\\.txt\\s+novo\\.txt$"],
+        explanation: "Quando origem e destino estão no mesmo diretório, 'mv' atua como rename instantâneo."
+      },
+      {
+        id: "MF-13", topic: "Manipulação de Arquivos", difficulty: "Básico",
+        question: "Copie o arquivo 'a.txt' para um novo arquivo chamado 'b.txt' no diretório atual.",
+        expectedCommand: "cp a.txt b.txt",
+        acceptedPatterns: ["^cp\\s+a\\.txt\\s+b\\.txt$"],
+        explanation: "Cria um novo inode independente contendo uma cópia dos dados de 'a.txt'."
+      },
+      {
+        id: "MF-14", topic: "Manipulação de Arquivos", difficulty: "Básico",
+        question: "Exiba integralmente o conteúdo do arquivo '/etc/hostname' no terminal.",
+        expectedCommand: "cat /etc/hostname",
+        acceptedPatterns: ["^cat\\s+/etc/hostname$"],
+        explanation: "'cat' é ideal para ler rapidamente arquivos pequenos de configuração."
+      },
+      {
+        id: "MF-15", topic: "Manipulação de Arquivos", difficulty: "Intermediário",
+        question: "Copie '/srv/app' para '/srv/app_bak' em modo arquivo completo (preservando links, permissões, dono e datas).",
+        expectedCommand: "cp -a /srv/app /srv/app_bak",
+        acceptedPatterns: ["^cp\\s+-a\\s+/srv/app/?\\s+/srv/app_bak/?$"],
+        explanation: "'-a' (--archive) equivale aproximadamente a '-dR --preserve=all'."
+      },
+      {
+        id: "MF-16", topic: "Manipulação de Arquivos", difficulty: "Intermediário",
+        question: "Exclua o arquivo '/tmp/importante.txt' solicitando confirmação interativa antes de apagar.",
+        expectedCommand: "rm -i /tmp/importante.txt",
+        acceptedPatterns: ["^rm\\s+-i\\s+/tmp/importante\\.txt$"],
+        explanation: "Previne perdas acidentais exigindo confirmação explícita (y/n)."
+      },
+      {
+        id: "MF-17", topic: "Manipulação de Arquivos", difficulty: "Intermediário",
+        question: "Mova 'origem.txt' para 'destino.txt' pedindo confirmação caso o destino já exista.",
+        expectedCommand: "mv -i origem.txt destino.txt",
+        acceptedPatterns: ["^mv\\s+-i\\s+origem\\.txt\\s+destino\\.txt$"],
+        explanation: "A flag '-i' evita sobrescrever silenciosamente um arquivo já existente."
+      },
+      {
+        id: "MF-18", topic: "Manipulação de Arquivos", difficulty: "Intermediário",
+        question: "Copie 'src.txt' para 'dst.txt' somente se a origem for mais recente que o destino ou o destino não existir.",
+        expectedCommand: "cp -u src.txt dst.txt",
+        acceptedPatterns: ["^cp\\s+-u\\s+src\\.txt\\s+dst\\.txt$"],
+        explanation: "'-u' (--update) evita cópias desnecessárias durante atualizações incrementais."
+      },
+      {
+        id: "MF-19", topic: "Manipulação de Arquivos", difficulty: "Intermediário",
+        question: "Crie o diretório '/srv/privado' aplicando imediatamente a permissão octal 0750.",
+        expectedCommand: "mkdir -m 0750 /srv/privado",
+        acceptedPatterns: ["^mkdir\\s+-m\\s+0?750\\s+/srv/privado/?$"],
+        explanation: "Evita a janela onde a pasta fica aberta com permissões da umask padrão."
+      },
+      {
+        id: "MF-20", topic: "Manipulação de Arquivos", difficulty: "Avançado",
+        question: "Sobrescreva várias vezes e depois remova de forma segura o arquivo sensível '/tmp/chave.txt' usando shred.",
+        expectedCommand: "shred -u /tmp/chave.txt",
+        acceptedPatterns: ["^shred\\s+-[a-zA-Z]*u[a-zA-Z]*\\s+/tmp/chave\\.txt$"],
+        explanation: "'-u' (--remove) trunca e apaga o arquivo após concluir as passagens de sobrescrita."
+      },
+      {
+        id: "MF-21", topic: "Manipulação de Arquivos", difficulty: "Avançado",
+        question: "Identifique o tipo real de conteúdo do binário '/bin/ls' (ELF, script, texto, etc.).",
+        expectedCommand: "file /bin/ls",
+        acceptedPatterns: ["^file\\s+/bin/ls$"],
+        explanation: "'file' analisa cabeçalhos mágicos independentemente da extensão do arquivo."
+      },
+      {
+        id: "MF-22", topic: "Manipulação de Arquivos", difficulty: "Avançado",
+        question: "Exiba metadados completos (inode, blocos, datas access/modify/change e permissões) de '/etc/passwd'.",
+        expectedCommand: "stat /etc/passwd",
+        acceptedPatterns: ["^stat\\s+/etc/passwd$"],
+        explanation: "Útil para investigar exatamente quando conteúdo ou metadados de um arquivo mudaram."
+      },
+      {
+        id: "MF-23", topic: "Manipulação de Arquivos", difficulty: "Avançado",
+        question: "Copie 'a.txt' para '/tmp/a.txt' garantindo que nunca sobrescreva caso já exista (no-clobber).",
+        expectedCommand: "cp -n a.txt /tmp/a.txt",
+        acceptedPatterns: ["^cp\\s+-n\\s+a\\.txt\\s+/tmp/a\\.txt$"],
+        explanation: "'-n' (--no-clobber) protege arquivos existentes em scripts automatizados."
+      },
+
+      // ==================== Edição de Arquivos (+14: ED-09 a ED-22) ====================
+      {
+        id: "ED-09", topic: "Edição de Arquivos", difficulty: "Básico",
+        question: "Abra o arquivo '/etc/hosts' utilizando o editor simples nano.",
+        expectedCommand: "nano /etc/hosts",
+        acceptedPatterns: ["^nano\\s+/etc/hosts$"],
+        explanation: "O nano exibe atalhos na parte inferior da tela (ex.: Ctrl+O salvar, Ctrl+X sair)."
+      },
+      {
+        id: "ED-10", topic: "Edição de Arquivos", difficulty: "Básico",
+        question: "No Vim (modo de comando), digite o comando para sair sem salvar (quando não há alterações pendentes).",
+        expectedCommand: ":q",
+        acceptedPatterns: ["^:q$"],
+        explanation: "':q' fecha o arquivo somente se nenhuma alteração não salva existir."
+      },
+      {
+        id: "ED-11", topic: "Edição de Arquivos", difficulty: "Básico",
+        question: "No Vim (modo de comando), digite o comando apenas para salvar o arquivo sem fechar o editor.",
+        expectedCommand: ":w",
+        acceptedPatterns: ["^:w$"],
+        explanation: "':w' (write) grava o buffer no disco mantendo o Vim aberto."
+      },
+      {
+        id: "ED-12", topic: "Edição de Arquivos", difficulty: "Básico",
+        question: "No Vim (modo normal), digite as duas teclas usadas para apagar (recortar) a linha inteira atual.",
+        expectedCommand: "dd",
+        acceptedPatterns: ["^dd$"],
+        explanation: "Você também pode prefixar com número (ex.: '3dd' apaga 3 linhas)."
+      },
+      {
+        id: "ED-13", topic: "Edição de Arquivos", difficulty: "Básico",
+        question: "No Vim (modo normal), digite a tecla usada para desfazer a última edição.",
+        expectedCommand: "u",
+        acceptedPatterns: ["^u$"],
+        explanation: "Use 'u' para undo e Ctrl+r para redo (refazer)."
+      },
+      {
+        id: "ED-14", topic: "Edição de Arquivos", difficulty: "Intermediário",
+        question: "No Vim (modo normal), digite o comando para saltar diretamente para a primeira linha do arquivo.",
+        expectedCommand: "gg",
+        acceptedPatterns: ["^gg$"],
+        explanation: "'gg' move o cursor para a linha 1 (ou '1G')."
+      },
+      {
+        id: "ED-15", topic: "Edição de Arquivos", difficulty: "Intermediário",
+        question: "No Vim (modo normal), digite a tecla para saltar diretamente para a última linha do arquivo.",
+        expectedCommand: "G",
+        acceptedPatterns: ["^G$"],
+        explanation: "'G' (maiúsculo) move até o final do arquivo."
+      },
+      {
+        id: "ED-16", topic: "Edição de Arquivos", difficulty: "Intermediário",
+        question: "No Vim (modo de comando), exiba a numeração de linhas.",
+        expectedCommand: ":set nu",
+        acceptedPatterns: ["^:set\\s+(nu|number)$"],
+        explanation: "Essencial ao depurar erros apontados por linha em arquivos de configuração."
+      },
+      {
+        id: "ED-17", topic: "Edição de Arquivos", difficulty: "Intermediário",
+        question: "No Vim (modo normal), digite o comando para copiar (yank) a linha inteira atual.",
+        expectedCommand: "yy",
+        acceptedPatterns: ["^yy$"],
+        explanation: "'yy' copia a linha para o registrador padrão do Vim."
+      },
+      {
+        id: "ED-18", topic: "Edição de Arquivos", difficulty: "Intermediário",
+        question: "No Vim (modo normal), digite a tecla para colar o texto copiado/recortado logo abaixo da linha atual.",
+        expectedCommand: "p",
+        acceptedPatterns: ["^p$"],
+        explanation: "'p' cola após/abaixo; 'P' maiúsculo cola antes/acima."
+      },
+      {
+        id: "ED-19", topic: "Edição de Arquivos", difficulty: "Avançado",
+        question: "No Vim (modo de comando), substitua globalmente todas as ocorrências de 'foo' por 'bar' no arquivo inteiro.",
+        expectedCommand: ":%s/foo/bar/g",
+        acceptedPatterns: ["^:%s/foo/bar/g$"],
+        explanation: "O '%' aplica a substituição da primeira até a última linha."
+      },
+      {
+        id: "ED-20", topic: "Edição de Arquivos", difficulty: "Avançado",
+        question: "Remova diretamente no arquivo '/etc/app.conf' todas as linhas iniciadas por '#' usando sed.",
+        expectedCommand: "sed -i '/^#/d' /etc/app.conf",
+        acceptedPatterns: ["^sed\\s+-i\\s+[\"']/\\^#/d[\"']\\s+/etc/app\\.conf$"],
+        explanation: "O comando '/d' no sed exclui qualquer linha que combine com a expressão regular."
+      },
+      {
+        id: "ED-21", topic: "Edição de Arquivos", difficulty: "Avançado",
+        question: "Exiba apenas da linha 1 à linha 5 do arquivo '/etc/passwd' usando sed.",
+        expectedCommand: "sed -n '1,5p' /etc/passwd",
+        acceptedPatterns: ["^sed\\s+-n\\s+[\"']1,5p[\"']\\s+/etc/passwd$"],
+        explanation: "'-n' suprime a impressão automática e '1,5p' imprime exatamente o intervalo desejado."
+      },
+      {
+        id: "ED-22", topic: "Edição de Arquivos", difficulty: "Avançado",
+        question: "Apague diretamente a linha 5 do arquivo '/tmp/arquivo.txt' usando sed in-place.",
+        expectedCommand: "sed -i '5d' /tmp/arquivo.txt",
+        acceptedPatterns: ["^sed\\s+-i\\s+[\"']?5d[\"']?\\s+/tmp/arquivo\\.txt$"],
+        explanation: "Útil para remover rapidamente uma chave específica em known_hosts ou linha inválida."
+      },
+
+      // ==================== Localização de Arquivos (+14: LC-10 a LC-23) ====================
+      {
+        id: "LC-10", topic: "Localização de Arquivos", difficulty: "Básico",
+        question: "Localize rapidamente o arquivo 'sshd_config' consultando o índice pré-gerado usando locate.",
+        expectedCommand: "locate sshd_config",
+        acceptedPatterns: ["^locate\\s+sshd_config$"],
+        explanation: "Muito mais rápido que o find, pois pesquisa em um banco atualizado por updatedb."
+      },
+      {
+        id: "LC-11", topic: "Localização de Arquivos", difficulty: "Básico",
+        question: "Procure a partir da raiz '/' qualquer arquivo ou diretório com nome exato 'hosts' usando find.",
+        expectedCommand: "find / -name \"hosts\"",
+        acceptedPatterns: ["^find\\s+/\\s+-name\\s+[\"']?hosts[\"']?$"],
+        explanation: "'-name' diferencia maiúsculas/minúsculas na busca exata pelo nome."
+      },
+      {
+        id: "LC-12", topic: "Localização de Arquivos", difficulty: "Básico",
+        question: "Liste apenas arquivos regulares (ignorando pastas e links) dentro de '/home' usando find.",
+        expectedCommand: "find /home -type f",
+        acceptedPatterns: ["^find\\s+/home/?\\s+-type\\s+f$"],
+        explanation: "'-type f' garante que somente arquivos comuns sejam retornados."
+      },
+      {
+        id: "LC-13", topic: "Localização de Arquivos", difficulty: "Básico",
+        question: "Encontre todos os itens com extensão '.service' dentro de '/etc' usando find.",
+        expectedCommand: "find /etc -name \"*.service\"",
+        acceptedPatterns: ["^find\\s+/etc/?\\s+-name\\s+[\"']?\\*\\.service[\"']?$"],
+        explanation: "Sempre proteja curingas com aspas para que o find (e não o shell) os interprete."
+      },
+      {
+        id: "LC-14", topic: "Localização de Arquivos", difficulty: "Básico",
+        question: "Encontre todos os arquivos ou diretórios vazios dentro do diretório atual ('.') usando find.",
+        expectedCommand: "find . -empty",
+        acceptedPatterns: ["^find\\s+\\./?\\s+-empty$"],
+        explanation: "Útil para limpeza de arquivos temporários zerados e pastas órfãs."
+      },
+      {
+        id: "LC-15", topic: "Localização de Arquivos", difficulty: "Intermediário",
+        question: "Encontre itens em '/tmp' modificados nos últimos 30 minutos usando find.",
+        expectedCommand: "find /tmp -mmin -30",
+        acceptedPatterns: ["^find\\s+/tmp/?\\s+-mmin\\s+-30$"],
+        explanation: "'-mmin' permite precisão em minutos (diferente de '-mtime', medido em dias)."
+      },
+      {
+        id: "LC-16", topic: "Localização de Arquivos", difficulty: "Intermediário",
+        question: "Encontre itens em '/var' com tamanho superior a 50 MB usando find.",
+        expectedCommand: "find /var -size +50M",
+        acceptedPatterns: ["^find\\s+/var/?\\s+(-type\\s+f\\s+)?-size\\s+\\+50M$"],
+        explanation: "Ajuda a identificar rapidamente o motivo de enchimento da partição /var."
+      },
+      {
+        id: "LC-17", topic: "Localização de Arquivos", difficulty: "Intermediário",
+        question: "Encontre todos os itens em '/srv' pertencentes ao grupo 'devops'.",
+        expectedCommand: "find /srv -group devops",
+        acceptedPatterns: ["^find\\s+/srv/?\\s+-group\\s+devops$"],
+        explanation: "Permite auditar propriedade de grupo antes de aplicar ACLs ou remover grupos."
+      },
+      {
+        id: "LC-18", topic: "Localização de Arquivos", difficulty: "Intermediário",
+        question: "Encontre itens dentro de '/srv' que tenham exatamente permissão 0777.",
+        expectedCommand: "find /srv -perm 0777",
+        acceptedPatterns: ["^find\\s+/srv/?\\s+-perm\\s+0?777$"],
+        explanation: "Auditoria básica de segurança para identificar arquivos world-writable indevidos."
+      },
+      {
+        id: "LC-19", topic: "Localização de Arquivos", difficulty: "Intermediário",
+        question: "Liste apenas arquivos regulares diretamente em '/var/log' sem entrar em subdiretórios (maxdepth 1).",
+        expectedCommand: "find /var/log -maxdepth 1 -type f",
+        acceptedPatterns: ["^find\\s+/var/log/?\\s+-maxdepth\\s+1\\s+-type\\s+f$"],
+        explanation: "'-maxdepth 1' evita descer por dezenas de subpastas."
+      },
+      {
+        id: "LC-20", topic: "Localização de Arquivos", difficulty: "Avançado",
+        question: "Encontre binários dentro de '/usr/bin' que possuam o bit SUID ativo usando find.",
+        expectedCommand: "find /usr/bin -perm -4000",
+        acceptedPatterns: ["^find\\s+/usr/bin/?\\s+-perm\\s+[-/]?(4000|u=s)$"],
+        explanation: "Auditar executáveis SUID é prática essencial de hardening em RHEL 9."
+      },
+      {
+        id: "LC-21", topic: "Localização de Arquivos", difficulty: "Avançado",
+        question: "Encontre a partir de '/' arquivos que ficaram sem usuário dono válido (órfãos) usando find.",
+        expectedCommand: "find / -nouser",
+        acceptedPatterns: ["^find\\s+/\\s+-nouser$"],
+        explanation: "Ocorre quando contas são excluídas sem transferir ou remover seus arquivos."
+      },
+      {
+        id: "LC-22", topic: "Localização de Arquivos", difficulty: "Avançado",
+        question: "Encontre arquivos '*.log' em '/srv' e execute 'rm -f' para cada um usando '-exec'.",
+        expectedCommand: "find /srv -type f -name \"*.log\" -exec rm -f {} \\;",
+        acceptedPatterns: ["^find\\s+/srv/?\\s+-type\\s+f\\s+-name\\s+[\"']?\\*\\.log[\"']?\\s+-exec\\s+rm\\s+-f\\s+\\{\\}\\s+(\\\\;|\\+)$"],
+        explanation: "'{}' é substituído por cada arquivo encontrado e '\\;' encerra o comando -exec."
+      },
+      {
+        id: "LC-23", topic: "Localização de Arquivos", difficulty: "Avançado",
+        question: "Encontre todos os arquivos regulares em '/srv' que NÃO terminam com '.txt' usando find.",
+        expectedCommand: "find /srv -type f -not -name \"*.txt\"",
+        acceptedPatterns: ["^find\\s+/srv/?\\s+-type\\s+f\\s+(-not|!)\\s+-name\\s+[\"']?\\*\\.txt[\"']?$"],
+        explanation: "'-not' (ou '!') inverte qualquer critério lógico no find."
+      },
+
+      // ==================== Filtros de Texto (+14: FT-11 a FT-24) ====================
+      {
+        id: "FT-11", topic: "Filtros de Texto", difficulty: "Básico",
+        question: "Exiba apenas as últimas 10 linhas do arquivo '/var/log/secure'.",
+        expectedCommand: "tail -n 10 /var/log/secure",
+        acceptedPatterns: ["^tail(\\s+-n\\s*10|\\s+-10)?\\s+/var/log/secure$"],
+        explanation: "Por padrão, 'tail' exibe sempre as últimas 10 linhas."
+      },
+      {
+        id: "FT-12", topic: "Filtros de Texto", difficulty: "Básico",
+        question: "Filtre todas as linhas contendo 'root' no arquivo '/etc/passwd'.",
+        expectedCommand: "grep \"root\" /etc/passwd",
+        acceptedPatterns: ["^grep\\s+[\"']?root[\"']?\\s+/etc/passwd$"],
+        explanation: "Uso direto do grep para extrair linhas que correspondam ao padrão."
+      },
+      {
+        id: "FT-13", topic: "Filtros de Texto", difficulty: "Básico",
+        question: "Conte apenas quantas linhas contêm a palavra 'bash' em '/etc/passwd' usando grep.",
+        expectedCommand: "grep -c \"bash\" /etc/passwd",
+        acceptedPatterns: ["^grep\\s+-c\\s+[\"']?bash[\"']?\\s+/etc/passwd$"],
+        explanation: "A flag '-c' (--count) retorna apenas o número inteiro de linhas com match."
+      },
+      {
+        id: "FT-14", topic: "Filtros de Texto", difficulty: "Básico",
+        question: "Exiba o arquivo '/etc/hosts' numerando todas as linhas com cat.",
+        expectedCommand: "cat -n /etc/hosts",
+        acceptedPatterns: ["^cat\\s+-n\\s+/etc/hosts$"],
+        explanation: "Útil para referenciar exatamente a linha de uma diretiva."
+      },
+      {
+        id: "FT-15", topic: "Filtros de Texto", difficulty: "Básico",
+        question: "Abra o arquivo grande '/var/log/messages' em modo paginado interativo usando less.",
+        expectedCommand: "less /var/log/messages",
+        acceptedPatterns: ["^less\\s+/var/log/messages$"],
+        explanation: "'less' permite rolar para cima/baixo e buscar com '/' sem carregar o arquivo inteiro na RAM."
+      },
+      {
+        id: "FT-16", topic: "Filtros de Texto", difficulty: "Intermediário",
+        question: "Filtre apenas a palavra inteira 'root' em '/etc/passwd' (evitando substrings como 'chroot').",
+        expectedCommand: "grep -w \"root\" /etc/passwd",
+        acceptedPatterns: ["^grep\\s+-w\\s+[\"']?root[\"']?\\s+/etc/passwd$"],
+        explanation: "'-w' (--word-regexp) exige limites de palavra ao redor do termo buscado."
+      },
+      {
+        id: "FT-17", topic: "Filtros de Texto", difficulty: "Intermediário",
+        question: "Liste apenas os nomes dos arquivos '.conf' em '/etc/httpd/conf.d/' que contenham 'ServerName'.",
+        expectedCommand: "grep -l \"ServerName\" /etc/httpd/conf.d/*.conf",
+        acceptedPatterns: ["^grep\\s+-l\\s+[\"']?ServerName[\"']?\\s+/etc/httpd/conf\\.d/\\*\\.conf$"],
+        explanation: "'-l' (--files-with-matches) oculta as linhas e mostra só o caminho do arquivo."
+      },
+      {
+        id: "FT-18", topic: "Filtros de Texto", difficulty: "Intermediário",
+        question: "Ordene numericamente (não alfabeticamente) as linhas do arquivo 'numeros.txt'.",
+        expectedCommand: "sort -n numeros.txt",
+        acceptedPatterns: ["^sort\\s+-n\\s+numeros\\.txt$"],
+        explanation: "Sem '-n', '10' aparece antes de '2' na ordenação lexicográfica."
+      },
+      {
+        id: "FT-19", topic: "Filtros de Texto", difficulty: "Intermediário",
+        question: "Ordene o arquivo 'nomes.txt' em ordem alfabética inversa (Z para A).",
+        expectedCommand: "sort -r nomes.txt",
+        acceptedPatterns: ["^sort\\s+-r\\s+nomes\\.txt$"],
+        explanation: "A flag '-r' (--reverse) inverte o sentido da ordenação."
+      },
+      {
+        id: "FT-20", topic: "Filtros de Texto", difficulty: "Intermediário",
+        question: "Exiba apenas as linhas duplicadas consecutivas do arquivo 'lista.txt' usando uniq.",
+        expectedCommand: "uniq -d lista.txt",
+        acceptedPatterns: ["^uniq\\s+-d\\s+lista\\.txt$"],
+        explanation: "'-d' (--repeated) mostra somente entradas que aparecem mais de uma vez."
+      },
+      {
+        id: "FT-21", topic: "Filtros de Texto", difficulty: "Avançado",
+        question: "Converta todas as letras minúsculas em maiúsculas lendo de 'texto.txt' usando tr.",
+        expectedCommand: "tr 'a-z' 'A-Z' < texto.txt",
+        acceptedPatterns: ["^tr\\s+[\"']?a-z[\"']?\\s+[\"']?A-Z[\"']?\\s*<\\s*texto\\.txt$"],
+        explanation: "'tr' traduz ou remove caracteres lendo exclusivamente da entrada padrão (stdin)."
+      },
+      {
+        id: "FT-22", topic: "Filtros de Texto", difficulty: "Avançado",
+        question: "Imprima exatamente apenas a linha 5 do arquivo '/etc/passwd' usando awk.",
+        expectedCommand: "awk 'NR==5' /etc/passwd",
+        acceptedPatterns: ["^awk\\s+[\"']NR==5[\"']\\s+/etc/passwd$"],
+        explanation: "NR representa o número da linha (record) atual no awk."
+      },
+      {
+        id: "FT-23", topic: "Filtros de Texto", difficulty: "Avançado",
+        question: "Busque 'ERROR' em '/var/log/app.log' exibindo também as 3 linhas seguintes de contexto.",
+        expectedCommand: "grep -A 3 \"ERROR\" /var/log/app.log",
+        acceptedPatterns: ["^grep\\s+-A\\s*3\\s+[\"']?ERROR[\"']?\\s+/var/log/app\\.log$"],
+        explanation: "'-A' (after) ajuda a ler stack traces logo após uma mensagem de erro."
+      },
+      {
+        id: "FT-24", topic: "Filtros de Texto", difficulty: "Avançado",
+        question: "Busque 'CRITICAL' em '/var/log/app.log' exibindo também as 2 linhas anteriores de contexto.",
+        expectedCommand: "grep -B 2 \"CRITICAL\" /var/log/app.log",
+        acceptedPatterns: ["^grep\\s+-B\\s*2\\s+[\"']?CRITICAL[\"']?\\s+/var/log/app\\.log$"],
+        explanation: "'-B' (before) revela o que ocorreu imediatamente antes de um evento crítico."
+      },
+
+      // ==================== Links Simbólicos e Hard Links (+14: LK-08 a LK-21) ====================
+      {
+        id: "LK-08", topic: "Links Simbólicos e Hard Links", difficulty: "Básico",
+        question: "Crie um link simbólico chamado '/tmp/hosts_link' apontando para '/etc/hosts'.",
+        expectedCommand: "ln -s /etc/hosts /tmp/hosts_link",
+        acceptedPatterns: ["^ln\\s+-s\\s+/etc/hosts\\s+/tmp/hosts_link$"],
+        explanation: "Links simbólicos podem apontar para arquivos ou diretórios mesmo em partições diferentes."
+      },
+      {
+        id: "LK-09", topic: "Links Simbólicos e Hard Links", difficulty: "Básico",
+        question: "Visualize em formato longo para qual alvo o link '/usr/local/bin/app' está apontando.",
+        expectedCommand: "ls -l /usr/local/bin/app",
+        acceptedPatterns: ["^ls\\s+-l\\s+/usr/local/bin/app$"],
+        explanation: "A saída inicia com 'l' e mostra '->' seguido do caminho de destino."
+      },
+      {
+        id: "LK-10", topic: "Links Simbólicos e Hard Links", difficulty: "Básico",
+        question: "Remova apenas o link simbólico '/tmp/hosts_link' usando rm.",
+        expectedCommand: "rm /tmp/hosts_link",
+        acceptedPatterns: ["^rm\\s+/tmp/hosts_link$"],
+        explanation: "Remover um symlink nunca apaga o arquivo original apontado por ele."
+      },
+      {
+        id: "LK-11", topic: "Links Simbólicos e Hard Links", difficulty: "Básico",
+        question: "Exiba o destino direto armazenado no link simbólico '/usr/local/bin/app' usando readlink.",
+        expectedCommand: "readlink /usr/local/bin/app",
+        acceptedPatterns: ["^readlink\\s+/usr/local/bin/app$"],
+        explanation: "Sem '-f', mostra exatamente o valor relativo ou absoluto gravado no link."
+      },
+      {
+        id: "LK-12", topic: "Links Simbólicos e Hard Links", difficulty: "Básico",
+        question: "Exiba apenas a contagem de hard links apontando para o arquivo '/tmp/dados.txt' usando stat.",
+        expectedCommand: "stat -c %h /tmp/dados.txt",
+        acceptedPatterns: ["^stat\\s+-c\\s+%h\\s+/tmp/dados\\.txt$"],
+        explanation: "O formato '%h' mostra quantos nomes no filesystem apontam para o mesmo inode."
+      },
+      {
+        id: "LK-13", topic: "Links Simbólicos e Hard Links", difficulty: "Intermediário",
+        question: "Substitua de forma segura o symlink de diretório '/srv/atual' para apontar para '/srv/v3' usando '-sfn'.",
+        expectedCommand: "ln -sfn /srv/v3 /srv/atual",
+        acceptedPatterns: ["^ln\\s+-[sfn]{3}\\s+/srv/v3/?\\s+/srv/atual/?$"],
+        explanation: "'-n' impede o ln de entrar no diretório antigo e criar um link duplicado dentro dele."
+      },
+      {
+        id: "LK-14", topic: "Links Simbólicos e Hard Links", difficulty: "Intermediário",
+        question: "Crie um link simbólico de forma verbosa em '/usr/local/app' apontando para '/opt/app'.",
+        expectedCommand: "ln -sv /opt/app /usr/local/app",
+        acceptedPatterns: ["^ln\\s+-(sv|vs)\\s+/opt/app/?\\s+/usr/local/app/?$"],
+        explanation: "'-v' confirma imediatamente a relação criada entre link e destino."
+      },
+      {
+        id: "LK-15", topic: "Links Simbólicos e Hard Links", difficulty: "Intermediário",
+        question: "Encontre links simbólicos quebrados (cujo alvo não existe mais) dentro de '/srv' usando find.",
+        expectedCommand: "find /srv -xtype l",
+        acceptedPatterns: ["^find\\s+/srv/?\\s+-xtype\\s+l$"],
+        explanation: "'-xtype l' identifica facilmente symlinks órfãos após remoções ou migrações."
+      },
+      {
+        id: "LK-16", topic: "Links Simbólicos e Hard Links", difficulty: "Intermediário",
+        question: "Encontre em '/tmp' todos os hard links que apontam para o mesmo inode de '/tmp/dados.txt'.",
+        expectedCommand: "find /tmp -samefile /tmp/dados.txt",
+        acceptedPatterns: ["^find\\s+/tmp/?\\s+-samefile\\s+/tmp/dados\\.txt$"],
+        explanation: "Mais direto que descobrir o número do inode manualmente primeiro."
+      },
+      {
+        id: "LK-17", topic: "Links Simbólicos e Hard Links", difficulty: "Intermediário",
+        question: "Copie o próprio link simbólico '/tmp/hosts_link' (sem seguir o alvo) para '/tmp/copia_link'.",
+        expectedCommand: "cp -d /tmp/hosts_link /tmp/copia_link",
+        acceptedPatterns: ["^cp\\s+-[dP]\\s+/tmp/hosts_link\\s+/tmp/copia_link$"],
+        explanation: "'-d' (ou '-P') preserva o link como symlink em vez de copiar o conteúdo do arquivo original."
+      },
+      {
+        id: "LK-18", topic: "Links Simbólicos e Hard Links", difficulty: "Avançado",
+        question: "Localize a partir da raiz '/' todos os nomes associados ao inode número 12345.",
+        expectedCommand: "find / -inum 12345",
+        acceptedPatterns: ["^find\\s+/\\s+-inum\\s+12345$"],
+        explanation: "Permite mapear todos os hard links pertencentes a um determinado inode."
+      },
+      {
+        id: "LK-19", topic: "Links Simbólicos e Hard Links", difficulty: "Avançado",
+        question: "Encontre todos os arquivos regulares em '/srv' que possuam mais de 1 hard link.",
+        expectedCommand: "find /srv -type f -links +1",
+        acceptedPatterns: ["^find\\s+/srv/?\\s+-type\\s+f\\s+-links\\s+\\+1$"],
+        explanation: "Um arquivo comum sem hard links extras possui contagem igual a 1."
+      },
+      {
+        id: "LK-20", topic: "Links Simbólicos e Hard Links", difficulty: "Avançado",
+        question: "Copie o conteúdo real apontado pelo link '/tmp/hosts_link' criando um arquivo comum em '/tmp/arquivo_real'.",
+        expectedCommand: "cp -L /tmp/hosts_link /tmp/arquivo_real",
+        acceptedPatterns: ["^cp\\s+-L\\s+/tmp/hosts_link\\s+/tmp/arquivo_real$"],
+        explanation: "'-L' (--dereference) sempre segue links simbólicos ao copiar."
+      },
+      {
+        id: "LK-21", topic: "Links Simbólicos e Hard Links", difficulty: "Avançado",
+        question: "Resolva e imprima o caminho físico absoluto de '/etc/systemd/system/default.target' usando realpath.",
+        expectedCommand: "realpath /etc/systemd/system/default.target",
+        acceptedPatterns: ["^realpath\\s+/etc/systemd/system/default\\.target$"],
+        explanation: "'realpath' resolve todos os componentes '.', '..' e links simbólicos encadeados."
+      },
+
+      // ==================== Processos (+14: PR-10 a PR-23) ====================
+      {
+        id: "PR-10", topic: "Processos", difficulty: "Básico",
+        question: "Abra o monitor interativo clássico de processos, CPU e memória no terminal.",
+        expectedCommand: "top",
+        acceptedPatterns: ["^top$"],
+        explanation: "No RHEL 9, 'top' já vem pré-instalado em todas as instalações mínimas."
+      },
+      {
+        id: "PR-11", topic: "Processos", difficulty: "Básico",
+        question: "Exiba o tempo de atividade do servidor, usuários conectados e load average (1, 5 e 15 min).",
+        expectedCommand: "uptime",
+        acceptedPatterns: ["^uptime$"],
+        explanation: "Primeiro diagnóstico rápido para avaliar sobrecarga de CPU/I/O."
+      },
+      {
+        id: "PR-12", topic: "Processos", difficulty: "Básico",
+        question: "Exiba apenas o(s) PID(s) numérico(s) do processo chamado 'sshd' usando pidof.",
+        expectedCommand: "pidof sshd",
+        acceptedPatterns: ["^pidof\\s+sshd$"],
+        explanation: "Ideal em scripts para capturar rapidamente o PID exato de um serviço."
+      },
+      {
+        id: "PR-13", topic: "Processos", difficulty: "Básico",
+        question: "Encerre todos os processos cujo nome exato seja 'nginx' utilizando killall.",
+        expectedCommand: "killall nginx",
+        acceptedPatterns: ["^killall\\s+nginx$"],
+        explanation: "No RHEL 9, 'killall' vem no pacote psmisc (verifique antes de usar em produção)."
+      },
+      {
+        id: "PR-14", topic: "Processos", difficulty: "Básico",
+        question: "Envie o sinal SIGHUP (1) para que o processo de PID 1234 recarregue suas configurações.",
+        expectedCommand: "kill -HUP 1234",
+        acceptedPatterns: ["^kill\\s+-(1|HUP|SIGHUP)\\s+1234$"],
+        explanation: "Daemons tradicionais usam SIGHUP para reler arquivos de configuração sem encerrar."
+      },
+      {
+        id: "PR-15", topic: "Processos", difficulty: "Intermediário",
+        question: "Pause (congele) temporariamente a execução do processo com PID 1234 enviando SIGSTOP.",
+        expectedCommand: "kill -STOP 1234",
+        acceptedPatterns: ["^kill\\s+-(19|STOP|SIGSTOP)\\s+1234$"],
+        explanation: "SIGSTOP suspende o escalonamento do processo sem encerrá-lo."
+      },
+      {
+        id: "PR-16", topic: "Processos", difficulty: "Intermediário",
+        question: "Retome a execução do processo suspenso com PID 1234 enviando SIGCONT.",
+        expectedCommand: "kill -CONT 1234",
+        acceptedPatterns: ["^kill\\s+-(18|CONT|SIGCONT)\\s+1234$"],
+        explanation: "SIGCONT devolve o processo previamente parado (Ctrl+Z ou SIGSTOP) para execução."
+      },
+      {
+        id: "PR-17", topic: "Processos", difficulty: "Intermediário",
+        question: "Traga o job em segundo plano de índice %1 de volta ao primeiro plano.",
+        expectedCommand: "fg %1",
+        acceptedPatterns: ["^fg(\\s+%?1)?$"],
+        explanation: "'fg' devolve o controle do terminal interativo à tarefa especificada."
+      },
+      {
+        id: "PR-18", topic: "Processos", difficulty: "Intermediário",
+        question: "Retome em segundo plano (background) a tarefa suspensa de índice %1.",
+        expectedCommand: "bg %1",
+        acceptedPatterns: ["^bg(\\s+%?1)?$"],
+        explanation: "Usado normalmente após pausar um processo com Ctrl+Z."
+      },
+      {
+        id: "PR-19", topic: "Processos", difficulty: "Intermediário",
+        question: "Liste todos os processos em execução pertencentes apenas ao usuário 'apache'.",
+        expectedCommand: "ps -u apache",
+        acceptedPatterns: ["^ps\\s+(-u|U)\\s+apache$"],
+        explanation: "Facilita conferir consumo e número de workers de um serviço específico."
+      },
+      {
+        id: "PR-20", topic: "Processos", difficulty: "Avançado",
+        question: "Descubra qual processo está escutando ou conectado na porta TCP 80 usando lsof.",
+        expectedCommand: "lsof -i :80",
+        acceptedPatterns: ["^lsof\\s+-i\\s*:80$"],
+        explanation: "'lsof -i :porta' mostra comando, PID, usuário e estado da conexão."
+      },
+      {
+        id: "PR-21", topic: "Processos", difficulty: "Avançado",
+        question: "Liste os processos no formato 'ps aux' ordenados do maior para o menor consumo de memória (%mem).",
+        expectedCommand: "ps aux --sort=-%mem",
+        acceptedPatterns: ["^ps\\s+-?aux\\s+--sort=-%mem$"],
+        explanation: "O sinal '-' antes de %mem ordena em ordem decrescente."
+      },
+      {
+        id: "PR-22", topic: "Processos", difficulty: "Avançado",
+        question: "Encerre todos os processos pertencentes ao usuário 'joao' usando pkill.",
+        expectedCommand: "pkill -u joao",
+        acceptedPatterns: ["^pkill\\s+(-u|-U)\\s+joao$"],
+        explanation: "Essencial antes de remover ou migrar a sessão de um usuário bloqueado."
+      },
+      {
+        id: "PR-23", topic: "Processos", difficulty: "Avançado",
+        question: "Liste portas TCP e UDP em escuta junto aos processos/PIDs associados usando ss.",
+        expectedCommand: "ss -tulpn",
+        acceptedPatterns: ["^ss\\s+-[tulpn]{5}$"],
+        explanation: "No RHEL 9, 'ss' substitui o antigo 'netstat' com desempenho muito superior."
+      },
+
+      // ==================== Gerenciamento de Pacotes (+14: PK-11 a PK-24) ====================
+      {
+        id: "PK-11", topic: "Gerenciamento de Pacotes", difficulty: "Básico",
+        question: "Exiba descrição detalhada, versão e repositório do pacote 'nginx' usando dnf.",
+        expectedCommand: "dnf info nginx",
+        acceptedPatterns: ["^(dnf|yum)\\s+info\\s+nginx$"],
+        explanation: "Permite verificar se o pacote já está instalado e sua versão exata antes da instalação."
+      },
+      {
+        id: "PK-12", topic: "Gerenciamento de Pacotes", difficulty: "Básico",
+        question: "Liste todos os pacotes atualmente instalados no sistema utilizando dnf.",
+        expectedCommand: "dnf list installed",
+        acceptedPatterns: ["^(dnf|yum)\\s+list\\s+(--installed|installed)$"],
+        explanation: "Mostra nome, versão e repositório de origem de cada pacote."
+      },
+      {
+        id: "PK-13", topic: "Gerenciamento de Pacotes", difficulty: "Básico",
+        question: "Verifique quais atualizações de pacotes estão disponíveis sem instalá-las usando dnf.",
+        expectedCommand: "dnf check-update",
+        acceptedPatterns: ["^(dnf|yum)\\s+check-update$"],
+        explanation: "Ótimo para planejar janelas de manutenção antes de rodar dnf update."
+      },
+      {
+        id: "PK-14", topic: "Gerenciamento de Pacotes", difficulty: "Básico",
+        question: "Limpe todo o cache local de metadados e pacotes baixados do dnf.",
+        expectedCommand: "dnf clean all",
+        acceptedPatterns: ["^(dnf|yum)\\s+clean\\s+all$"],
+        explanation: "Resolve inconsistências de cache e libera espaço em /var/cache/dnf."
+      },
+      {
+        id: "PK-15", topic: "Gerenciamento de Pacotes", difficulty: "Básico",
+        question: "Reinstale o pacote 'vim' usando dnf.",
+        expectedCommand: "dnf reinstall vim",
+        acceptedPatterns: ["^(dnf|yum)\\s+reinstall(\\s+-y)?\\s+vim$"],
+        explanation: "Restaura arquivos binários ou configurações padrão corrompidas do pacote."
+      },
+      {
+        id: "PK-16", topic: "Gerenciamento de Pacotes", difficulty: "Intermediário",
+        question: "Liste todos os grupos de pacotes disponíveis e instalados no RHEL 9 usando dnf.",
+        expectedCommand: "dnf grouplist",
+        acceptedPatterns: ["^(dnf|yum)\\s+(grouplist|group\\s+list)$"],
+        explanation: "Grupos simplificam instalar conjuntos inteiros como 'Server with GUI'."
+      },
+      {
+        id: "PK-17", topic: "Gerenciamento de Pacotes", difficulty: "Intermediário",
+        question: "Instale o grupo de pacotes \"Development Tools\" usando dnf.",
+        expectedCommand: "dnf groupinstall \"Development Tools\"",
+        acceptedPatterns: ["^(dnf|yum)\\s+(groupinstall|group\\s+install)(\\s+-y)?\\s+[\"']Development Tools[\"']$"],
+        explanation: "Instala gcc, make e ferramentas essenciais de compilação no RHEL 9."
+      },
+      {
+        id: "PK-18", topic: "Gerenciamento de Pacotes", difficulty: "Intermediário",
+        question: "Remova automaticamente dependências órfãs que não são mais exigidas por nenhum pacote via dnf.",
+        expectedCommand: "dnf autoremove",
+        acceptedPatterns: ["^(dnf|yum)\\s+autoremove(\\s+-y)?$"],
+        explanation: "Mantém o servidor enxuto reduzindo pacotes e vulnerabilidades desnecessárias."
+      },
+      {
+        id: "PK-19", topic: "Gerenciamento de Pacotes", difficulty: "Intermediário",
+        question: "Exiba as informações detalhadas do pacote RPM instalado 'bash'.",
+        expectedCommand: "rpm -qi bash",
+        acceptedPatterns: ["^rpm\\s+-qi\\s+bash$"],
+        explanation: "'-qi' consulta metadados como licença, data de instalação e resumo do pacote."
+      },
+      {
+        id: "PK-20", topic: "Gerenciamento de Pacotes", difficulty: "Intermediário",
+        question: "Liste apenas os arquivos de configuração instalados pelo pacote 'openssh-server' usando rpm.",
+        expectedCommand: "rpm -qc openssh-server",
+        acceptedPatterns: ["^rpm\\s+-qc\\s+openssh-server$"],
+        explanation: "'-qc' (query config) mostra diretamente onde ficam os arquivos editáveis do pacote."
+      },
+      {
+        id: "PK-21", topic: "Gerenciamento de Pacotes", difficulty: "Avançado",
+        question: "Verifique a integridade (tamanho, checksum, permissões) dos arquivos do pacote 'openssh-server' via rpm.",
+        expectedCommand: "rpm -V openssh-server",
+        acceptedPatterns: ["^rpm\\s+-V\\s+openssh-server$"],
+        explanation: "Qualquer alteração indevida em binários ou configs aparece marcada com códigos como S, 5, M."
+      },
+      {
+        id: "PK-22", topic: "Gerenciamento de Pacotes", difficulty: "Avançado",
+        question: "Instale diretamente um arquivo RPM local chamado 'pacote.rpm' com progresso em hash e saída verbosa.",
+        expectedCommand: "rpm -ivh pacote.rpm",
+        acceptedPatterns: ["^rpm\\s+-ivh\\s+pacote\\.rpm$"],
+        explanation: "Para resolver dependências automaticamente, prefira 'dnf install ./pacote.rpm'."
+      },
+      {
+        id: "PK-23", topic: "Gerenciamento de Pacotes", difficulty: "Avançado",
+        question: "Desfaça (rollback) a transação de ID 3 no histórico do dnf.",
+        expectedCommand: "dnf history undo 3",
+        acceptedPatterns: ["^(dnf|yum)\\s+history\\s+undo\\s+3$"],
+        explanation: "Reverte instalações ou atualizações problemáticas registradas no banco do dnf."
+      },
+      {
+        id: "PK-24", topic: "Gerenciamento de Pacotes", difficulty: "Avançado",
+        question: "Force o download e atualização do cache de metadados de todos os repositórios ativos via dnf.",
+        expectedCommand: "dnf makecache",
+        acceptedPatterns: ["^(dnf|yum)\\s+makecache$"],
+        explanation: "Útil após adicionar um novo repositório em /etc/yum.repos.d/."
+      },
+
+      // ==================== Prioridade de Processos (nice/renice) (+14: NI-09 a NI-22) ====================
+      {
+        id: "NI-09", topic: "Prioridade de Processos (nice/renice)", difficulty: "Básico",
+        question: "Exiba apenas o valor atual de nice herdado pelo shell.",
+        expectedCommand: "nice",
+        acceptedPatterns: ["^nice$"],
+        explanation: "Sem argumentos, 'nice' imprime normalmente '0' (prioridade padrão)."
+      },
+      {
+        id: "NI-10", topic: "Prioridade de Processos (nice/renice)", difficulty: "Básico",
+        question: "Execute './script.sh' aplicando o incremento padrão de nice (+10) sem informar '-n'.",
+        expectedCommand: "nice ./script.sh",
+        acceptedPatterns: ["^nice\\s+\\./script\\.sh$"],
+        explanation: "O comportamento padrão do 'nice' sem opção '-n' soma +10 à prioridade herdada."
+      },
+      {
+        id: "NI-11", topic: "Prioridade de Processos (nice/renice)", difficulty: "Básico",
+        question: "Inicie './app.sh' definindo explicitamente o valor de nice como 5.",
+        expectedCommand: "nice -n 5 ./app.sh",
+        acceptedPatterns: ["^nice\\s+(-n\\s*\\+?5|-5)\\s+\\./app\\.sh$"],
+        explanation: "Qualquer usuário comum pode aumentar o valor de nice (reduzindo prioridade)."
+      },
+      {
+        id: "NI-12", topic: "Prioridade de Processos (nice/renice)", difficulty: "Básico",
+        question: "Como root, execute './db.sh' com alta prioridade definindo o valor de nice como -10.",
+        expectedCommand: "nice -n -10 ./db.sh",
+        acceptedPatterns: ["^nice\\s+(-n\\s*-10|--10)\\s+\\./db\\.sh$"],
+        explanation: "Apenas root pode definir valores negativos de nice para priorizar CPU."
+      },
+      {
+        id: "NI-13", topic: "Prioridade de Processos (nice/renice)", difficulty: "Básico",
+        question: "Altere o nice do processo ativo de PID 1234 para 10 usando renice.",
+        expectedCommand: "renice 10 -p 1234",
+        acceptedPatterns: ["^renice\\s+(-n\\s+)?\\+?10\\s+(-p\\s+)?1234$"],
+        explanation: "A sintaxe aceita tanto 'renice 10 -p 1234' quanto 'renice -n 10 -p 1234'."
+      },
+      {
+        id: "NI-14", topic: "Prioridade de Processos (nice/renice)", difficulty: "Intermediário",
+        question: "Como root, aumente a prioridade do processo de PID 5678 ajustando seu nice para -5.",
+        expectedCommand: "renice -n -5 -p 5678",
+        acceptedPatterns: ["^renice\\s+(-n\\s+)?-5\\s+(-p\\s+)?5678$"],
+        explanation: "Somente o superusuário pode reduzir o valor de nice de um processo em execução."
+      },
+      {
+        id: "NI-15", topic: "Prioridade de Processos (nice/renice)", difficulty: "Intermediário",
+        question: "Reduza para a prioridade mínima de CPU (nice 19) o processo com PID 999.",
+        expectedCommand: "renice -n 19 -p 999",
+        acceptedPatterns: ["^renice\\s+(-n\\s+)?\\+?19\\s+(-p\\s+)?999$"],
+        explanation: "Evita que tarefas pesadas atrapalhem serviços críticos no mesmo host."
+      },
+      {
+        id: "NI-16", topic: "Prioridade de Processos (nice/renice)", difficulty: "Intermediário",
+        question: "Restaure a prioridade padrão de CPU (nice 0) para o processo com PID 2500.",
+        expectedCommand: "renice -n 0 -p 2500",
+        acceptedPatterns: ["^renice\\s+(-n\\s+)?0\\s+(-p\\s+)?2500$"],
+        explanation: "Nice 0 devolve o processo ao escalonamento normal padrão do Linux."
+      },
+      {
+        id: "NI-17", topic: "Prioridade de Processos (nice/renice)", difficulty: "Intermediário",
+        question: "Exiba as colunas PID, NI, PRI e nome do comando apenas para o processo 2500 usando ps.",
+        expectedCommand: "ps -o pid,ni,pri,comm -p 2500",
+        acceptedPatterns: ["^ps\\s+(-o\\s+pid,\\s*ni,\\s*pri,\\s*comm\\s+-p\\s+2500|-p\\s+2500\\s+-o\\s+pid,\\s*ni,\\s*pri,\\s*comm)$"],
+        explanation: "Permite comparar o valor de nice (usuário) com a prioridade efetiva do kernel (pri)."
+      },
+      {
+        id: "NI-18", topic: "Prioridade de Processos (nice/renice)", difficulty: "Intermediário",
+        question: "Consulte a classe e nível atual de prioridade de I/O do processo com PID 2500 usando ionice.",
+        expectedCommand: "ionice -p 2500",
+        acceptedPatterns: ["^ionice\\s+-p\\s+2500$"],
+        explanation: "Informa se o processo está em none, realtime (1), best-effort (2) ou idle (3)."
+      },
+      {
+        id: "NI-19", topic: "Prioridade de Processos (nice/renice)", difficulty: "Avançado",
+        question: "Execute './app.sh' na classe de I/O 'best-effort' (2) com maior prioridade interna (nível 0).",
+        expectedCommand: "ionice -c 2 -n 0 ./app.sh",
+        acceptedPatterns: ["^ionice\\s+(-c\\s*2\\s+-n\\s*0|-n\\s*0\\s+-c\\s*2)\\s+\\./app\\.sh$"],
+        explanation: "Na classe best-effort (2), os níveis vão de 0 (maior prioridade) a 7 (menor)."
+      },
+      {
+        id: "NI-20", topic: "Prioridade de Processos (nice/renice)", difficulty: "Avançado",
+        question: "Execute './backup.sh' na classe de I/O 'best-effort' (2) com menor prioridade interna (nível 7).",
+        expectedCommand: "ionice -c 2 -n 7 ./backup.sh",
+        acceptedPatterns: ["^ionice\\s+(-c\\s*2\\s+-n\\s*7|-n\\s*7\\s+-c\\s*2)\\s+\\./backup\\.sh$"],
+        explanation: "Limita impacto de disco de backups sem bloqueá-los completamente como no modo idle."
+      },
+      {
+        id: "NI-21", topic: "Prioridade de Processos (nice/renice)", difficulty: "Avançado",
+        question: "Consulte a política e prioridade de escalonamento em tempo real do processo de PID 2500 usando chrt.",
+        expectedCommand: "chrt -p 2500",
+        acceptedPatterns: ["^chrt\\s+-p\\s+2500$"],
+        explanation: "Exibe políticas como SCHED_OTHER, SCHED_FIFO ou SCHED_RR."
+      },
+      {
+        id: "NI-22", topic: "Prioridade de Processos (nice/renice)", difficulty: "Avançado",
+        question: "Fixe (affinity) a execução do processo de PID 2500 apenas nos núcleos de CPU 0 e 1 usando taskset.",
+        expectedCommand: "taskset -cp 0,1 2500",
+        acceptedPatterns: ["^taskset\\s+(-cp|-pc|-c\\s+-p)\\s+0,1\\s+2500$"],
+        explanation: "CPU pinning melhora localidade de cache e isola cargas sensíveis em hosts RHEL 9."
+      }
+    ];
+
+    INITIAL_BANK.push(...EXTRA_BANK_300);
+
+    // =========================================================================
     // 3. STATE MANAGEMENT
     // =========================================================================
     const state = {
       activeTab: "simulado",
+      userName: "",
+      selectedDifficulty: "ALL",
+      selectedTopic: "ALL",
+      historyUserFilter: "ALL",
       batchNumber: 0,
       batchSourceLabel: "",
       recentQuestionIds: [],   // Sliding window of recent IDs for maximum variety
-      questions: [],           // Current 25-question session
+      questions: [],           // Current session (up to 25 questions)
       currentIndex: 0,
-      answers: [],             // { questionId, topic, difficulty, question, userCmd, expectedCommand, status, score, feedback, method, timestamp }
+      answers: [],             // { questionId, userName, topic, difficulty, question, userCmd, expectedCommand, status, score, feedback, method, timestamp }
       timerSeconds: 0,
       timerInterval: null,
       sessionFinished: false,
@@ -1952,8 +4236,26 @@
     };
 
     // =========================================================================
-    // 4. UTILITIES (FISHER-YATES, TOAST, MODAL, COPY)
+    // 4. UTILITIES (FISHER-YATES, TOAST, MODAL, COPY, ESCAPE)
     // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function safeRegexTest(pat, value, flags = "") {
+      try {
+        return new RegExp(pat, flags).test(value);
+      } catch (e) {
+        console.debug("Regex inválida ignorada:", pat, e);
+        return false;
+      }
+    }
+
     function shuffleArray(arr) {
       const copy = [...arr];
       for (let i = copy.length - 1; i > 0; i--) {
@@ -2031,7 +4333,156 @@
       document.getElementById("apiStatusText").textContent = `Banco Interno • ${totalQ} questões`;
       document.getElementById("topicsCountLabel").textContent = String(totalT);
       document.getElementById("reportTopicsCountLabel").textContent = String(totalT);
-      document.getElementById("coverageDescText").textContent = `Cobertura garantida: todos os ${totalT} assuntos do RHEL 9 no sorteio de 25 questões`;
+      document.getElementById("coverageDescText").textContent = `Cobertura garantida: até 25 questões sorteadas entre ${totalQ} questões (${totalT} assuntos)`;
+    }
+
+    function getFilteredPool(difficulty, topic) {
+      return INITIAL_BANK.filter(q => {
+        if (difficulty && difficulty !== "ALL" && q.difficulty !== difficulty) return false;
+        if (topic && topic !== "ALL" && q.topic !== topic) return false;
+        return true;
+      });
+    }
+
+    function describeFilter(difficulty, topic) {
+      const diffTxt = difficulty === "ALL" ? "Todas (Misto)" : difficulty;
+      const topicTxt = topic === "ALL" ? `Todos os ${TOPICS.length} Assuntos` : topic;
+      return `${diffTxt} • ${topicTxt}`;
+    }
+
+    function updateGateAvailability() {
+      const diff = document.getElementById("gateDifficultySelect").value;
+      const topic = document.getElementById("gateTopicSelect").value;
+      const pool = getFilteredPool(diff, topic);
+      const roundSize = Math.min(25, pool.length);
+      const el = document.getElementById("gateAvailableCount");
+      if (pool.length === 0) {
+        el.textContent = "0 disponíveis para esta combinação";
+        el.className = "text-[#F85149] font-semibold";
+      } else {
+        el.textContent = `${pool.length} disponíveis • rodada de ${roundSize}`;
+        el.className = "text-[#3FB950] font-semibold";
+      }
+    }
+
+    function updateHeaderUserUI() {
+      const badge = document.getElementById("headerUserBadge");
+      if (state.userName) {
+        document.getElementById("headerUserNameText").textContent = state.userName;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function getKnownUserNames() {
+      const names = new Set();
+      state.historySessions.forEach(s => {
+        if (s.userName && String(s.userName).trim()) names.add(String(s.userName).trim());
+      });
+      if (state.userName && String(state.userName).trim()) names.add(state.userName.trim());
+      return Array.from(names).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    }
+
+    function renderRecentUsersOnGate() {
+      const wrap = document.getElementById("gateRecentUsersWrap");
+      const container = document.getElementById("gateRecentUsers");
+      const names = getKnownUserNames();
+      if (!names.length) {
+        wrap.classList.add("hidden");
+        return;
+      }
+      wrap.classList.remove("hidden");
+      container.innerHTML = names.slice(0, 8).map(n => `
+        <button type="button" data-pick-user="${escapeHtml(n)}" class="pick-user-chip text-[11px] px-2.5 py-1 rounded-full bg-[#0D1117] border border-[#30363D] hover:border-[#58A6FF] text-[#C9D1D9] hover:text-white transition cursor-pointer">
+          ${escapeHtml(n)}
+        </button>`
+      ).join("");
+      container.querySelectorAll(".pick-user-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("gateUserNameInput").value = btn.dataset.pickUser;
+          document.getElementById("gateErrorMsg").classList.add("hidden");
+        });
+      });
+    }
+
+    function openEntryGate(isInitial = false) {
+      const modal = document.getElementById("entryGateModal");
+      const input = document.getElementById("gateUserNameInput");
+      const cancelBtn = document.getElementById("btnCancelSwitchUser");
+      const errEl = document.getElementById("gateErrorMsg");
+
+      errEl.classList.add("hidden");
+      input.value = state.userName || loadActiveUserName() || "";
+      document.getElementById("gateDifficultySelect").value = state.selectedDifficulty;
+      document.getElementById("gateTopicSelect").value = state.selectedTopic;
+      updateGateAvailability();
+      renderRecentUsersOnGate();
+
+      cancelBtn.classList.toggle("hidden", isInitial || !state.userName || state.questions.length === 0);
+      modal.classList.remove("hidden");
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function loadActiveUserName() {
+      try {
+        return localStorage.getItem(USER_STORAGE_KEY) || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function saveActiveUserName(name) {
+      try {
+        localStorage.setItem(USER_STORAGE_KEY, name);
+      } catch (e) {
+        console.debug("Erro ao salvar usuário ativo:", e);
+      }
+    }
+
+    function populateFilterSelects() {
+      const gateTopic = document.getElementById("gateTopicSelect");
+      const quizTopic = document.getElementById("quizTopicFilter");
+      const histTopic = document.getElementById("histFilterTopic");
+
+      [gateTopic, quizTopic, histTopic].forEach(sel => {
+        if (!sel) return;
+        const firstOpt = sel.options[0];
+        sel.innerHTML = "";
+        if (firstOpt) sel.appendChild(firstOpt);
+        TOPICS.forEach(t => {
+          const opt = document.createElement("option");
+          opt.value = t;
+          opt.textContent = t;
+          sel.appendChild(opt);
+        });
+      });
+    }
+
+    function populateHistoryUserFilter() {
+      const sel = document.getElementById("histFilterUser");
+      if (!sel) return;
+      const prev = state.historyUserFilter || sel.value || "ALL";
+      const names = getKnownUserNames();
+      const hasUnknown = state.historySessions.some(s => !s.userName || !String(s.userName).trim());
+
+      sel.innerHTML = `<option value="ALL">Todos os Usuários</option>`;
+      names.forEach(n => {
+        const opt = document.createElement("option");
+        opt.value = n;
+        opt.textContent = n;
+        sel.appendChild(opt);
+      });
+      if (hasUnknown) {
+        const opt = document.createElement("option");
+        opt.value = "__UNKNOWN__";
+        opt.textContent = "Não identificado";
+        sel.appendChild(opt);
+      }
+
+      const validValues = new Set(Array.from(sel.options).map(o => o.value));
+      sel.value = validValues.has(prev) ? prev : "ALL";
+      state.historyUserFilter = sel.value;
     }
 
     // =========================================================================
@@ -2040,6 +4491,8 @@
     async function initStorage() {
       // Load localStorage immediately so UI is instant
       loadFromLocalStorage();
+      const storedUser = loadActiveUserName();
+      if (storedUser) state.userName = storedUser;
 
       // Try initializing Firestore if environment config exists
       try {
@@ -2102,8 +4555,10 @@
         snap.forEach(d => {
           const data = d.data();
           const parsedAnswers = typeof data.answersJson === "string" ? JSON.parse(data.answersJson) : (data.answers || []);
-          loadedSessions.push({ ...data, id: d.id, answers: parsedAnswers });
-          parsedAnswers.forEach(a => loadedQuestions.push(a));
+          const resolvedUser = data.userName || "";
+          const normalizedAnswers = parsedAnswers.map(a => ({ ...a, userName: a.userName || resolvedUser }));
+          loadedSessions.push({ ...data, id: d.id, userName: resolvedUser, answers: normalizedAnswers });
+          normalizedAnswers.forEach(a => loadedQuestions.push(a));
         });
         loadedSessions.sort((a, b) => new Date(b.dateIso) - new Date(a.dateIso));
         if (loadedSessions.length > 0) {
@@ -2126,12 +4581,15 @@
         try {
           const sessionsCol = collection(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions");
           await addDoc(sessionsCol, {
+            userName: sessionRecord.userName,
             dateIso: sessionRecord.dateIso,
             score: sessionRecord.score,
             totalQuestions: sessionRecord.totalQuestions,
             percent: sessionRecord.percent,
             performanceLabel: sessionRecord.performanceLabel,
             marketLevel: sessionRecord.marketLevel,
+            difficultyFilter: sessionRecord.difficultyFilter || "ALL",
+            topicFilter: sessionRecord.topicFilter || "ALL",
             durationSec: sessionRecord.durationSec,
             batchSourceLabel: sessionRecord.batchSourceLabel,
             answersJson: JSON.stringify(sessionRecord.answers)
@@ -2168,35 +4626,35 @@
     }
 
     // =========================================================================
-    // 6. BUILD 25-QUESTION SESSION (GUARANTEED 21-TOPIC COVERAGE)
+    // 6. BUILD 25-QUESTION SESSION (RESPECTING DIFFICULTY & TOPIC FILTERS)
     // =========================================================================
     function buildLocal25Questions() {
-      const targetTotal = 25;
+      const pool = getFilteredPool(state.selectedDifficulty, state.selectedTopic);
+      const targetTotal = Math.min(25, pool.length);
+      if (targetTotal === 0) return [];
+
       const recentSet = new Set(state.recentQuestionIds);
-      const byTopic = {};
-
-      TOPICS.forEach(t => {
-        const pool = INITIAL_BANK.filter(q => q.topic === t);
-        // Prioritize questions that weren't shown in recent rounds
-        const unseen = shuffleArray(pool.filter(q => !recentSet.has(q.id)));
-        const seen = shuffleArray(pool.filter(q => recentSet.has(q.id)));
-        byTopic[t] = [...unseen, ...seen];
-      });
-
       const selected = [];
       const selectedIds = new Set();
 
-      // Guarantee 1 question from every single topic (all 21 topics)
-      shuffleArray(TOPICS).forEach(t => {
-        if (byTopic[t].length > 0 && selected.length < targetTotal) {
-          const pick = byTopic[t][0];
-          selected.push(pick);
-          selectedIds.add(pick.id);
+      // If viewing all topics, guarantee 1 question from each topic present in the filtered pool
+      if (state.selectedTopic === "ALL") {
+        const availableTopics = shuffleArray(TOPICS.filter(t => pool.some(q => q.topic === t)));
+        for (const t of availableTopics) {
+          if (selected.length >= targetTotal) break;
+          const tPool = pool.filter(q => q.topic === t);
+          const unseen = shuffleArray(tPool.filter(q => !recentSet.has(q.id)));
+          const seen = shuffleArray(tPool.filter(q => recentSet.has(q.id)));
+          const pick = [...unseen, ...seen][0];
+          if (pick) {
+            selected.push(pick);
+            selectedIds.add(pick.id);
+          }
         }
-      });
+      }
 
-      // Fill remaining slots up to 25 with unseen-preferred questions
-      const remainingPool = INITIAL_BANK.filter(q => !selectedIds.has(q.id));
+      // Fill remaining slots up to targetTotal prioritizing unseen questions
+      const remainingPool = pool.filter(q => !selectedIds.has(q.id));
       const unseenRemaining = shuffleArray(remainingPool.filter(q => !recentSet.has(q.id)));
       const seenRemaining = shuffleArray(remainingPool.filter(q => recentSet.has(q.id)));
       const orderedExtras = [...unseenRemaining, ...seenRemaining];
@@ -2207,15 +4665,28 @@
         selectedIds.add(extra.id);
       }
 
-      // Maintain a sliding window of up to 75 recent question IDs
-      state.recentQuestionIds = [...selected.map(q => q.id), ...state.recentQuestionIds].slice(0, 75);
+      // Maintain a sliding window of up to 150 recent question IDs
+      state.recentQuestionIds = [...selected.map(q => q.id), ...state.recentQuestionIds].slice(0, 150);
       return shuffleArray(selected);
     }
 
     function startSession() {
+      const questions = buildLocal25Questions();
+      if (questions.length === 0) {
+        showToast("Nenhuma questão encontrada para os filtros selecionados. Ajuste a dificuldade ou assunto.", "warning");
+        return false;
+      }
+
       state.batchNumber += 1;
-      state.questions = buildLocal25Questions();
+      state.questions = questions;
+      const filterDesc = describeFilter(state.selectedDifficulty, state.selectedTopic);
       state.batchSourceLabel = `Banco Interno (${INITIAL_BANK.length} qst) • Rodada #${state.batchNumber}`;
+
+      // Keep UI selects synchronized
+      document.getElementById("quizDifficultyFilter").value = state.selectedDifficulty;
+      document.getElementById("quizTopicFilter").value = state.selectedTopic;
+      document.getElementById("activeFilterInfo").textContent = `Filtro ativo: ${filterDesc} (${questions.length} questões nesta rodada)`;
+      updateHeaderUserUI();
 
       state.currentIndex = 0;
       state.answers = [];
@@ -2234,6 +4705,7 @@
       renderTopicsChips();
       renderCurrentQuestion();
       switchTab("simulado");
+      return true;
     }
 
     // =========================================================================
@@ -2348,7 +4820,7 @@
 
       // 2. Case-sensitive regex patterns (preserves critical Linux flag casing like -p/-P, -L/-l, -T/-t)
       if (Array.isArray(q.acceptedPatterns)) {
-        const matchedExactCase = q.acceptedPatterns.some(pat => new RegExp(pat).test(raw));
+        const matchedExactCase = q.acceptedPatterns.some(pat => safeRegexTest(pat, raw));
         if (matchedExactCase) {
           return { status: "correct", score: 1, feedback: q.explanation, method: "Validação de sintaxe (Banco Interno)" };
         }
@@ -2356,7 +4828,7 @@
 
       // 3. Explicit partial patterns (missing critical flags like -P, --permanent, -r, -a, -s, >>, etc.)
       if (Array.isArray(q.partialPatterns)) {
-        const matchedPartial = q.partialPatterns.some(pat => new RegExp(pat).test(raw));
+        const matchedPartial = q.partialPatterns.some(pat => safeRegexTest(pat, raw));
         if (matchedPartial) {
           const hintMsg = q.partialHint ? `${q.partialHint} ` : "Quase lá! Verifique se faltou alguma flag obrigatória. ";
           return { status: "partial", score: 0.5, feedback: `${hintMsg}${q.explanation}`, method: "Validação parcial (Banco Interno)" };
@@ -2365,7 +4837,7 @@
 
       // 4. Case-insensitive fallback -> partial score reminding about Linux case-sensitivity
       const matchedIgnoreCase = raw.toLowerCase() === expectedNorm.toLowerCase() || (
-        Array.isArray(q.acceptedPatterns) && q.acceptedPatterns.some(pat => new RegExp(pat, "i").test(raw))
+        Array.isArray(q.acceptedPatterns) && q.acceptedPatterns.some(pat => safeRegexTest(pat, raw, "i"))
       );
       if (matchedIgnoreCase) {
         return {
@@ -2417,6 +4889,7 @@
 
       const record = {
         questionId: q.id,
+        userName: state.userName || "Não identificado",
         topic: q.topic,
         difficulty: q.difficulty,
         question: q.question,
@@ -2436,6 +4909,7 @@
       const q = state.questions[state.currentIndex];
       const record = {
         questionId: q.id,
+        userName: state.userName || "Não identificado",
         topic: q.topic,
         difficulty: q.difficulty,
         question: q.question,
@@ -2500,6 +4974,9 @@
 
       const sessionRecord = {
         id: `local-${Date.now()}`,
+        userName: state.userName || "Não identificado",
+        difficultyFilter: state.selectedDifficulty,
+        topicFilter: state.selectedTopic,
         dateIso: new Date().toISOString(),
         score,
         totalQuestions,
@@ -2530,6 +5007,8 @@
       document.getElementById("reportEmptyState").classList.add("hidden");
       document.getElementById("reportContent").classList.remove("hidden");
 
+      const reportUser = rep.userName && String(rep.userName).trim() ? rep.userName : "Não identificado";
+      document.getElementById("reportUserBadge").textContent = `Usuário: ${reportUser}`;
       document.getElementById("reportBatchBadge").textContent = rep.batchSourceLabel || "Banco Inicial RHEL 9";
       document.getElementById("reportDateText").textContent = new Date(rep.dateIso).toLocaleString("pt-BR");
       document.getElementById("reportScoreValue").textContent = `${rep.score} / ${rep.totalQuestions}`;
@@ -2635,9 +5114,18 @@
     // =========================================================================
     // 10. RENDER HISTORY TAB
     // =========================================================================
+    function matchesUserFilter(rawUserName, filterVal) {
+      if (!filterVal || filterVal === "ALL") return true;
+      const trimmed = rawUserName ? String(rawUserName).trim() : "";
+      if (filterVal === "__UNKNOWN__") return !trimmed;
+      return trimmed === filterVal;
+    }
+
     function renderHistoryTab() {
-      const sessions = state.historySessions;
-      const allQs = state.historyQuestions;
+      populateHistoryUserFilter();
+      const userFilter = state.historyUserFilter || "ALL";
+      const sessions = state.historySessions.filter(s => matchesUserFilter(s.userName, userFilter));
+      const allQs = state.historyQuestions.filter(q => matchesUserFilter(q.userName, userFilter));
 
       document.getElementById("histTotalSessions").textContent = String(sessions.length);
       document.getElementById("histTotalQuestions").textContent = String(allQs.length);
@@ -2669,8 +5157,9 @@
         const recent = [...sessions].reverse().slice(-15);
         chartEl.innerHTML = recent.map((s, idx) => {
           const col = s.percent >= 70 ? "bg-[#3FB950]" : s.percent >= 40 ? "bg-[#D29922]" : "bg-[#F85149]";
+          const labelName = escapeHtml(s.userName || "Não identificado");
           return `
-            <div class="flex flex-col items-center gap-1 min-w-[36px] flex-1 max-w-[60px]">
+            <div class="flex flex-col items-center gap-1 min-w-[36px] flex-1 max-w-[60px]" title="${labelName} • ${s.percent}%">
               <span class="text-[10px] font-mono-code text-[#E6EDF3]">${s.percent}%</span>
               <div class="w-full h-24 bg-[#0D1117] rounded-t-md border border-[#30363D] flex items-end overflow-hidden">
                 <div class="w-full ${col} transition-all duration-300" style="height:${Math.max(s.percent, 6)}%"></div>
@@ -2683,20 +5172,27 @@
       // Render sessions list
       const sessContainer = document.getElementById("histSessionsContainer");
       if (sessions.length === 0) {
-        sessContainer.innerHTML = `<p class="text-xs text-[#8B949E] py-4 text-center">Nenhum simulado salvo ainda.</p>`;
+        sessContainer.innerHTML = `<p class="text-xs text-[#8B949E] py-4 text-center">Nenhum simulado salvo para o filtro atual.</p>`;
       } else {
         sessContainer.innerHTML = sessions.map((s, idx) => {
           const perfColor = s.performanceLabel === "BOM" ? "text-[#3FB950]" : s.performanceLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]";
+          const displayName = escapeHtml(s.userName && String(s.userName).trim() ? s.userName : "Não identificado");
+          const filterTag = (s.difficultyFilter && s.difficultyFilter !== "ALL") || (s.topicFilter && s.topicFilter !== "ALL")
+            ? ` • ${escapeHtml(describeFilter(s.difficultyFilter || "ALL", s.topicFilter || "ALL"))}`
+            : "";
           return `
             <div class="rounded-lg border border-[#30363D] bg-[#0D1117] p-4 flex flex-wrap items-center justify-between gap-3">
               <div class="space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#3FB950]/10 border border-[#3FB950]/30 text-[#3FB950]">
+                    👤 ${displayName}
+                  </span>
                   <span class="text-sm font-bold font-mono-code text-white">${s.score} / ${s.totalQuestions} (${s.percent}%)</span>
                   <span class="text-xs font-bold ${perfColor}">${s.performanceLabel}</span>
                   <span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#161B22] border border-[#30363D] text-[#58A6FF]">${s.marketLevel}</span>
                 </div>
                 <div class="text-xs text-[#8B949E]">
-                  ${new Date(s.dateIso).toLocaleString("pt-BR")} • ⏱ ${formatTime(s.durationSec || 0)} • ${s.batchSourceLabel || "Banco Local"}
+                  ${new Date(s.dateIso).toLocaleString("pt-BR")} • ⏱ ${formatTime(s.durationSec || 0)} • ${escapeHtml(s.batchSourceLabel || "Banco Local")}${filterTag}
                 </div>
               </div>
               <button data-open-session="${idx}" class="open-session-btn text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#30363D] bg-[#161B22] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
@@ -2708,7 +5204,7 @@
         document.querySelectorAll(".open-session-btn").forEach(btn => {
           btn.onclick = () => {
             const idx = Number(btn.dataset.openSession);
-            state.currentReport = state.historySessions[idx];
+            state.currentReport = sessions[idx];
             renderReport(state.currentReport);
             switchTab("relatorio");
           };
@@ -2720,15 +5216,17 @@
 
     function renderHistoryQuestions() {
       const container = document.getElementById("histQuestionsContainer");
+      const userFilter = state.historyUserFilter || "ALL";
       const topicFilter = document.getElementById("histFilterTopic").value;
       const statusFilter = document.getElementById("histFilterStatus").value;
       const search = document.getElementById("histSearchInput").value.trim().toLowerCase();
 
       const filtered = state.historyQuestions.filter(q => {
+        if (!matchesUserFilter(q.userName, userFilter)) return false;
         if (topicFilter !== "ALL" && q.topic !== topicFilter) return false;
         if (statusFilter !== "ALL" && q.status !== statusFilter) return false;
         if (search) {
-          const hay = `${q.question} ${q.userCmd} ${q.expectedCommand} ${q.topic}`.toLowerCase();
+          const hay = `${q.userName || ""} ${q.question} ${q.userCmd} ${q.expectedCommand} ${q.topic}`.toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
@@ -2739,26 +5237,28 @@
         return;
       }
 
-      container.innerHTML = filtered.slice(0, 80).map(q => {
+      container.innerHTML = filtered.slice(0, 120).map(q => {
         const badgeCls =
           q.status === "correct" ? "text-[#3FB950] border-[#3FB950]/40 bg-[#3FB950]/10" :
           q.status === "partial" ? "text-[#D29922] border-[#D29922]/40 bg-[#D29922]/10" :
           q.status === "skipped" ? "text-[#8B949E] border-[#30363D] bg-[#0D1117]" :
           "text-[#F85149] border-[#F85149]/40 bg-[#F85149]/10";
+        const displayName = escapeHtml(q.userName && String(q.userName).trim() ? q.userName : "Não identificado");
         return `
           <div class="rounded-lg border border-[#30363D] bg-[#0D1117] p-3.5 space-y-1.5 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2 py-0.5 rounded border font-mono-code font-bold text-[10px] ${badgeCls}">${q.status.toUpperCase()}</span>
-                <span class="font-semibold text-[#58A6FF]">${q.topic}</span>
-                <span class="text-[#8B949E]">${q.difficulty}</span>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-[#3FB950]/10 border border-[#3FB950]/30 text-[#3FB950]">👤 ${displayName}</span>
+                <span class="font-semibold text-[#58A6FF]">${escapeHtml(q.topic)}</span>
+                <span class="text-[#8B949E]">${escapeHtml(q.difficulty)}</span>
               </div>
               <span class="font-mono-code text-[#8B949E]">${new Date(q.timestamp).toLocaleDateString("pt-BR")}</span>
             </div>
-            <p class="text-[#E6EDF3]">${q.question}</p>
+            <p class="text-[#E6EDF3]">${escapeHtml(q.question)}</p>
             <div class="font-mono-code text-[11px] flex flex-wrap gap-x-4 gap-y-1 pt-1">
-              <span><span class="text-[#8B949E]">Digitado:</span> ${q.userCmd || "—"}</span>
-              <span><span class="text-[#8B949E]">Correto:</span> <span class="text-[#3FB950]">${q.expectedCommand}</span></span>
+              <span><span class="text-[#8B949E]">Digitado:</span> ${escapeHtml(q.userCmd || "—")}</span>
+              <span><span class="text-[#8B949E]">Correto:</span> <span class="text-[#3FB950]">${escapeHtml(q.expectedCommand)}</span></span>
             </div>
           </div>`;
       }).join("");
@@ -2769,31 +5269,119 @@
     // =========================================================================
     function switchTab(tabName) {
       state.activeTab = tabName;
-      ["simulado", "relatorio", "historico"].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
+      ["simulado", "relatorio", "historico"].forEach(name => {
+        const sec = document.getElementById(`tab-${name}`);
+        if (sec) sec.classList.toggle("hidden", name !== tabName);
       });
+
       document.querySelectorAll(".nav-tab").forEach(btn => {
-        const active = btn.dataset.tab === tabName;
-        btn.classList.toggle("tab-active", active);
-        btn.classList.toggle("text-[#8B949E]", !active);
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle("tab-active", isActive);
+        btn.classList.toggle("text-[#8B949E]", !isActive);
+        btn.classList.toggle("hover:text-[#E6EDF3]", !isActive);
       });
-      if (tabName === "historico") renderHistoryTab();
-      if (tabName === "relatorio" && state.currentReport) renderReport(state.currentReport);
+
+      if (tabName === "relatorio") {
+        renderReport(state.currentReport);
+      } else if (tabName === "historico") {
+        renderHistoryTab();
+      } else if (tabName === "simulado") {
+        const input = document.getElementById("commandInput");
+        const gate = document.getElementById("entryGateModal");
+        if (input && !input.disabled && gate && gate.classList.contains("hidden")) {
+          input.focus();
+        }
+      }
     }
 
     function bindEvents() {
-      // Tab switching
+      // Navigation tabs
       document.querySelectorAll(".nav-tab").forEach(btn => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
       });
 
-      // Terminal Execute & Enter key
+      // Terminal command execution & Enter shortcut
       document.getElementById("btnExecute").addEventListener("click", handleExecuteAnswer);
       document.getElementById("btnNextQuestion").addEventListener("click", goToNextQuestion);
       document.getElementById("commandInput").addEventListener("keydown", e => {
         if (e.key === "Enter") {
           e.preventDefault();
           handleExecuteAnswer();
+        }
+      });
+
+      // Draw a fresh round from the internal bank using active filters
+      document.getElementById("btnNewRoundHeader").addEventListener("click", () => {
+        const icon = document.getElementById("refreshIconHeader");
+        icon.classList.add("animate-spin");
+        setTimeout(() => icon.classList.remove("animate-spin"), 450);
+        if (startSession()) {
+          showToast(`Novo simulado sorteado: ${state.questions.length} questões (${describeFilter(state.selectedDifficulty, state.selectedTopic)})!`, "success");
+        }
+      });
+
+      // Apply quiz difficulty & topic filters and draw new round
+      document.getElementById("btnApplyQuizFilters").addEventListener("click", () => {
+        const newDiff = document.getElementById("quizDifficultyFilter").value;
+        const newTopic = document.getElementById("quizTopicFilter").value;
+        const pool = getFilteredPool(newDiff, newTopic);
+        if (pool.length === 0) {
+          showToast("Nenhuma questão encontrada para essa combinação de filtros.", "warning");
+          return;
+        }
+        state.selectedDifficulty = newDiff;
+        state.selectedTopic = newTopic;
+        if (startSession()) {
+          showToast(`Filtros aplicados! ${state.questions.length} questões sorteadas (${describeFilter(newDiff, newTopic)}).`, "success");
+        }
+      });
+
+      // Entry gate form (user name + initial filters)
+      document.getElementById("gateDifficultySelect").addEventListener("change", updateGateAvailability);
+      document.getElementById("gateTopicSelect").addEventListener("change", updateGateAvailability);
+
+      document.getElementById("entryGateForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const nameInput = document.getElementById("gateUserNameInput");
+        const errEl = document.getElementById("gateErrorMsg");
+        const cleanName = nameInput.value.trim().replace(/\s+/g, " ");
+        if (cleanName.length < 2) {
+          errEl.textContent = "Informe um nome válido (pelo menos 2 caracteres) para continuar.";
+          errEl.classList.remove("hidden");
+          nameInput.focus();
+          return;
+        }
+
+        const chosenDiff = document.getElementById("gateDifficultySelect").value;
+        const chosenTopic = document.getElementById("gateTopicSelect").value;
+        if (getFilteredPool(chosenDiff, chosenTopic).length === 0) {
+          errEl.textContent = "Não há questões disponíveis para essa combinação de filtros.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        errEl.classList.add("hidden");
+        state.userName = cleanName;
+        saveActiveUserName(cleanName);
+        state.selectedDifficulty = chosenDiff;
+        state.selectedTopic = chosenTopic;
+        document.getElementById("entryGateModal").classList.add("hidden");
+        updateHeaderUserUI();
+
+        if (startSession()) {
+          showToast(`Bem-vindo(a), ${cleanName}! Rodada com ${state.questions.length} questões pronta.`, "success");
+        }
+      });
+
+      document.getElementById("btnSwitchUser").addEventListener("click", () => openEntryGate(false));
+      document.getElementById("btnCancelSwitchUser").addEventListener("click", () => {
+        document.getElementById("entryGateModal").classList.add("hidden");
+      });
+
+      // CTA in report
+      document.getElementById("btnStartNewDynamic").addEventListener("click", () => {
+        if (startSession()) {
+          showToast(`Novo simulado iniciado (${describeFilter(state.selectedDifficulty, state.selectedTopic)}).`, "success");
         }
       });
 
@@ -2811,21 +5399,6 @@
       });
 
       document.getElementById("btnGoToQuizFromEmpty").addEventListener("click", () => switchTab("simulado"));
-
-      // Draw a fresh 25-question round from the internal bank
-      document.getElementById("btnNewRoundHeader").addEventListener("click", () => {
-        const icon = document.getElementById("refreshIconHeader");
-        icon.classList.add("animate-spin");
-        setTimeout(() => icon.classList.remove("animate-spin"), 450);
-        startSession();
-        showToast(`Novo simulado sorteado com 25 questões do banco interno (${INITIAL_BANK.length} disponíveis)!`, "success");
-      });
-
-      // CTA in report
-      document.getElementById("btnStartNewDynamic").addEventListener("click", () => {
-        startSession();
-        showToast(`Novo simulado iniciado! Todos os ${TOPICS.length} tópicos incluídos.`, "success");
-      });
 
       // Review filters
       document.querySelectorAll(".review-filter-btn").forEach(btn => {
@@ -2861,16 +5434,12 @@
         renderHistoryQuestions();
       });
 
-      // Populate topic filter select
-      const topicSelect = document.getElementById("histFilterTopic");
-      TOPICS.forEach(t => {
-        const opt = document.createElement("option");
-        opt.value = t;
-        opt.textContent = t;
-        topicSelect.appendChild(opt);
+      // History filters (user + topic + status + search)
+      document.getElementById("histFilterUser").addEventListener("change", e => {
+        state.historyUserFilter = e.target.value;
+        renderHistoryTab();
       });
-
-      topicSelect.addEventListener("change", renderHistoryQuestions);
+      document.getElementById("histFilterTopic").addEventListener("change", renderHistoryQuestions);
       document.getElementById("histFilterStatus").addEventListener("change", renderHistoryQuestions);
       document.getElementById("histSearchInput").addEventListener("input", renderHistoryQuestions);
 
@@ -2878,6 +5447,8 @@
       document.getElementById("btnExportJson").addEventListener("click", () => {
         const dataStr = JSON.stringify({
           exportedAt: new Date().toISOString(),
+          activeUser: state.userName || null,
+          totalQuestionsInBank: INITIAL_BANK.length,
           sessions: state.historySessions
         }, null, 2);
         const blob = new Blob([dataStr], { type: "application/json" });
@@ -2899,13 +5470,15 @@
     }
 
     // =========================================================================
-    // 11. BOOTSTRAP ON LOAD
+    // 12. BOOTSTRAP ON LOAD
     // =========================================================================
     window.addEventListener("DOMContentLoaded", async () => {
       updateBankLabels();
+      populateFilterSelects();
       bindEvents();
       await initStorage();
-      startSession();
+      updateHeaderUserUI();
+      openEntryGate(true);
     });
   </script>
 </body>
