@@ -103,10 +103,10 @@
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Linux Lab</h1>
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">RHEL 9 Lab</h1>
               <span class="hidden sm:inline-flex text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-[#EE0000]/15 text-[#FF6B6B] border border-[#EE0000]/30 font-semibold">EL9</span>
             </div>
-            
+            <p class="text-[11px] sm:text-xs text-[#8B949E]">Treinador Interativo de Comandos</p>
           </div>
         </div>
 
@@ -860,8 +860,16 @@
           <span id="cloudModalSourceLabel" class="font-mono-code text-[#C9D1D9]">Nenhuma</span>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[#8B949E]">Config injetada no deploy:</span>
+          <span id="cloudModalBuildInjectedLabel" class="font-mono-code font-bold text-[#D29922]">NÃO</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-[#8B949E]">Projeto / App ID:</span>
           <span id="cloudModalProjectLabel" class="font-mono-code text-[#C9D1D9]">—</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[#8B949E]">Docs lidos do Firestore:</span>
+          <span id="cloudModalRemoteCountLabel" class="font-mono-code text-[#C9D1D9]">—</span>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-[#8B949E]">UID da sessão:</span>
@@ -4495,6 +4503,9 @@
       firebaseProjectId: "",
       firebaseConfigSource: "none", // "env" | "external" | "local" | "none"
       cloudSyncError: "",
+      cloudWriteError: "",
+      remoteSessionsCount: 0,
+      lastRemoteSyncAt: "",
       useFirestore: false,
       usePublicFirestore: false,
       unsubscribePublicSessions: null
@@ -4807,22 +4818,47 @@ service cloud.firestore {
     function updateCloudModalUI() {
       const statusEl = document.getElementById("cloudModalStatusLabel");
       const sourceEl = document.getElementById("cloudModalSourceLabel");
+      const buildInjectedEl = document.getElementById("cloudModalBuildInjectedLabel");
       const projectEl = document.getElementById("cloudModalProjectLabel");
+      const remoteCountEl = document.getElementById("cloudModalRemoteCountLabel");
       const uidEl = document.getElementById("cloudModalUidLabel");
       const errBox = document.getElementById("cloudModalErrorBox");
       const rulesEl = document.getElementById("firestoreRulesSnippet");
       const hostHint = document.getElementById("cloudCurrentHostHint");
 
+      const isGlobalBuild = state.firebaseConfigSource === "external" || state.firebaseConfigSource === "env";
+      const isLocalManual = state.firebaseConfigSource === "local";
+      const activeError = [
+        state.cloudSyncError ? `Leitura: ${state.cloudSyncError}` : "",
+        state.cloudWriteError ? `Gravação: ${state.cloudWriteError}` : ""
+      ].filter(Boolean).join(" | ");
+
       if (hostHint) hostHint.textContent = window.location.hostname || "seu-usuario.github.io";
       if (rulesEl) rulesEl.textContent = getFirestoreRulesText();
 
+      if (buildInjectedEl) {
+        if (isGlobalBuild) {
+          buildInjectedEl.textContent = "SIM (Global para todos)";
+          buildInjectedEl.className = "font-mono-code font-bold text-[#3FB950]";
+        } else if (isLocalManual) {
+          buildInjectedEl.textContent = "NÃO (usando config manual local)";
+          buildInjectedEl.className = "font-mono-code font-bold text-[#F85149]";
+        } else {
+          buildInjectedEl.textContent = "NÃO (ausente neste HTML)";
+          buildInjectedEl.className = "font-mono-code font-bold text-[#D29922]";
+        }
+      }
+
       if (statusEl) {
-        if (state.usePublicFirestore && !state.cloudSyncError) {
-          statusEl.textContent = "Conectado (Multi-Usuário em Tempo Real)";
-          statusEl.className = "font-mono-code font-bold text-[#3FB950]";
-        } else if (state.cloudSyncError) {
-          statusEl.textContent = "Erro de conexão / permissão";
+        if (activeError) {
+          statusEl.textContent = state.cloudWriteError ? "Erro ao gravar na nuvem" : "Erro de conexão / permissão";
           statusEl.className = "font-mono-code font-bold text-[#F85149]";
+        } else if (state.usePublicFirestore && isGlobalBuild) {
+          statusEl.textContent = "Conectado (Global — Multi-Usuário)";
+          statusEl.className = "font-mono-code font-bold text-[#3FB950]";
+        } else if (state.usePublicFirestore && isLocalManual) {
+          statusEl.textContent = "Conectado APENAS neste navegador";
+          statusEl.className = "font-mono-code font-bold text-[#D29922]";
         } else {
           statusEl.textContent = "Sync Local (Sem banco em nuvem)";
           statusEl.className = "font-mono-code font-bold text-[#D29922]";
@@ -4837,14 +4873,26 @@ service cloud.firestore {
       };
       if (sourceEl) sourceEl.textContent = sourceMap[state.firebaseConfigSource] || "Nenhuma";
       if (projectEl) projectEl.textContent = state.firebaseProjectId ? `${state.firebaseProjectId} • ${state.appId}` : `— • ${state.appId}`;
+      if (remoteCountEl) {
+        if (state.usePublicFirestore) {
+          const syncHour = state.lastRemoteSyncAt ? ` • ${new Date(state.lastRemoteSyncAt).toLocaleTimeString("pt-BR")}` : "";
+          remoteCountEl.textContent = `${state.remoteSessionsCount} doc(s) na nuvem / ${state.historySessions.length} local${syncHour}`;
+          remoteCountEl.className = "font-mono-code text-[#C9D1D9]";
+        } else {
+          remoteCountEl.textContent = "—";
+        }
+      }
       if (uidEl) uidEl.textContent = state.user?.uid || "Não autenticado";
 
       if (errBox) {
-        if (state.cloudSyncError) {
-          errBox.textContent = state.cloudSyncError;
-          errBox.classList.remove("hidden");
+        if (activeError) {
+          errBox.textContent = activeError;
+          errBox.className = "rounded-lg border border-[#F85149]/40 bg-[#F85149]/10 p-2.5 text-[#FF7B72] leading-relaxed";
+        } else if (state.usePublicFirestore && isLocalManual) {
+          errBox.textContent = "Atenção: o HTML publicado neste endereço NÃO contém o Secret FIREBASE_CONFIG. Outros usuários que abrirem o link ficarão em modo local. Clique em 'Remover Config Local' após configurar o deploy para testar a injeção real.";
+          errBox.className = "rounded-lg border border-[#D29922]/50 bg-[#D29922]/10 p-2.5 text-[#F2CC60] leading-relaxed";
         } else {
-          errBox.classList.add("hidden");
+          errBox.className = "hidden";
         }
       }
     }
@@ -4871,17 +4919,19 @@ service cloud.firestore {
       const histInfo = document.getElementById("historySyncInfoText");
       const warnBanner = document.getElementById("rankingCloudWarningBanner");
       const warnText = document.getElementById("rankingCloudWarningText");
+      const isLocalManual = state.firebaseConfigSource === "local";
 
-      if (state.usePublicFirestore && !state.cloudSyncError) {
-        if (headerStatus) headerStatus.textContent = "Ranking Global Ativo";
-        if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-[#3FB950] pulse-dot";
+      if (state.usePublicFirestore && state.cloudWriteError) {
+        if (headerStatus) headerStatus.textContent = "Erro ao Gravar";
+        if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-[#F85149]";
         if (rankBadge) {
-          rankBadge.textContent = "Cloud Multi-Usuário (Tempo Real)";
-          rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#3FB950]/10 border border-[#3FB950]/30 text-[#3FB950]";
+          rankBadge.textContent = "Erro ao Gravar na Nuvem";
+          rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#F85149]/10 border border-[#F85149]/30 text-[#F85149]";
         }
-        if (rankNote) rankNote.textContent = "Todos os usuários conectados compartilham e atualizam este ranking e histórico em tempo real via nuvem.";
-        if (histInfo) histInfo.textContent = "Histórico global em tempo real: todos os usuários veem os simulados uns dos outros.";
-        if (warnBanner) warnBanner.classList.add("hidden");
+        if (rankNote) rankNote.textContent = state.cloudWriteError;
+        if (histInfo) histInfo.textContent = `Erro ao gravar na nuvem: ${state.cloudWriteError}`;
+        if (warnBanner) warnBanner.classList.remove("hidden");
+        if (warnText) warnText.textContent = state.cloudWriteError;
       } else if (state.usePublicFirestore && state.cloudSyncError) {
         if (headerStatus) headerStatus.textContent = "Erro na Nuvem";
         if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-[#F85149]";
@@ -4893,6 +4943,27 @@ service cloud.firestore {
         if (histInfo) histInfo.textContent = `Erro na nuvem: ${state.cloudSyncError}`;
         if (warnBanner) warnBanner.classList.remove("hidden");
         if (warnText) warnText.textContent = state.cloudSyncError;
+      } else if (state.usePublicFirestore && isLocalManual) {
+        if (headerStatus) headerStatus.textContent = "Nuvem (Só Local)";
+        if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-[#D29922]";
+        if (rankBadge) {
+          rankBadge.textContent = "Config Manual (Só Este Navegador)";
+          rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#D29922]/10 border border-[#D29922]/30 text-[#D29922]";
+        }
+        if (rankNote) rankNote.textContent = "Este navegador conectou via JSON colado manualmente, mas o HTML publicado no GitHub Pages ainda não recebeu o Secret FIREBASE_CONFIG.";
+        if (histInfo) histInfo.textContent = "Conectado via configuração manual local — outros dispositivos ainda não compartilham automaticamente.";
+        if (warnBanner) warnBanner.classList.remove("hidden");
+        if (warnText) warnText.textContent = "Atenção: o deploy do GitHub Pages NÃO injetou o FIREBASE_CONFIG neste HTML. Outros usuários verão 'Sync Local' até ajustar Settings → Pages → Source: GitHub Actions e re-executar o workflow.";
+      } else if (state.usePublicFirestore) {
+        if (headerStatus) headerStatus.textContent = "Ranking Global Ativo";
+        if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-[#3FB950] pulse-dot";
+        if (rankBadge) {
+          rankBadge.textContent = "Cloud Multi-Usuário (Tempo Real)";
+          rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#3FB950]/10 border border-[#3FB950]/30 text-[#3FB950]";
+        }
+        if (rankNote) rankNote.textContent = "Todos os usuários conectados compartilham e atualizam este ranking e histórico em tempo real via nuvem.";
+        if (histInfo) histInfo.textContent = "Histórico global em tempo real: todos os usuários veem os simulados uns dos outros.";
+        if (warnBanner) warnBanner.classList.add("hidden");
       } else if (state.useFirestore) {
         if (headerStatus) headerStatus.textContent = "Cloud Privada (Local)";
         if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-[#D29922]";
@@ -5117,6 +5188,8 @@ service cloud.firestore {
         const snap = await getDocs(getPublicSessionsCollection());
         const remote = [];
         snap.forEach(d => remote.push(normalizeSessionData(d.data(), d.id)));
+        state.remoteSessionsCount = remote.length;
+        state.lastRemoteSyncAt = new Date().toISOString();
         state.historySessions = mergeAndSortSessions(state.historySessions, remote);
         rebuildHistoryQuestionsFromSessions();
         saveToLocalStorage();
@@ -5144,9 +5217,12 @@ service cloud.firestore {
           snap => {
             const remote = [];
             snap.forEach(d => remote.push(normalizeSessionData(d.data(), d.id)));
+            state.remoteSessionsCount = remote.length;
+            state.lastRemoteSyncAt = new Date().toISOString();
             state.historySessions = mergeAndSortSessions(state.historySessions, remote);
             rebuildHistoryQuestionsFromSessions();
             saveToLocalStorage();
+            // Não limpar cloudWriteError aqui para não mascarar falhas de gravação
             state.cloudSyncError = "";
             updateStorageStatusUI();
             refreshSharedViewsIfVisible();
@@ -5190,15 +5266,15 @@ service cloud.firestore {
             uploaded += 1;
           } catch (err) {
             failed += 1;
-            state.cloudSyncError = formatCloudError(err);
+            state.cloudWriteError = formatCloudError(err);
             console.debug("Erro ao subir sessão local:", err?.message || err);
           }
         }
-        if (failed === 0) state.cloudSyncError = "";
+        if (failed === 0) state.cloudWriteError = "";
         updateStorageStatusUI();
         if (showFeedback) {
           if (failed > 0) {
-            showToast(`${uploaded} enviada(s), ${failed} falha(s). Verifique as Regras do Firestore.`, "warning");
+            showToast(`${uploaded} enviada(s), ${failed} falha(s). ${state.cloudWriteError}`, "warning");
           } else if (uploaded > 0) {
             showToast(`${uploaded} sessão(ões) local(is) publicada(s) no ranking global!`, "success");
           } else {
@@ -5240,6 +5316,9 @@ service cloud.firestore {
       state.useFirestore = false;
       state.usePublicFirestore = false;
       state.cloudSyncError = "";
+      state.cloudWriteError = "";
+      state.remoteSessionsCount = 0;
+      state.lastRemoteSyncAt = "";
 
       try {
         let resolved;
@@ -5285,6 +5364,8 @@ service cloud.firestore {
               });
 
               state.usePublicFirestore = true;
+              state.remoteSessionsCount = pubSessions.length;
+              state.lastRemoteSyncAt = new Date().toISOString();
 
               // Upload any local sessions not yet present in the public collection
               const localOnly = state.historySessions.filter(ls => ls && ls.dateIso && !pubSigs.has(getSessionSignature(ls)));
@@ -5296,7 +5377,7 @@ service cloud.firestore {
                   await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(ls));
                   pubSigs.add(getSessionSignature(ls));
                 } catch (upErr) {
-                  state.cloudSyncError = formatCloudError(upErr);
+                  state.cloudWriteError = formatCloudError(upErr);
                   console.debug("Upload inicial para coleção pública bloqueado:", upErr?.message || upErr);
                 }
               }
@@ -5315,6 +5396,7 @@ service cloud.firestore {
                         await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(ls));
                         pubSigs.add(getSessionSignature(ls));
                       } catch (migErr) {
+                        state.cloudWriteError = formatCloudError(migErr);
                         console.debug("Migração para coleção pública ignorada:", migErr?.message || migErr);
                       }
                     }
@@ -5423,11 +5505,11 @@ service cloud.firestore {
         if (state.usePublicFirestore) {
           try {
             await setDoc(doc(getPublicSessionsCollection(), sessionRecord.id), payload);
-            state.cloudSyncError = "";
+            state.cloudWriteError = "";
             updateStorageStatusUI();
             return true;
           } catch (err) {
-            state.cloudSyncError = formatCloudError(err);
+            state.cloudWriteError = formatCloudError(err);
             updateStorageStatusUI();
             console.debug("Erro ao gravar na coleção pública, tentando privada:", err?.message || err);
           }
@@ -6957,15 +7039,68 @@ service cloud.firestore {
         const icon = document.getElementById("rankRefreshIcon");
         icon.classList.add("animate-spin");
         if (state.usePublicFirestore && state.user) {
-          await syncLocalSessionsToCloud(false);
+          const uploadRes = await syncLocalSessionsToCloud(false);
           await fetchPublicSessions();
-          showToast("Ranking global e histórico sincronizados!", "success");
+          if (uploadRes.failed > 0 || state.cloudWriteError) {
+            showToast(`Erro ao gravar na nuvem: ${state.cloudWriteError}`, "warning");
+          } else if (state.cloudSyncError) {
+            showToast(`Erro ao ler da nuvem: ${state.cloudSyncError}`, "warning");
+          } else {
+            showToast("Ranking global e histórico sincronizados!", "success");
+          }
         } else {
           loadFromLocalStorage();
           showToast("Modo local ativo — configure a nuvem para ver outros usuários.", "warning");
         }
         setTimeout(() => icon.classList.remove("animate-spin"), 450);
         renderRankingTab();
+      });
+
+      // Cloud Config & Diagnostic Modal
+      document.getElementById("storageStatusBadge").addEventListener("click", openCloudConfigModal);
+      document.getElementById("btnOpenCloudConfigFromRanking").addEventListener("click", openCloudConfigModal);
+      document.getElementById("btnCloseCloudConfigModal").addEventListener("click", () => {
+        document.getElementById("cloudConfigModal").classList.add("hidden");
+      });
+      document.getElementById("cloudConfigModal").addEventListener("click", e => {
+        if (e.target.id === "cloudConfigModal") {
+          document.getElementById("cloudConfigModal").classList.add("hidden");
+        }
+      });
+      document.getElementById("btnCopyFirestoreRules").addEventListener("click", () => {
+        copyToClipboard(getFirestoreRulesText());
+      });
+      document.getElementById("cloudConfigForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        try {
+          const parsedCfg = parseFirebaseConfigText(document.getElementById("cloudConfigJsonInput").value);
+          const customAppId = document.getElementById("cloudAppIdInput").value.trim() || EXTERNAL_APP_ID;
+          localStorage.setItem(CLOUD_CONFIG_STORAGE_KEY, JSON.stringify({ config: parsedCfg, appId: customAppId }));
+          showToast("Testando conexão com o ranking global...", "info");
+          const ok = await initStorage(parsedCfg, customAppId);
+          if (ok && !state.cloudSyncError && !state.cloudWriteError) {
+            showToast("Conectado neste navegador! Para valer em todos os dispositivos, confira o deploy do GitHub Actions.", "success");
+          } else {
+            showToast(`Configuração salva, mas com aviso: ${state.cloudWriteError || state.cloudSyncError || "verifique as regras do Firestore."}`, "warning");
+          }
+        } catch (err) {
+          state.cloudSyncError = err.message || String(err);
+          updateCloudModalUI();
+          showToast(state.cloudSyncError, "error");
+        }
+      });
+      document.getElementById("btnSyncLocalToCloud").addEventListener("click", () => syncLocalSessionsToCloud(true));
+      document.getElementById("btnRemoveLocalCloudConfig").addEventListener("click", async () => {
+        localStorage.removeItem(CLOUD_CONFIG_STORAGE_KEY);
+        document.getElementById("cloudConfigJsonInput").value = "";
+        await initStorage();
+        const isGlobal = state.firebaseConfigSource === "external" || state.firebaseConfigSource === "env";
+        showToast(
+          isGlobal
+            ? "Config local removida — deploy do GitHub Actions validado com sucesso!"
+            : "Config local removida — este HTML publicado ainda não tem o FIREBASE_CONFIG injetado.",
+          isGlobal ? "success" : "warning"
+        );
       });
 
       // Cloud Config & Diagnostic Modal
@@ -7043,7 +7178,7 @@ service cloud.firestore {
                     await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(norm));
                     pubSigs.add(getSessionSignature(norm));
                   } catch (err) {
-                    state.cloudSyncError = formatCloudError(err);
+                    state.cloudWriteError = formatCloudError(err);
                     console.debug("Erro ao replicar sessão importada:", err?.message || err);
                   }
                 }
