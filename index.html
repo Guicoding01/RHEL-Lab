@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Linux Lab </title>
+  <title>RHEL 9 Lab — Treinador Interativo de Comandos</title>
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -103,7 +103,7 @@
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Linux Lab</h1>
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">RHEL 9 Lab</h1>
               <span class="hidden sm:inline-flex text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-[#EE0000]/15 text-[#FF6B6B] border border-[#EE0000]/30 font-semibold">EL9</span>
             </div>
             <p class="text-[11px] sm:text-xs text-[#8B949E]">Treinador Interativo de Comandos</p>
@@ -126,14 +126,15 @@
             <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-[#3FB950]"></span>
             <span id="apiStatusText">Banco Interno • 465 questões</span>
           </div>
-          <div id="storageStatusBadge" class="hidden md:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] text-[#8B949E]" title="Status de persistência do histórico">
+          <button id="storageStatusBadge" type="button" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#8B949E] transition cursor-pointer" title="Clique para ver status ou configurar o Ranking Global na nuvem">
+            <span id="storageStatusDot" class="w-2 h-2 rounded-full bg-[#58A6FF]"></span>
             <svg class="w-3.5 h-3.5 text-[#58A6FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <ellipse cx="12" cy="5" rx="9" ry="3"/>
               <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
               <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
             </svg>
             <span id="storageStatusText">Sync Local</span>
-          </div>
+          </button>
           <button id="btnNewRoundHeader" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#EE0000] hover:bg-[#C9190B] text-white transition shadow-sm cursor-pointer">
             <svg id="refreshIconHeader" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
@@ -220,6 +221,7 @@
           <div id="progressBarFill" class="h-full bg-gradient-to-r from-[#C9190B] to-[#EE0000] transition-all duration-300" style="width: 4%"></div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 mt-3 text-[11px] text-[#8B949E]">
+          <span id="coverageDescText">Cobertura garantida: todos os 21 assuntos do RHEL 9 no sorteio de 25 questões</span>
           <button id="btnFinishEarly" type="button" class="text-[#8B949E] hover:text-[#F85149] underline underline-offset-2 transition cursor-pointer">
             Finalizar agora e gerar relatório parcial
           </button>
@@ -355,7 +357,7 @@
       <!-- Topics Quick Map -->
       <div class="bg-[#161B22] border border-[#30363D] rounded-xl p-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Tópicos Cobertos<span id="topicsCountLabel"></span></h3>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">Tópicos Cobertos do RHEL 9 (<span id="topicsCountLabel">21</span> assuntos)</h3>
           <span class="text-[11px] font-mono-code text-[#8B949E]">Embaralhamento Fisher-Yates</span>
         </div>
         <div id="topicsChipGrid" class="flex flex-wrap gap-2"></div>
@@ -507,6 +509,21 @@
             <div id="myRankPosSummary" class="font-semibold text-white">Finalize um simulado para entrar no ranking</div>
           </div>
         </div>
+      </div>
+
+      <!-- Cloud Sync Warning Banner (shown when running in local-only mode on static hosts like GitHub Pages) -->
+      <div id="rankingCloudWarningBanner" class="hidden rounded-xl border border-[#D29922]/50 bg-[#D29922]/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1 text-xs">
+          <div class="font-bold text-[#F2CC60] flex items-center gap-1.5">
+            <span>⚠️ Ranking em modo local (visível apenas neste navegador)</span>
+          </div>
+          <p id="rankingCloudWarningText" class="text-[#E6EDF3]/90 leading-relaxed">
+            Em hospedagens estáticas como GitHub Pages (GitHub Actions), outros usuários só verão o mesmo ranking após configurar o banco em nuvem (Firestore) no deploy.
+          </p>
+        </div>
+        <button id="btnOpenCloudConfigFromRanking" type="button" class="shrink-0 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#D29922] hover:bg-[#E3B341] text-[#0D1117] transition cursor-pointer">
+          Configurar Ranking Global
+        </button>
       </div>
 
       <!-- Ranking Controls & Filters -->
@@ -817,12 +834,115 @@
     </div>
   </div>
 
+  <!-- ==================== CLOUD CONFIG & DIAGNOSTIC MODAL (GITHUB PAGES / FIRESTORE) ==================== -->
+  <div id="cloudConfigModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#161B22] border border-[#30363D] rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto animate-fade-in">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-white">Sincronização em Nuvem — Ranking Global</h3>
+          <p class="text-xs text-[#8B949E] mt-0.5">
+            Permite que todos os usuários no GitHub Pages (GitHub Actions) compartilhem o mesmo Histórico e Ranking em tempo real.
+          </p>
+        </div>
+        <button id="btnCloseCloudConfigModal" type="button" class="p-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#8B949E] hover:text-white cursor-pointer" title="Fechar">
+          ✕
+        </button>
+      </div>
+
+      <!-- Status & Diagnostics -->
+      <div class="rounded-xl bg-[#0D1117] border border-[#30363D] p-3.5 space-y-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[#8B949E]">Estado atual:</span>
+          <span id="cloudModalStatusLabel" class="font-mono-code font-bold text-[#58A6FF]">Sync Local</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[#8B949E]">Origem da config:</span>
+          <span id="cloudModalSourceLabel" class="font-mono-code text-[#C9D1D9]">Nenhuma</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[#8B949E]">Projeto / App ID:</span>
+          <span id="cloudModalProjectLabel" class="font-mono-code text-[#C9D1D9]">—</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[#8B949E]">UID da sessão:</span>
+          <span id="cloudModalUidLabel" class="font-mono-code text-[#3FB950] break-all text-right">—</span>
+        </div>
+        <div id="cloudModalErrorBox" class="hidden rounded-lg border border-[#F85149]/40 bg-[#F85149]/10 p-2.5 text-[#FF7B72] leading-relaxed"></div>
+      </div>
+
+      <!-- Config Form (for quick testing before GitHub Actions secret deploy) -->
+      <form id="cloudConfigForm" class="space-y-3">
+        <div>
+          <label for="cloudConfigJsonInput" class="block text-[11px] font-semibold uppercase tracking-wider text-[#C9D1D9] mb-1">
+            Objeto firebaseConfig (JSON ou snippet copiado do Firebase Console)
+          </label>
+          <textarea
+            id="cloudConfigJsonInput"
+            rows="6"
+            placeholder='{"apiKey":"...","authDomain":"seu-projeto.firebaseapp.com","projectId":"seu-projeto","storageBucket":"...","messagingSenderId":"...","appId":"..."}'
+            class="w-full rounded-xl bg-[#0D1117] border border-[#30363D] p-3 font-mono-code text-xs text-[#E6EDF3] placeholder-[#484F58] focus:outline-none focus:border-[#58A6FF]"
+          ></textarea>
+          <p class="text-[11px] text-[#8B949E] mt-1">
+            Salvar aqui testa imediatamente <strong>neste navegador</strong>. Para ativar para <strong>todos os usuários</strong> no GitHub Pages, adicione o mesmo JSON no Secret <code class="font-mono-code text-[#58A6FF]">FIREBASE_CONFIG</code> do repositório (ou cole em <code class="font-mono-code text-[#58A6FF]">EXTERNAL_FIREBASE_CONFIG</code>).
+          </p>
+        </div>
+
+        <div>
+          <label for="cloudAppIdInput" class="block text-[11px] font-semibold uppercase tracking-wider text-[#C9D1D9] mb-1">
+            App ID do Ranking (igual para todos os usuários)
+          </label>
+          <input
+            id="cloudAppIdInput"
+            type="text"
+            placeholder="rhel9-lab-default"
+            class="w-full rounded-lg bg-[#0D1117] border border-[#30363D] px-3 py-2 font-mono-code text-xs text-[#E6EDF3] focus:outline-none focus:border-[#58A6FF]"
+          />
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#2EA043] hover:bg-[#3FB950] text-white transition cursor-pointer">
+            Testar e Conectar Agora
+          </button>
+          <button id="btnSyncLocalToCloud" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] transition cursor-pointer">
+            Enviar Sessões Locais → Nuvem
+          </button>
+          <button id="btnRemoveLocalCloudConfig" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#F85149] transition cursor-pointer">
+            Remover Config Local
+          </button>
+        </div>
+      </form>
+
+      <!-- Required Firestore Rules -->
+      <div class="space-y-1.5 pt-2 border-t border-[#30363D]">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#8B949E]">Regras de Segurança recomendadas (Firestore)</span>
+          <button id="btnCopyFirestoreRules" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
+            Copiar regras
+          </button>
+        </div>
+        <pre id="firestoreRulesSnippet" class="rounded-lg bg-[#0D1117] border border-[#30363D] p-3 font-mono-code text-[11px] text-[#C9D1D9] overflow-x-auto leading-relaxed"></pre>
+        <p class="text-[11px] text-[#8B949E]">
+          Lembre-se também de ativar <strong>Authentication → Sign-in method → Anônimo</strong> e incluir <code id="cloudCurrentHostHint" class="font-mono-code text-[#58A6FF]">seu-usuario.github.io</code> em <strong>Authorized domains</strong>.
+        </p>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, collection, addDoc, setDoc, getDocs, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+    // =========================================================================
+    // 0. CONFIGURAÇÃO DE NUVEM PARA HOSPEDAGEM ESTÁTICA (GITHUB PAGES / ACTIONS)
+    // =========================================================================
+    // O workflow .github/workflows/deploy.yml substitui automaticamente os
+    // marcadores abaixo durante o build usando o Secret FIREBASE_CONFIG.
+    // Você também pode colar o objeto firebaseConfig diretamente aqui se preferir.
+    const EXTERNAL_FIREBASE_CONFIG = /* __RHEL9_FIREBASE_CONFIG__ */ null;
+    const EXTERNAL_APP_ID = /* __RHEL9_APP_ID__ */ "rhel9-lab-default";
+    const CLOUD_CONFIG_STORAGE_KEY = "rhel9_lab_cloud_config_v1";
 
     // =========================================================================
     // 1. CONSTANTS & 21 RHEL 9 TOPICS
@@ -4367,10 +4487,14 @@
       rankingView: "users",    // "users" | "runs"
       reviewFilter: "all",
       // Firebase
+      firebaseApp: null,
       db: null,
       auth: null,
       user: null,
-      appId: typeof __app_id !== "undefined" ? __app_id : "rhel9-lab-default",
+      appId: typeof __app_id !== "undefined" ? __app_id : EXTERNAL_APP_ID,
+      firebaseProjectId: "",
+      firebaseConfigSource: "none", // "env" | "external" | "local" | "none"
+      cloudSyncError: "",
       useFirestore: false,
       usePublicFirestore: false,
       unsubscribePublicSessions: null
@@ -4554,37 +4678,249 @@
       return Array.from(byKey.values()).sort((a, b) => new Date(b.dateIso) - new Date(a.dateIso));
     }
 
+    function parseFirebaseConfigText(raw) {
+      const text = String(raw || "").trim();
+      if (!text) {
+        throw new Error("Cole o objeto firebaseConfig (JSON ou snippet copiado do Firebase Console).");
+      }
+      let parsed = null;
+      try {
+        parsed = JSON.parse(text);
+      } catch (_) {
+        const start = text.indexOf("{");
+        const end = text.lastIndexOf("}");
+        if (start === -1 || end === -1 || end <= start) {
+          throw new Error("Formato inválido. Cole o objeto contendo apiKey, authDomain e projectId.");
+        }
+        let body = text.slice(start, end + 1);
+        // Remove single-line comments while preserving URLs like https://
+        body = body.replace(/(^|[^:])\/\/.*$/gm, "$1");
+        // Convert single-quoted values to double-quoted JSON strings
+        body = body.replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, (_, inner) => `"${inner.replace(/"/g, '\\"')}"`);
+        // Quote unquoted object property keys
+        body = body.replace(/([{,]\s*)([a-zA-Z_$][a-zA-Z0-9_$]*)\s*:/g, '$1"$2":');
+        // Strip trailing commas before } or ]
+        body = body.replace(/,\s*([}\]])/g, "$1");
+        try {
+          parsed = JSON.parse(body);
+        } catch (__) {
+          throw new Error("Não foi possível interpretar a configuração. Use JSON válido com aspas duplas.");
+        }
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("A configuração precisa ser um objeto JSON válido.");
+      }
+      const clean = {};
+      ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId", "measurementId"].forEach(k => {
+        if (typeof parsed[k] === "string" && parsed[k].trim()) {
+          clean[k] = parsed[k].trim();
+        }
+      });
+      if (!clean.apiKey || !clean.projectId) {
+        throw new Error("Campos obrigatórios ausentes: 'apiKey' e 'projectId'.");
+      }
+      return clean;
+    }
+
+    function loadLocalCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CONFIG_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.config && parsed.config.apiKey && parsed.config.projectId) {
+          return {
+            config: parsed.config,
+            appId: (typeof parsed.appId === "string" && parsed.appId.trim()) ? parsed.appId.trim() : EXTERNAL_APP_ID
+          };
+        }
+      } catch (e) {
+        console.debug("Erro ao ler config local de nuvem:", e);
+      }
+      return null;
+    }
+
+    function resolveFirebaseConfig() {
+      // 1. Ambiente do editor/preview
+      if (typeof __firebase_config !== "undefined" && __firebase_config) {
+        const cfg = typeof __firebase_config === "string" ? parseFirebaseConfigText(__firebase_config) : __firebase_config;
+        const appId = (typeof __app_id !== "undefined" && __app_id) ? __app_id : EXTERNAL_APP_ID;
+        return { config: cfg, appId, source: "env" };
+      }
+      // 2. Configuração injetada pelo GitHub Actions ou definida diretamente em EXTERNAL_FIREBASE_CONFIG
+      if (EXTERNAL_FIREBASE_CONFIG && typeof EXTERNAL_FIREBASE_CONFIG === "object" && EXTERNAL_FIREBASE_CONFIG.apiKey && EXTERNAL_FIREBASE_CONFIG.projectId) {
+        return { config: EXTERNAL_FIREBASE_CONFIG, appId: EXTERNAL_APP_ID || "rhel9-lab-default", source: "external" };
+      }
+      if (typeof EXTERNAL_FIREBASE_CONFIG === "string" && EXTERNAL_FIREBASE_CONFIG.trim()) {
+        return { config: parseFirebaseConfigText(EXTERNAL_FIREBASE_CONFIG), appId: EXTERNAL_APP_ID || "rhel9-lab-default", source: "external" };
+      }
+      // 3. Configuração salva manualmente neste navegador para teste rápido
+      const localCfg = loadLocalCloudConfig();
+      if (localCfg) {
+        return { config: localCfg.config, appId: localCfg.appId, source: "local" };
+      }
+      return { config: null, appId: EXTERNAL_APP_ID || "rhel9-lab-default", source: "none" };
+    }
+
+    function formatCloudError(err) {
+      const code = String(err?.code || "");
+      const msg = String(err?.message || err || "");
+      const host = window.location.hostname || "seu-usuario.github.io";
+      if (code === "auth/operation-not-allowed" || msg.includes("operation-not-allowed")) {
+        return "Login Anônimo desativado. No Firebase Console, acesse Authentication → Sign-in method e ative 'Anônimo'.";
+      }
+      if (code === "auth/unauthorized-domain" || msg.includes("unauthorized-domain")) {
+        return `Domínio "${host}" não autorizado. Adicione-o em Firebase Console → Authentication → Settings → Authorized domains.`;
+      }
+      if (code === "auth/invalid-api-key" || msg.includes("invalid-api-key")) {
+        return "Chave apiKey inválida. Verifique o objeto firebaseConfig do app Web no Firebase Console.";
+      }
+      if (code === "auth/configuration-not-found" || msg.includes("configuration-not-found")) {
+        return "Authentication não inicializado neste projeto Firebase. Abra Authentication e clique em 'Primeiros passos'.";
+      }
+      if (code === "permission-denied" || msg.includes("permission-denied") || msg.includes("Missing or insufficient permissions")) {
+        return "Permissão negada no Firestore (permission-denied). Publique as Regras de Segurança recomendadas na aba Regras do Firestore.";
+      }
+      if (code === "not-found" || msg.includes("database (default) does not exist")) {
+        return "Banco Firestore ainda não criado neste projeto. Acesse Firestore Database → Criar banco de dados.";
+      }
+      return msg || "Falha desconhecida ao conectar com a nuvem.";
+    }
+
+    function getFirestoreRulesText() {
+      const id = state.appId || EXTERNAL_APP_ID || "rhel9-lab-default";
+      return `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /artifacts/${id}/public/data/sessions/{sessionId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /artifacts/${id}/users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}`;
+    }
+
+    function updateCloudModalUI() {
+      const statusEl = document.getElementById("cloudModalStatusLabel");
+      const sourceEl = document.getElementById("cloudModalSourceLabel");
+      const projectEl = document.getElementById("cloudModalProjectLabel");
+      const uidEl = document.getElementById("cloudModalUidLabel");
+      const errBox = document.getElementById("cloudModalErrorBox");
+      const rulesEl = document.getElementById("firestoreRulesSnippet");
+      const hostHint = document.getElementById("cloudCurrentHostHint");
+
+      if (hostHint) hostHint.textContent = window.location.hostname || "seu-usuario.github.io";
+      if (rulesEl) rulesEl.textContent = getFirestoreRulesText();
+
+      if (statusEl) {
+        if (state.usePublicFirestore && !state.cloudSyncError) {
+          statusEl.textContent = "Conectado (Multi-Usuário em Tempo Real)";
+          statusEl.className = "font-mono-code font-bold text-[#3FB950]";
+        } else if (state.cloudSyncError) {
+          statusEl.textContent = "Erro de conexão / permissão";
+          statusEl.className = "font-mono-code font-bold text-[#F85149]";
+        } else {
+          statusEl.textContent = "Sync Local (Sem banco em nuvem)";
+          statusEl.className = "font-mono-code font-bold text-[#D29922]";
+        }
+      }
+
+      const sourceMap = {
+        env: "Ambiente do editor (__firebase_config)",
+        external: "Deploy / Repositório (EXTERNAL_FIREBASE_CONFIG)",
+        local: "Salva manualmente neste navegador",
+        none: "Nenhuma configurada"
+      };
+      if (sourceEl) sourceEl.textContent = sourceMap[state.firebaseConfigSource] || "Nenhuma";
+      if (projectEl) projectEl.textContent = state.firebaseProjectId ? `${state.firebaseProjectId} • ${state.appId}` : `— • ${state.appId}`;
+      if (uidEl) uidEl.textContent = state.user?.uid || "Não autenticado";
+
+      if (errBox) {
+        if (state.cloudSyncError) {
+          errBox.textContent = state.cloudSyncError;
+          errBox.classList.remove("hidden");
+        } else {
+          errBox.classList.add("hidden");
+        }
+      }
+    }
+
+    function openCloudConfigModal() {
+      const localCfg = loadLocalCloudConfig();
+      const input = document.getElementById("cloudConfigJsonInput");
+      const appIdInput = document.getElementById("cloudAppIdInput");
+      if (input && !input.value.trim() && localCfg?.config) {
+        input.value = JSON.stringify(localCfg.config, null, 2);
+      }
+      if (appIdInput) {
+        appIdInput.value = localCfg?.appId || state.appId || EXTERNAL_APP_ID;
+      }
+      updateCloudModalUI();
+      document.getElementById("cloudConfigModal").classList.remove("hidden");
+    }
+
     function updateStorageStatusUI() {
       const headerStatus = document.getElementById("storageStatusText");
+      const headerDot = document.getElementById("storageStatusDot");
       const rankBadge = document.getElementById("rankingSyncBadge");
       const rankNote = document.getElementById("rankingSyncNote");
       const histInfo = document.getElementById("historySyncInfoText");
+      const warnBanner = document.getElementById("rankingCloudWarningBanner");
+      const warnText = document.getElementById("rankingCloudWarningText");
 
-      if (state.usePublicFirestore) {
-        if (headerStatus) headerStatus.textContent = "Cloud Pública Ativa";
+      if (state.usePublicFirestore && !state.cloudSyncError) {
+        if (headerStatus) headerStatus.textContent = "Ranking Global Ativo";
+        if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-[#3FB950] pulse-dot";
         if (rankBadge) {
           rankBadge.textContent = "Cloud Multi-Usuário (Tempo Real)";
           rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#3FB950]/10 border border-[#3FB950]/30 text-[#3FB950]";
         }
         if (rankNote) rankNote.textContent = "Todos os usuários conectados compartilham e atualizam este ranking e histórico em tempo real via nuvem.";
         if (histInfo) histInfo.textContent = "Histórico global em tempo real: todos os usuários veem os simulados uns dos outros.";
+        if (warnBanner) warnBanner.classList.add("hidden");
+      } else if (state.usePublicFirestore && state.cloudSyncError) {
+        if (headerStatus) headerStatus.textContent = "Erro na Nuvem";
+        if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-[#F85149]";
+        if (rankBadge) {
+          rankBadge.textContent = "Atenção: Erro no Sync";
+          rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#F85149]/10 border border-[#F85149]/30 text-[#F85149]";
+        }
+        if (rankNote) rankNote.textContent = state.cloudSyncError;
+        if (histInfo) histInfo.textContent = `Erro na nuvem: ${state.cloudSyncError}`;
+        if (warnBanner) warnBanner.classList.remove("hidden");
+        if (warnText) warnText.textContent = state.cloudSyncError;
       } else if (state.useFirestore) {
         if (headerStatus) headerStatus.textContent = "Cloud Privada (Local)";
+        if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-[#D29922]";
         if (rankBadge) {
           rankBadge.textContent = "Sync Privado / Local";
           rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#D29922]/10 border border-[#D29922]/30 text-[#D29922]";
         }
-        if (rankNote) rankNote.textContent = "A coleção pública na nuvem não pôde ser acessada; exibindo registros salvos localmente. Use Exportar/Importar JSON no Histórico para juntar dados de outros dispositivos.";
-        if (histInfo) histInfo.textContent = "Exibindo todos os usuários salvos neste dispositivo/conta. Use Importar JSON para mesclar relatórios de outras máquinas.";
+        if (rankNote) rankNote.textContent = "A coleção pública na nuvem não pôde ser acessada; exibindo registros salvos localmente.";
+        if (histInfo) histInfo.textContent = "Exibindo apenas os simulados acessíveis neste dispositivo/conta.";
+        if (warnBanner) warnBanner.classList.remove("hidden");
+        if (warnText) warnText.textContent = state.cloudSyncError || "A coleção pública do ranking está bloqueada pelas regras de segurança do Firestore.";
       } else {
         if (headerStatus) headerStatus.textContent = "Sync Local";
+        if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-[#D29922]";
         if (rankBadge) {
           rankBadge.textContent = "Sync Local (Este Navegador)";
-          rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#58A6FF]/10 border border-[#58A6FF]/30 text-[#58A6FF]";
+          rankBadge.className = "text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#D29922]/10 border border-[#D29922]/30 text-[#D29922]";
         }
-        if (rankNote) rankNote.textContent = "Todos os usuários que usarem este navegador compartilham o ranking automaticamente. Para juntar dados de outros computadores, use Exportar/Importar JSON na aba Histórico.";
-        if (histInfo) histInfo.textContent = "Histórico compartilhado entre todos os usuários neste navegador (use Importar JSON para mesclar históricos de outros PCs).";
+        if (rankNote) rankNote.textContent = "Modo local: outros dispositivos não compartilham estes dados até configurar o banco em nuvem no deploy do GitHub Actions.";
+        if (histInfo) histInfo.textContent = "Modo local ativo (apenas este navegador). Configure a nuvem para compartilhar entre todos os usuários.";
+        if (warnBanner) warnBanner.classList.remove("hidden");
+        if (warnText) {
+          warnText.textContent = state.cloudSyncError
+            ? `Não foi possível conectar ao ranking global: ${state.cloudSyncError}`
+            : "O site está hospedado de forma estática (GitHub Pages / GitHub Actions) sem o Secret FIREBASE_CONFIG configurado. Enquanto isso, cada usuário vê apenas o próprio navegador.";
+        }
       }
+      updateCloudModalUI();
     }
 
     function updateHeaderUserUI() {
@@ -4776,7 +5112,7 @@
     }
 
     async function fetchPublicSessions() {
-      if (!state.usePublicFirestore || !state.db) return false;
+      if (!state.usePublicFirestore || !state.db || !state.user) return false;
       try {
         const snap = await getDocs(getPublicSessionsCollection());
         const remote = [];
@@ -4784,18 +5120,23 @@
         state.historySessions = mergeAndSortSessions(state.historySessions, remote);
         rebuildHistoryQuestionsFromSessions();
         saveToLocalStorage();
+        state.cloudSyncError = "";
+        updateStorageStatusUI();
         refreshSharedViewsIfVisible();
         return true;
       } catch (err) {
+        state.cloudSyncError = formatCloudError(err);
+        updateStorageStatusUI();
         console.debug("Erro ao buscar sessões públicas:", err?.message || err);
         return false;
       }
     }
 
     function subscribePublicSessions() {
-      if (!state.usePublicFirestore || !state.db) return;
+      if (!state.usePublicFirestore || !state.db || !state.user) return;
       if (typeof state.unsubscribePublicSessions === "function") {
         state.unsubscribePublicSessions();
+        state.unsubscribePublicSessions = null;
       }
       try {
         state.unsubscribePublicSessions = onSnapshot(
@@ -4806,40 +5147,132 @@
             state.historySessions = mergeAndSortSessions(state.historySessions, remote);
             rebuildHistoryQuestionsFromSessions();
             saveToLocalStorage();
+            state.cloudSyncError = "";
+            updateStorageStatusUI();
             refreshSharedViewsIfVisible();
           },
           err => {
+            state.cloudSyncError = formatCloudError(err);
+            updateStorageStatusUI();
             console.debug("Snapshot público desativado:", err?.message || err);
           }
         );
       } catch (err) {
+        state.cloudSyncError = formatCloudError(err);
+        updateStorageStatusUI();
         console.debug("Erro ao assinar snapshot público:", err?.message || err);
       }
     }
 
-    async function initStorage() {
+    async function syncLocalSessionsToCloud(showFeedback = true) {
+      if (!state.usePublicFirestore || !state.db || !state.user) {
+        if (showFeedback) {
+          showToast("Nuvem pública desconectada. Configure a conexão antes de enviar sessões.", "warning");
+        }
+        return { uploaded: 0, failed: 0 };
+      }
+      try {
+        const publicCol = getPublicSessionsCollection();
+        const pubSnap = await getDocs(publicCol);
+        const pubSigs = new Set();
+        pubSnap.forEach(d => {
+          pubSigs.add(getSessionSignature(normalizeSessionData(d.data(), d.id)));
+        });
+
+        let uploaded = 0;
+        let failed = 0;
+        for (const s of state.historySessions) {
+          const norm = normalizeSessionData(s, s.id);
+          if (pubSigs.has(getSessionSignature(norm))) continue;
+          try {
+            await setDoc(doc(publicCol, norm.id), serializeSessionForFirestore(norm));
+            pubSigs.add(getSessionSignature(norm));
+            uploaded += 1;
+          } catch (err) {
+            failed += 1;
+            state.cloudSyncError = formatCloudError(err);
+            console.debug("Erro ao subir sessão local:", err?.message || err);
+          }
+        }
+        if (failed === 0) state.cloudSyncError = "";
+        updateStorageStatusUI();
+        if (showFeedback) {
+          if (failed > 0) {
+            showToast(`${uploaded} enviada(s), ${failed} falha(s). Verifique as Regras do Firestore.`, "warning");
+          } else if (uploaded > 0) {
+            showToast(`${uploaded} sessão(ões) local(is) publicada(s) no ranking global!`, "success");
+          } else {
+            showToast("Todas as sessões locais já estão sincronizadas na nuvem.", "info");
+          }
+        }
+        return { uploaded, failed };
+      } catch (err) {
+        state.cloudSyncError = formatCloudError(err);
+        updateStorageStatusUI();
+        if (showFeedback) {
+          showToast(`Falha ao sincronizar: ${state.cloudSyncError}`, "error");
+        }
+        return { uploaded: 0, failed: 1 };
+      }
+    }
+
+    async function initStorage(overrideConfig = null, overrideAppId = null) {
       // Load localStorage immediately so UI is instant
       loadFromLocalStorage();
       const storedUser = loadActiveUserName();
-      if (storedUser) state.userName = storedUser;
+      if (storedUser && !state.userName) state.userName = storedUser;
 
-      // Try initializing Firestore if environment config exists
+      // Clean up any previous listener/app instance when reconnecting via modal
+      if (typeof state.unsubscribePublicSessions === "function") {
+        state.unsubscribePublicSessions();
+        state.unsubscribePublicSessions = null;
+      }
+      if (state.firebaseApp) {
+        try {
+          await deleteApp(state.firebaseApp);
+        } catch (_) {}
+        state.firebaseApp = null;
+      }
+
+      state.db = null;
+      state.auth = null;
+      state.user = null;
+      state.useFirestore = false;
+      state.usePublicFirestore = false;
+      state.cloudSyncError = "";
+
       try {
-        if (typeof __firebase_config !== "undefined" && __firebase_config) {
-          const firebaseConfig = JSON.parse(__firebase_config);
-          const app = initializeApp(firebaseConfig);
-          state.auth = getAuth(app);
-          state.db = getFirestore(app);
+        let resolved;
+        if (overrideConfig) {
+          resolved = {
+            config: overrideConfig,
+            appId: (overrideAppId && String(overrideAppId).trim()) ? String(overrideAppId).trim() : EXTERNAL_APP_ID,
+            source: "local"
+          };
+        } else {
+          resolved = resolveFirebaseConfig();
+        }
 
-          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+        state.firebaseConfigSource = resolved.source;
+        state.appId = resolved.appId;
+        state.firebaseProjectId = resolved.config?.projectId || "";
+
+        if (resolved.config) {
+          const appName = `rhel9-lab-${Date.now()}`;
+          state.firebaseApp = initializeApp(resolved.config, appName);
+          state.auth = getAuth(state.firebaseApp);
+          state.db = getFirestore(state.firebaseApp);
+
+          if (resolved.source === "env" && typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
             await signInWithCustomToken(state.auth, __initial_auth_token);
           } else {
             await signInAnonymously(state.auth);
           }
           state.user = state.auth.currentUser;
+
           if (state.user) {
             state.useFirestore = true;
-            // First try shared public collection so ALL users see each other's history & ranking
+            // Read shared public collection so ALL users see each other's history & ranking
             try {
               const publicCol = getPublicSessionsCollection();
               const pubSnap = await getDocs(publicCol);
@@ -4852,7 +5285,21 @@
               });
 
               state.usePublicFirestore = true;
+
+              // Upload any local sessions not yet present in the public collection
+              const localOnly = state.historySessions.filter(ls => ls && ls.dateIso && !pubSigs.has(getSessionSignature(ls)));
               state.historySessions = mergeAndSortSessions(state.historySessions, pubSessions);
+
+              for (const ls of localOnly) {
+                try {
+                  const safeId = String(ls.id || `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`).replace(/\//g, "_");
+                  await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(ls));
+                  pubSigs.add(getSessionSignature(ls));
+                } catch (upErr) {
+                  state.cloudSyncError = formatCloudError(upErr);
+                  console.debug("Upload inicial para coleção pública bloqueado:", upErr?.message || upErr);
+                }
+              }
 
               // Also migrate any legacy private user sessions into public collection
               try {
@@ -4864,7 +5311,9 @@
                   for (const ls of legacySessions) {
                     if (!pubSigs.has(getSessionSignature(ls))) {
                       try {
-                        await setDoc(doc(publicCol, ls.id), serializeSessionForFirestore(ls));
+                        const safeId = String(ls.id || `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`).replace(/\//g, "_");
+                        await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(ls));
+                        pubSigs.add(getSessionSignature(ls));
                       } catch (migErr) {
                         console.debug("Migração para coleção pública ignorada:", migErr?.message || migErr);
                       }
@@ -4879,6 +5328,7 @@
               saveToLocalStorage();
               subscribePublicSessions();
             } catch (pubErr) {
+              state.cloudSyncError = formatCloudError(pubErr);
               console.debug("Fallback para coleção privada do usuário:", pubErr?.message || pubErr);
               state.usePublicFirestore = false;
               await loadFromFirestore();
@@ -4886,12 +5336,15 @@
           }
         }
       } catch (err) {
+        state.cloudSyncError = formatCloudError(err);
         console.debug("Firestore fallback to localStorage:", err?.message || err);
         state.useFirestore = false;
         state.usePublicFirestore = false;
       }
+
       updateStorageStatusUI();
-      updateHistoryNavCount();
+      refreshSharedViewsIfVisible();
+      return state.usePublicFirestore;
     }
 
     function loadFromLocalStorage() {
@@ -4925,20 +5378,21 @@
 
     function serializeSessionForFirestore(sessionRecord) {
       return {
-        userName: sessionRecord.userName,
-        dateIso: sessionRecord.dateIso,
-        score: sessionRecord.score,
-        totalQuestions: sessionRecord.totalQuestions,
-        percent: sessionRecord.percent,
-        performanceLabel: sessionRecord.performanceLabel,
-        performanceSub: sessionRecord.performanceSub || "",
-        marketLevel: sessionRecord.marketLevel,
-        marketSub: sessionRecord.marketSub || "",
-        difficultyFilter: sessionRecord.difficultyFilter || "ALL",
-        topicFilter: sessionRecord.topicFilter || "ALL",
-        durationSec: sessionRecord.durationSec || 0,
-        batchSourceLabel: sessionRecord.batchSourceLabel || "",
-        answersJson: JSON.stringify(sessionRecord.answers || [])
+        ownerUid: state.user?.uid || "",
+        userName: String(sessionRecord.userName || "Não identificado"),
+        dateIso: String(sessionRecord.dateIso || new Date().toISOString()),
+        score: Number.isFinite(Number(sessionRecord.score)) ? Number(sessionRecord.score) : 0,
+        totalQuestions: Number.isFinite(Number(sessionRecord.totalQuestions)) ? Number(sessionRecord.totalQuestions) : 0,
+        percent: Number.isFinite(Number(sessionRecord.percent)) ? Number(sessionRecord.percent) : 0,
+        performanceLabel: String(sessionRecord.performanceLabel || "PÉSSIMO"),
+        performanceSub: String(sessionRecord.performanceSub || ""),
+        marketLevel: String(sessionRecord.marketLevel || "BÁSICO"),
+        marketSub: String(sessionRecord.marketSub || ""),
+        difficultyFilter: String(sessionRecord.difficultyFilter || "ALL"),
+        topicFilter: String(sessionRecord.topicFilter || "ALL"),
+        durationSec: Number.isFinite(Number(sessionRecord.durationSec)) ? Number(sessionRecord.durationSec) : 0,
+        batchSourceLabel: String(sessionRecord.batchSourceLabel || ""),
+        answersJson: JSON.stringify(Array.isArray(sessionRecord.answers) ? sessionRecord.answers : [])
       };
     }
 
@@ -4969,8 +5423,12 @@
         if (state.usePublicFirestore) {
           try {
             await setDoc(doc(getPublicSessionsCollection(), sessionRecord.id), payload);
-            return;
+            state.cloudSyncError = "";
+            updateStorageStatusUI();
+            return true;
           } catch (err) {
+            state.cloudSyncError = formatCloudError(err);
+            updateStorageStatusUI();
             console.debug("Erro ao gravar na coleção pública, tentando privada:", err?.message || err);
           }
         }
@@ -4979,7 +5437,9 @@
         } catch (err) {
           console.debug("Erro ao gravar sessão no Firestore:", err?.message || err);
         }
+        return false;
       }
+      return false;
     }
 
     async function clearAllHistory() {
@@ -5099,7 +5559,6 @@
 
       if (state.sessionFinished) {
         if (state.timerInterval) clearInterval(state.timerInterval);
-        const total = state.questions.length;
         document.getElementById("progressBarFill").style.width = "100%";
         if (state.answers[state.currentIndex]) {
           showFeedbackPanel(state.answers[state.currentIndex]);
@@ -5221,7 +5680,7 @@
           : count > 0
           ? "bg-[#3FB950]/10 text-[#3FB950] border-[#3FB950]/30"
           : "bg-[#0D1117] text-[#8B949E] border-[#30363D]";
-        return `<span class="text-[11px] font-medium px-2.5 py-1 rounded-md border ${cls}">${t}${count > 0 ? ` (${count})` : ""}</span>`;
+        return `<span class="text-[11px] font-medium px-2.5 py-1 rounded-md border ${cls}">${escapeHtml(t)}${count > 0 ? ` (${count})` : ""}</span>`;
       }).join("");
     }
 
@@ -5457,6 +5916,46 @@
     // =========================================================================
     // 9. FINISH SESSION & PERFORMANCE REPORT
     // =========================================================================
+    function classifyPerformance(percent) {
+      if (percent >= 70) {
+        return {
+          label: "BOM",
+          sub: percent >= 90
+            ? "Excelente desempenho! Domínio sólido dos comandos do RHEL 9."
+            : "Bom desempenho! Continue praticando para atingir o nível máximo."
+        };
+      }
+      if (percent >= 40) {
+        return {
+          label: "RUIM",
+          sub: "Desempenho mediano. Foque nos tópicos sinalizados em vermelho abaixo."
+        };
+      }
+      return {
+        label: "PÉSSIMO",
+        sub: "Desempenho abaixo do esperado. Revise os comandos básicos e refaça o simulado."
+      };
+    }
+
+    function classifyMarketLevel(percent) {
+      if (percent >= 80) {
+        return {
+          label: "AVANÇADO",
+          sub: "Pronto para atuação Pleno/Sênior e provas práticas como RHCSA/RHCE."
+        };
+      }
+      if (percent >= 50) {
+        return {
+          label: "INTERMEDIÁRIO",
+          sub: "Nível Júnior/Pleno em consolidação — reforçar tópicos críticos como SELinux, GRUB, ACL e LVM/XFS."
+        };
+      }
+      return {
+        label: "BÁSICO",
+        sub: "Nível Iniciante — recomenda-se praticar fundamentos de administração RHEL 9 diariamente."
+      };
+    }
+
     async function finishSession() {
       if (state.answers.length === 0) {
         showToast("Responda pelo menos uma questão antes de finalizar.", "warning");
@@ -5471,28 +5970,8 @@
       const totalQuestions = state.answers.length;
       const score = state.answers.reduce((acc, a) => acc + a.score, 0);
       const percent = Math.round((score / totalQuestions) * 100);
-
-      let performanceLabel = "PÉSSIMO";
-      let performanceSub = "Desempenho abaixo do esperado. Revise os comandos básicos e refaça o simulado.";
-      if (percent >= 70) {
-        performanceLabel = "BOM";
-        performanceSub = percent >= 90
-          ? "Excelente desempenho! Domínio sólido dos comandos do RHEL 9."
-          : "Bom desempenho! Continue praticando para atingir o nível máximo.";
-      } else if (percent >= 40) {
-        performanceLabel = "RUIM";
-        performanceSub = "Desempenho mediano. Foque nos tópicos sinalizados em vermelho abaixo.";
-      }
-
-      let marketLevel = "BÁSICO";
-      let marketSub = "Nível Iniciante — recomenda-se praticar fundamentos de administração RHEL 9 diariamente.";
-      if (percent >= 80) {
-        marketLevel = "AVANÇADO";
-        marketSub = "Pronto para atuação Pleno/Sênior e provas práticas como RHCSA/RHCE.";
-      } else if (percent >= 50) {
-        marketLevel = "INTERMEDIÁRIO";
-        marketSub = "Nível Júnior/Pleno em consolidação — reforçar tópicos críticos como SELinux, GRUB, ACL e LVM/XFS.";
-      }
+      const perf = classifyPerformance(percent);
+      const market = classifyMarketLevel(percent);
 
       const sessionRecord = {
         id: `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -5503,543 +5982,179 @@
         score,
         totalQuestions,
         percent,
-        performanceLabel,
-        performanceSub,
-        marketLevel,
-        marketSub,
+        performanceLabel: perf.label,
+        performanceSub: perf.sub,
+        marketLevel: market.label,
+        marketSub: market.sub,
         durationSec: state.timerSeconds,
         batchSourceLabel: state.batchSourceLabel,
         answers: [...state.answers]
       };
 
       state.currentReport = sessionRecord;
-      await persistSession(sessionRecord);
+      const syncedGlobally = await persistSession(sessionRecord);
       renderReport(sessionRecord);
       switchTab("relatorio");
       saveActiveSession();
-      showToast("Simulado finalizado! Relatório, Ranking e Histórico atualizados.", "success");
+      if (state.usePublicFirestore && !syncedGlobally) {
+        showToast("Simulado salvo localmente, mas houve erro ao enviar para o ranking global. Clique no status da nuvem.", "warning");
+      } else {
+        showToast("Simulado finalizado! Relatório, Ranking e Histórico atualizados.", "success");
+      }
     }
 
-    function renderReport(rep) {
-      if (!rep) {
-        document.getElementById("reportEmptyState").classList.remove("hidden");
-        document.getElementById("reportContent").classList.add("hidden");
+    function renderReport(report) {
+      const emptyEl = document.getElementById("reportEmptyState");
+      const contentEl = document.getElementById("reportContent");
+      if (!emptyEl || !contentEl) return;
+
+      if (!report || !Array.isArray(report.answers) || report.answers.length === 0) {
+        emptyEl.classList.remove("hidden");
+        contentEl.classList.add("hidden");
         return;
       }
 
-      document.getElementById("reportEmptyState").classList.add("hidden");
-      document.getElementById("reportContent").classList.remove("hidden");
+      emptyEl.classList.add("hidden");
+      contentEl.classList.remove("hidden");
 
-      const reportUser = rep.userName && String(rep.userName).trim() ? rep.userName : "Não identificado";
-      document.getElementById("reportUserBadge").textContent = `Usuário: ${reportUser}`;
-      document.getElementById("reportBatchBadge").textContent = rep.batchSourceLabel || "Banco Inicial RHEL 9";
-      document.getElementById("reportDateText").textContent = new Date(rep.dateIso).toLocaleString("pt-BR");
-      document.getElementById("reportScoreValue").textContent = `${rep.score} / ${rep.totalQuestions}`;
-      document.getElementById("reportPercentValue").textContent = `${rep.percent}%`;
+      const displayUser = normalizeDisplayUser(report.userName);
+      document.getElementById("reportUserBadge").textContent = `Usuário: ${displayUser}`;
+      document.getElementById("reportBatchBadge").textContent = report.batchSourceLabel || "Banco Interno";
+      document.getElementById("reportDateText").textContent = `${new Date(report.dateIso).toLocaleString("pt-BR")} • ${describeFilter(report.difficultyFilter || "ALL", report.topicFilter || "ALL")}`;
 
-      document.getElementById("repCorrectCount").textContent = rep.answers.filter(a => a.status === "correct").length;
-      document.getElementById("repPartialCount").textContent = rep.answers.filter(a => a.status === "partial").length;
-      document.getElementById("repWrongCount").textContent = rep.answers.filter(a => a.status === "incorrect").length;
-      document.getElementById("repSkippedCount").textContent = rep.answers.filter(a => a.status === "skipped").length;
-      document.getElementById("repTimeText").textContent = formatTime(rep.durationSec || 0);
+      const correctCount = report.answers.filter(a => a.status === "correct").length;
+      const partialCount = report.answers.filter(a => a.status === "partial").length;
+      const wrongCount = report.answers.filter(a => a.status === "incorrect").length;
+      const skippedCount = report.answers.filter(a => a.status === "skipped").length;
 
+      const scoreNum = Number(report.score ?? 0);
+      const scoreDisplay = Number.isInteger(scoreNum) ? String(scoreNum) : scoreNum.toFixed(1);
+      document.getElementById("reportScoreValue").textContent = `${scoreDisplay} / ${report.totalQuestions}`;
+      document.getElementById("reportPercentValue").textContent = `${report.percent}%`;
+      document.getElementById("repCorrectCount").textContent = String(correctCount);
+      document.getElementById("repPartialCount").textContent = String(partialCount);
+      document.getElementById("repWrongCount").textContent = String(wrongCount);
+      document.getElementById("repSkippedCount").textContent = String(skippedCount);
+      document.getElementById("repTimeText").textContent = formatTime(report.durationSec || 0);
+
+      // Performance card
+      const perfCard = document.getElementById("reportPerfCard");
       const perfLabel = document.getElementById("reportPerfLabel");
-      perfLabel.textContent = rep.performanceLabel;
-      perfLabel.className = "text-3xl font-extrabold tracking-tight " + (
-        rep.performanceLabel === "BOM" ? "text-[#3FB950]" :
-        rep.performanceLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]"
-      );
-      document.getElementById("reportPerfSub").textContent = rep.performanceSub || "";
+      const perfSub = document.getElementById("reportPerfSub");
+      const pLabel = report.performanceLabel || classifyPerformance(report.percent).label;
+      perfLabel.textContent = pLabel;
+      perfSub.textContent = report.performanceSub || "Classificação: BOM (70%–100%), RUIM (40%–69%), PÉSSIMO (0%–39%).";
+      const perfColor = pLabel === "BOM" ? "#3FB950" : pLabel === "RUIM" ? "#D29922" : "#F85149";
+      perfCard.className = `rounded-xl bg-[#0D1117] border border-[${perfColor}]/40 p-5 flex flex-col justify-between`;
+      perfLabel.className = `text-3xl font-extrabold tracking-tight text-[${perfColor}]`;
 
-      const lvlLabel = document.getElementById("reportLevelLabel");
-      lvlLabel.textContent = rep.marketLevel;
-      lvlLabel.className = "text-3xl font-extrabold tracking-tight " + (
-        rep.marketLevel === "AVANÇADO" ? "text-[#3FB950]" :
-        rep.marketLevel === "INTERMEDIÁRIO" ? "text-[#58A6FF]" : "text-[#D29922]"
-      );
-      document.getElementById("reportLevelSub").textContent = rep.marketSub || "";
-      // Topic breakdown bars (includes legacy topic names if viewing older saved history)
-      const barsContainer = document.getElementById("topicBarsContainer");
-      const strengths = [];
-      const gaps = [];
-      const reportTopics = [...new Set([...TOPICS, ...rep.answers.map(a => a.topic)])];
+      // Market level card
+      const levelCard = document.getElementById("reportLevelCard");
+      const levelLabel = document.getElementById("reportLevelLabel");
+      const levelSub = document.getElementById("reportLevelSub");
+      const mLabel = report.marketLevel || classifyMarketLevel(report.percent).label;
+      levelLabel.textContent = mLabel;
+      levelSub.textContent = report.marketSub || "Avaliação baseada nas competências práticas cobradas em vagas Linux/Red Hat.";
+      const levelColor = mLabel === "AVANÇADO" ? "#3FB950" : mLabel === "INTERMEDIÁRIO" ? "#58A6FF" : "#D29922";
+      levelCard.className = `rounded-xl bg-[#0D1117] border border-[${levelColor}]/40 p-5 flex flex-col justify-between`;
+      levelLabel.className = `text-3xl font-extrabold tracking-tight text-[${levelColor}]`;
 
-      barsContainer.innerHTML = reportTopics.map(t => {
-        const items = rep.answers.filter(a => a.topic === t);
-        if (items.length === 0) return "";
-        const s = items.reduce((acc, a) => acc + a.score, 0);
-        const pct = Math.round((s / items.length) * 100);
-        if (pct >= 70) strengths.push({ t, pct });
-        else gaps.push({ t, pct });
-        const barColor = pct >= 70 ? "bg-[#3FB950]" : pct >= 40 ? "bg-[#D29922]" : "bg-[#F85149]";
+      // Topic breakdown
+      const byTopic = {};
+      report.answers.forEach(a => {
+        if (!byTopic[a.topic]) byTopic[a.topic] = { score: 0, count: 0 };
+        byTopic[a.topic].score += Number(a.score || 0);
+        byTopic[a.topic].count += 1;
+      });
+      const topicRows = Object.entries(byTopic)
+        .map(([topic, st]) => ({
+          topic,
+          score: st.score,
+          count: st.count,
+          pct: Math.round((st.score / st.count) * 100)
+        }))
+        .sort((a, b) => b.pct - a.pct || a.topic.localeCompare(b.topic, "pt-BR"));
+
+      document.getElementById("reportTopicsCountLabel").textContent = String(topicRows.length);
+      document.getElementById("topicBarsContainer").innerHTML = topicRows.map(row => {
+        const barColor = row.pct >= 70 ? "bg-[#3FB950]" : row.pct >= 40 ? "bg-[#D29922]" : "bg-[#F85149]";
+        const textColor = row.pct >= 70 ? "text-[#3FB950]" : row.pct >= 40 ? "text-[#D29922]" : "text-[#F85149]";
+        const rowScore = Number.isInteger(row.score) ? String(row.score) : row.score.toFixed(1);
         return `
-          <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-medium text-[#E6EDF3] truncate pr-2">${t}</span>
-              <span class="font-mono-code text-[#8B949E]">${pct}% (${s}/${items.length})</span>
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-[#E6EDF3] font-medium truncate">${escapeHtml(row.topic)}</span>
+              <span class="font-mono-code ${textColor} shrink-0">${rowScore}/${row.count} (${row.pct}%)</span>
             </div>
-            <div class="w-full h-2.5 bg-[#0D1117] rounded-full overflow-hidden border border-[#30363D]">
-              <div class="h-full ${barColor} transition-all duration-500" style="width:${pct}%"></div>
+            <div class="w-full h-2 bg-[#0D1117] rounded-full overflow-hidden border border-[#30363D]">
+              <div class="h-full ${barColor} transition-all duration-300" style="width:${Math.max(row.pct, 2)}%"></div>
             </div>
           </div>`;
       }).join("");
 
+      const strengths = topicRows.filter(r => r.pct >= 70);
+      const gaps = topicRows.filter(r => r.pct < 70);
+
       document.getElementById("strengthsList").innerHTML = strengths.length
-        ? strengths.map(i => `<li class="flex justify-between"><span>✓ ${i.t}</span><span class="font-mono-code text-[#3FB950]">${i.pct}%</span></li>`).join("")
-        : `<li class="text-[#8B949E]">Nenhum tópico acima de 70% nesta rodada.</li>`;
+        ? strengths.map(r => `<li class="flex items-center justify-between gap-2"><span class="truncate">• ${escapeHtml(r.topic)}</span><span class="font-mono-code text-[#3FB950] shrink-0">${r.pct}%</span></li>`).join("")
+        : `<li class="text-[#8B949E]">Nenhum tópico atingiu 70% nesta rodada ainda.</li>`;
 
       document.getElementById("gapsList").innerHTML = gaps.length
-        ? gaps.map(i => `<li class="flex justify-between"><span>! ${i.t}</span><span class="font-mono-code text-[#F85149]">${i.pct}%</span></li>`).join("")
-        : `<li class="text-[#3FB950]">Excelente! Sem gaps críticos abaixo de 70%.</li>`;
+        ? gaps.map(r => `<li class="flex items-center justify-between gap-2"><span class="truncate">• ${escapeHtml(r.topic)}</span><span class="font-mono-code text-[#F85149] shrink-0">${r.pct}%</span></li>`).join("")
+        : `<li class="text-[#3FB950]">Excelente! Nenhum gap abaixo de 70% nesta rodada.</li>`;
 
+      // Sync review filter button visuals
+      document.querySelectorAll(".review-filter-btn").forEach(b => {
+        const active = b.dataset.reviewFilter === state.reviewFilter;
+        b.className = active
+          ? "review-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-[#EE0000] text-white cursor-pointer"
+          : "review-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-[#0D1117] border border-[#30363D] text-[#C9D1D9] cursor-pointer";
+      });
       renderReviewList();
     }
 
     function renderReviewList() {
       const container = document.getElementById("reviewListContainer");
       if (!container) return;
-      const rep = state.currentReport;
-      if (!rep || !Array.isArray(rep.answers) || rep.answers.length === 0) {
-        container.innerHTML = `<p class="text-xs text-[#8B949E] py-3 text-center">Nenhuma questão registrada neste relatório.</p>`;
+      const answers = Array.isArray(state.currentReport?.answers) ? state.currentReport.answers : [];
+      const filtered = answers.filter(a => state.reviewFilter === "all" || a.status === state.reviewFilter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-xs text-[#8B949E] py-4 text-center">Nenhuma questão encontrada neste filtro de revisão.</p>`;
         return;
       }
 
-      const filter = state.reviewFilter || "all";
-      const items = rep.answers.filter(a => filter === "all" || a.status === filter);
-      if (items.length === 0) {
-        container.innerHTML = `<p class="text-xs text-[#8B949E] py-3 text-center">Nenhuma questão corresponde ao filtro selecionado.</p>`;
-        return;
-      }
+      container.innerHTML = filtered.map((a, idx) => {
+        const statusMeta = {
+          correct: { label: "CORRETO (+1.0)", cls: "text-[#3FB950] border-[#3FB950]/40 bg-[#3FB950]/10" },
+          partial: { label: "PARCIAL (+0.5)", cls: "text-[#D29922] border-[#D29922]/40 bg-[#D29922]/10" },
+          skipped: { label: "PULADO (0)", cls: "text-[#8B949E] border-[#30363D] bg-[#161B22]" },
+          incorrect: { label: "INCORRETO (0)", cls: "text-[#F85149] border-[#F85149]/40 bg-[#F85149]/10" }
+        }[a.status] || { label: String(a.status || "").toUpperCase(), cls: "text-[#8B949E] border-[#30363D] bg-[#161B22]" };
 
-      container.innerHTML = items.map((a, idx) => {
-        const badgeCls =
-          a.status === "correct" ? "text-[#3FB950] border-[#3FB950]/40 bg-[#3FB950]/10" :
-          a.status === "partial" ? "text-[#D29922] border-[#D29922]/40 bg-[#D29922]/10" :
-          a.status === "skipped" ? "text-[#8B949E] border-[#30363D] bg-[#161B22]" :
-          "text-[#F85149] border-[#F85149]/40 bg-[#F85149]/10";
-        const statusLabel =
-          a.status === "correct" ? "CORRETO" :
-          a.status === "partial" ? "PARCIAL" :
-          a.status === "skipped" ? "PULADO" : "ERRO";
         return `
-          <div class="rounded-lg border border-[#30363D] bg-[#0D1117] p-3.5 space-y-1.5 text-xs">
+          <div class="rounded-lg border border-[#30363D] bg-[#0D1117] p-4 space-y-2 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-mono-code text-[#8B949E]">#${idx + 1}</span>
-                <span class="px-2 py-0.5 rounded border font-mono-code font-bold text-[10px] ${badgeCls}">${statusLabel} (+${a.score})</span>
+                <span class="px-2 py-0.5 rounded border font-mono-code font-bold text-[10px] ${statusMeta.cls}">${statusMeta.label}</span>
                 <span class="font-semibold text-[#58A6FF]">${escapeHtml(a.topic)}</span>
-                <span class="text-[#8B949E]">${escapeHtml(a.difficulty)}</span>
+                <span class="text-[#8B949E]">${escapeHtml(a.difficulty || "")}</span>
               </div>
-              <span class="font-mono-code text-[11px] text-[#8B949E]">${escapeHtml(a.questionId || "")}</span>
+              <span class="font-mono-code text-[#8B949E]">${escapeHtml(a.questionId || "")}</span>
             </div>
-            <p class="text-[#E6EDF3] leading-relaxed">${escapeHtml(a.question)}</p>
-            <div class="font-mono-code text-[11px] grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
+            <p class="text-[#E6EDF3] text-xs sm:text-sm leading-relaxed">${escapeHtml(a.question)}</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 font-mono-code text-[11px]">
               <div class="rounded bg-[#161B22] border border-[#30363D] px-2.5 py-1.5 break-all">
-                <span class="text-[#8B949E] font-sans text-[10px] uppercase block mb-0.5">Seu comando</span>
-                ${escapeHtml(a.userCmd || "(nenhum)")}
+                <span class="text-[#8B949E]">Seu comando:</span> <span class="text-[#E6EDF3]">${escapeHtml(a.userCmd || "(vazio)")}</span>
               </div>
-              <div class="rounded bg-[#161B22] border border-[#30363D] px-2.5 py-1.5 break-all text-[#3FB950]">
-                <span class="text-[#8B949E] font-sans text-[10px] uppercase block mb-0.5">Gabarito</span>
-                ${escapeHtml(a.expectedCommand)}
+              <div class="rounded bg-[#161B22] border border-[#30363D] px-2.5 py-1.5 break-all">
+                <span class="text-[#8B949E]">Gabarito:</span> <span class="text-[#3FB950]">${escapeHtml(a.expectedCommand)}</span>
               </div>
             </div>
+            ${a.feedback ? `<p class="text-[11px] text-[#C9D1D9] leading-relaxed"><strong class="text-[#58A6FF]">Explicação:</strong> ${escapeHtml(a.feedback)}</p>` : ""}
           </div>`;
       }).join("");
-    }
-
-    // =========================================================================
-    // 9B. RENDER RANKING TAB (LEADERBOARD MULTI-USUÁRIO)
-    // =========================================================================
-    function classifyPercent(pct) {
-      const performanceLabel = pct >= 70 ? "BOM" : pct >= 40 ? "RUIM" : "PÉSSIMO";
-      const marketLevel = pct >= 80 ? "AVANÇADO" : pct >= 50 ? "INTERMEDIÁRIO" : "BÁSICO";
-      return { performanceLabel, marketLevel };
-    }
-
-    function getFilteredRankingEntries() {
-      const period = document.getElementById("rankFilterPeriod")?.value || "ALL";
-      const diffFilter = document.getElementById("rankFilterDifficulty")?.value || "ALL";
-      const topicFilter = document.getElementById("rankFilterTopic")?.value || "ALL";
-      const nowMs = Date.now();
-      const cutoffMs = period === "7d" ? nowMs - 7 * 86400000 : period === "30d" ? nowMs - 30 * 86400000 : 0;
-
-      const entries = [];
-      state.historySessions.forEach(s => {
-        const dtMs = new Date(s.dateIso).getTime();
-        if (cutoffMs && (!Number.isFinite(dtMs) || dtMs < cutoffMs)) return;
-
-        if (topicFilter === "ALL" && diffFilter === "ALL") {
-          entries.push({
-            session: s,
-            userName: normalizeDisplayUser(s.userName),
-            score: Number(s.score || 0),
-            totalQuestions: Number(s.totalQuestions || 0),
-            percent: Number(s.percent || 0),
-            durationSec: Number(s.durationSec || 0),
-            performanceLabel: s.performanceLabel || classifyPercent(Number(s.percent || 0)).performanceLabel,
-            marketLevel: s.marketLevel || classifyPercent(Number(s.percent || 0)).marketLevel,
-            dateIso: s.dateIso
-          });
-          return;
-        }
-
-        // When filtering by topic and/or difficulty, compute exact metrics on matching answers
-        const answers = Array.isArray(s.answers) ? s.answers : [];
-        const matchedAnswers = answers.filter(a => {
-          if (topicFilter !== "ALL" && a.topic !== topicFilter) return false;
-          if (diffFilter !== "ALL" && a.difficulty !== diffFilter) return false;
-          return true;
-        });
-
-        if (matchedAnswers.length === 0) {
-          // Fallback if session had no detailed answers array but matched metadata
-          const diffOk = diffFilter === "ALL" || (s.difficultyFilter || "ALL") === diffFilter;
-          const topicOk = topicFilter === "ALL" || (s.topicFilter || "ALL") === topicFilter;
-          if (answers.length === 0 && diffOk && topicOk) {
-            entries.push({
-              session: s,
-              userName: normalizeDisplayUser(s.userName),
-              score: Number(s.score || 0),
-              totalQuestions: Number(s.totalQuestions || 0),
-              percent: Number(s.percent || 0),
-              durationSec: Number(s.durationSec || 0),
-              performanceLabel: s.performanceLabel || classifyPercent(Number(s.percent || 0)).performanceLabel,
-              marketLevel: s.marketLevel || classifyPercent(Number(s.percent || 0)).marketLevel,
-              dateIso: s.dateIso
-            });
-          }
-          return;
-        }
-
-        const sc = matchedAnswers.reduce((acc, a) => acc + Number(a.score || 0), 0);
-        const tot = matchedAnswers.length;
-        const pct = Math.round((sc / tot) * 100);
-        const cls = classifyPercent(pct);
-        entries.push({
-          session: s,
-          userName: normalizeDisplayUser(s.userName),
-          score: Number(sc.toFixed(1)),
-          totalQuestions: tot,
-          percent: pct,
-          durationSec: Number(s.durationSec || 0),
-          performanceLabel: cls.performanceLabel,
-          marketLevel: cls.marketLevel,
-          dateIso: s.dateIso
-        });
-      });
-
-      return entries;
-    }
-
-    function renderRankingTab() {
-      updateStorageStatusUI();
-      const sortBy = document.getElementById("rankSortBy")?.value || "bestPercent";
-      const entries = getFilteredRankingEntries();
-      const activeUserNorm = normalizeDisplayUser(state.userName).toLowerCase();
-
-      const podiumEl = document.getElementById("rankingPodiumContainer");
-      const tableEl = document.getElementById("rankingTableContainer");
-      const tableTitle = document.getElementById("rankingTableTitle");
-      const totalMeta = document.getElementById("rankingTotalMeta");
-      const myRankPosValue = document.getElementById("myRankPosValue");
-      const myRankPosSummary = document.getElementById("myRankPosSummary");
-
-      if (entries.length === 0) {
-        podiumEl.innerHTML = "";
-        tableTitle.textContent = state.rankingView === "users" ? "Classificação por Usuário" : "Top Simulados Individuais";
-        totalMeta.textContent = "0 registros";
-        myRankPosValue.textContent = "—";
-        myRankPosSummary.textContent = "Nenhum resultado para os filtros selecionados";
-        tableEl.innerHTML = `
-          <div class="p-8 text-center space-y-2">
-            <p class="text-sm font-semibold text-white">Nenhum simulado pontuado neste filtro</p>
-            <p class="text-xs text-[#8B949E]">Finalize um simulado ou ajuste os filtros de período, dificuldade ou assunto.</p>
-          </div>`;
-        return;
-      }
-
-      if (state.rankingView === "users") {
-        // Aggregate per user
-        const map = new Map();
-        entries.forEach(e => {
-          const key = e.userName.toLowerCase();
-          if (!map.has(key)) {
-            map.set(key, {
-              key,
-              userName: e.userName,
-              sessionsCount: 0,
-              totalPoints: 0,
-              totalQuestions: 0,
-              sumPercent: 0,
-              bestEntry: e,
-              lastDateIso: e.dateIso
-            });
-          }
-          const agg = map.get(key);
-          agg.sessionsCount += 1;
-          agg.totalPoints += e.score;
-          agg.totalQuestions += e.totalQuestions;
-          agg.sumPercent += e.percent;
-          if (new Date(e.dateIso) > new Date(agg.lastDateIso)) {
-            agg.lastDateIso = e.dateIso;
-            agg.userName = e.userName;
-          }
-          const b = agg.bestEntry;
-          if (
-            e.percent > b.percent ||
-            (e.percent === b.percent && e.score > b.score) ||
-            (e.percent === b.percent && e.score === b.score && e.totalQuestions > b.totalQuestions) ||
-            (e.percent === b.percent && e.score === b.score && e.totalQuestions === b.totalQuestions && e.durationSec < b.durationSec)
-          ) {
-            agg.bestEntry = e;
-          }
-        });
-
-        const rankedUsers = Array.from(map.values()).map(u => {
-          const avgPct = u.sessionsCount ? Math.round(u.sumPercent / u.sessionsCount) : 0;
-          return {
-            ...u,
-            totalPoints: Number(u.totalPoints.toFixed(1)),
-            avgPercent: avgPct,
-            bestPercent: u.bestEntry.percent,
-            bestScore: u.bestEntry.score,
-            bestTotal: u.bestEntry.totalQuestions,
-            bestTimeSec: u.bestEntry.durationSec,
-            bestPerfLabel: u.bestEntry.performanceLabel,
-            bestMarketLevel: u.bestEntry.marketLevel,
-            bestSession: u.bestEntry.session
-          };
-        });
-
-        rankedUsers.sort((a, b) => {
-          if (sortBy === "totalPoints") {
-            return b.totalPoints - a.totalPoints || b.avgPercent - a.avgPercent || b.sessionsCount - a.sessionsCount;
-          }
-          if (sortBy === "avgPercent") {
-            return b.avgPercent - a.avgPercent || b.totalQuestions - a.totalQuestions || b.bestPercent - a.bestPercent;
-          }
-          if (sortBy === "sessionsCount") {
-            return b.sessionsCount - a.sessionsCount || b.avgPercent - a.avgPercent || b.totalPoints - a.totalPoints;
-          }
-          return b.bestPercent - a.bestPercent || b.bestScore - a.bestScore || a.bestTimeSec - b.bestTimeSec || b.sessionsCount - a.sessionsCount;
-        });
-
-        tableTitle.textContent = "Classificação Geral por Usuário";
-        totalMeta.textContent = `${rankedUsers.length} usuário${rankedUsers.length > 1 ? "s" : ""} • ${entries.length} simulado${entries.length > 1 ? "s" : ""}`;
-
-        // Active user banner
-        const myIdx = rankedUsers.findIndex(u => u.key === activeUserNorm);
-        if (state.userName && myIdx >= 0) {
-          const me = rankedUsers[myIdx];
-          myRankPosValue.textContent = `#${myIdx + 1}`;
-          myRankPosSummary.textContent = `${me.userName} • Melhor: ${me.bestPercent}% • Total: ${me.totalPoints} pts`;
-        } else {
-          myRankPosValue.textContent = "—";
-          myRankPosSummary.textContent = state.userName ? `${state.userName} ainda não possui simulados neste filtro` : "Finalize um simulado para entrar no ranking";
-        }
-
-        // Podium Top 3
-        const podiumOrder = [
-          { idx: 0, medal: "🥇", border: "border-[#D29922]/70", bg: "from-[#D29922]/15 to-[#161B22]", text: "text-[#F2CC60]", orderCls: "order-1 md:order-2 md:pb-6" },
-          { idx: 1, medal: "🥈", border: "border-[#8B949E]/60", bg: "from-[#8B949E]/15 to-[#161B22]", text: "text-[#C9D1D9]", orderCls: "order-2 md:order-1" },
-          { idx: 2, medal: "🥉", border: "border-[#B87333]/60", bg: "from-[#B87333]/15 to-[#161B22]", text: "text-[#E3A06A]", orderCls: "order-3 md:order-3" }
-        ];
-        podiumEl.innerHTML = podiumOrder.map(slot => {
-          const u = rankedUsers[slot.idx];
-          if (!u) {
-            return `
-              <div class="${slot.orderCls} rounded-xl border border-dashed border-[#30363D] bg-[#0D1117]/60 p-5 text-center text-xs text-[#484F58]">
-                <div class="text-2xl mb-1 opacity-40">${slot.medal}</div>
-                <div>${slot.idx + 1}º lugar disponível</div>
-              </div>`;
-          }
-          const isMe = state.userName && u.key === activeUserNorm;
-          const perfCls = u.bestPerfLabel === "BOM" ? "text-[#3FB950]" : u.bestPerfLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]";
-          const metricLabel = sortBy === "totalPoints" ? `${u.totalPoints} pts` : sortBy === "avgPercent" ? `${u.avgPercent}% média` : sortBy === "sessionsCount" ? `${u.sessionsCount} sim.` : `${u.bestPercent}%`;
-          return `
-            <div class="${slot.orderCls} rounded-xl border ${slot.border} bg-gradient-to-b ${slot.bg} p-5 flex flex-col items-center text-center shadow-lg ${isMe ? "ring-2 ring-[#EE0000]/60" : ""}">
-              <div class="text-2xl mb-2">${slot.medal}</div>
-              <div class="w-12 h-12 rounded-full bg-[#0D1117] border ${slot.border} flex items-center justify-center font-mono-code font-bold text-sm text-white mb-2">
-                ${escapeHtml(getInitials(u.userName))}
-              </div>
-              <div class="flex items-center gap-1.5 max-w-full">
-                <span class="font-bold text-white text-sm sm:text-base truncate">${escapeHtml(u.userName)}</span>
-                ${isMe ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#EE0000]/20 text-[#FF6B6B] border border-[#EE0000]/40">Você</span>` : ""}
-              </div>
-              <div class="text-3xl font-extrabold font-mono-code ${slot.text} mt-1.5">${escapeHtml(metricLabel)}</div>
-              <div class="text-[11px] font-mono-code text-[#8B949E] mt-1">
-                Melhor: ${u.bestScore}/${u.bestTotal} • ⏱ ${formatTime(u.bestTimeSec)}
-              </div>
-              <div class="flex flex-wrap items-center justify-center gap-1.5 mt-3">
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] ${perfCls}">${escapeHtml(u.bestPerfLabel)}</span>
-                <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">${escapeHtml(u.bestMarketLevel)}</span>
-                <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#8B949E]">${u.sessionsCount} sim.</span>
-              </div>
-            </div>`;
-        }).join("");
-
-        // Table rows
-        tableEl.innerHTML = `
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-[#30363D] text-[10px] uppercase tracking-wider text-[#8B949E] bg-[#0D1117]/60">
-                <th class="py-3 px-4">Pos.</th>
-                <th class="py-3 px-4">Usuário</th>
-                <th class="py-3 px-4">Melhor Nota</th>
-                <th class="py-3 px-4">Média</th>
-                <th class="py-3 px-4">Pts. Totais</th>
-                <th class="py-3 px-4">Simulados</th>
-                <th class="py-3 px-4">Nível</th>
-                <th class="py-3 px-4">Performance</th>
-                <th class="py-3 px-4">Tempo</th>
-                <th class="py-3 px-4 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#30363D]/70">
-              ${rankedUsers.map((u, idx) => {
-                const posDisplay = idx === 0 ? "🥇 1º" : idx === 1 ? "🥈 2º" : idx === 2 ? "🥉 3º" : `#${idx + 1}`;
-                const isMe = state.userName && u.key === activeUserNorm;
-                const perfCls = u.bestPerfLabel === "BOM" ? "text-[#3FB950]" : u.bestPerfLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]";
-                return `
-                  <tr class="hover:bg-[#1C2128]/70 transition ${isMe ? "bg-[#EE0000]/5" : ""}">
-                    <td class="py-3 px-4 font-mono-code font-bold text-white whitespace-nowrap">${posDisplay}</td>
-                    <td class="py-3 px-4 whitespace-nowrap">
-                      <div class="flex items-center gap-2">
-                        <span class="font-semibold text-white">${escapeHtml(u.userName)}</span>
-                        ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#EE0000]/20 text-[#FF6B6B] border border-[#EE0000]/40">Você</span>` : ""}
-                      </div>
-                      <div class="text-[10px] text-[#8B949E]">Último: ${new Date(u.lastDateIso).toLocaleDateString("pt-BR")}</div>
-                    </td>
-                    <td class="py-3 px-4 font-mono-code font-bold text-[#3FB950] whitespace-nowrap">${u.bestPercent}% <span class="text-[#8B949E] font-normal">(${u.bestScore}/${u.bestTotal})</span></td>
-                    <td class="py-3 px-4 font-mono-code text-[#58A6FF] whitespace-nowrap">${u.avgPercent}%</td>
-                    <td class="py-3 px-4 font-mono-code text-[#E6EDF3] whitespace-nowrap">${u.totalPoints}</td>
-                    <td class="py-3 px-4 font-mono-code text-[#C9D1D9] whitespace-nowrap">${u.sessionsCount}</td>
-                    <td class="py-3 px-4 whitespace-nowrap"><span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">${escapeHtml(u.bestMarketLevel)}</span></td>
-                    <td class="py-3 px-4 font-bold whitespace-nowrap ${perfCls}">${escapeHtml(u.bestPerfLabel)}</td>
-                    <td class="py-3 px-4 font-mono-code text-[#8B949E] whitespace-nowrap">${formatTime(u.bestTimeSec)}</td>
-                    <td class="py-3 px-4 text-right whitespace-nowrap">
-                      <button type="button" data-view-user-history="${escapeHtml(u.userName)}" class="rank-view-hist-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
-                        Ver histórico
-                      </button>
-                    </td>
-                  </tr>`;
-              }).join("")}
-            </tbody>
-          </table>`;
-
-        tableEl.querySelectorAll(".rank-view-hist-btn").forEach(btn => {
-          btn.addEventListener("click", () => {
-            state.historyUserFilter = btn.dataset.viewUserHistory;
-            switchTab("historico");
-          });
-        });
-      } else {
-        // Individual Top Runs
-        const rankedRuns = [...entries].sort((a, b) => {
-          if (sortBy === "totalPoints") {
-            return b.score - a.score || b.percent - a.percent || a.durationSec - b.durationSec;
-          }
-          return b.percent - a.percent || b.score - a.score || b.totalQuestions - a.totalQuestions || a.durationSec - b.durationSec;
-        });
-
-        tableTitle.textContent = "Top Simulados Individuais";
-        totalMeta.textContent = `${rankedRuns.length} simulado${rankedRuns.length > 1 ? "s" : ""}`;
-
-        const myIdx = rankedRuns.findIndex(r => r.userName.toLowerCase() === activeUserNorm);
-        if (state.userName && myIdx >= 0) {
-          const mr = rankedRuns[myIdx];
-          myRankPosValue.textContent = `#${myIdx + 1}`;
-          myRankPosSummary.textContent = `Melhor rodada: ${mr.percent}% (${mr.score}/${mr.totalQuestions})`;
-        } else {
-          myRankPosValue.textContent = "—";
-          myRankPosSummary.textContent = "Nenhuma rodada sua neste filtro";
-        }
-
-        const podiumOrder = [
-          { idx: 0, medal: "🥇", border: "border-[#D29922]/70", bg: "from-[#D29922]/15 to-[#161B22]", text: "text-[#F2CC60]", orderCls: "order-1 md:order-2 md:pb-6" },
-          { idx: 1, medal: "🥈", border: "border-[#8B949E]/60", bg: "from-[#8B949E]/15 to-[#161B22]", text: "text-[#C9D1D9]", orderCls: "order-2 md:order-1" },
-          { idx: 2, medal: "🥉", border: "border-[#B87333]/60", bg: "from-[#B87333]/15 to-[#161B22]", text: "text-[#E3A06A]", orderCls: "order-3 md:order-3" }
-        ];
-        podiumEl.innerHTML = podiumOrder.map(slot => {
-          const r = rankedRuns[slot.idx];
-          if (!r) {
-            return `
-              <div class="${slot.orderCls} rounded-xl border border-dashed border-[#30363D] bg-[#0D1117]/60 p-5 text-center text-xs text-[#484F58]">
-                <div class="text-2xl mb-1 opacity-40">${slot.medal}</div>
-                <div>${slot.idx + 1}º lugar disponível</div>
-              </div>`;
-          }
-          const isMe = state.userName && r.userName.toLowerCase() === activeUserNorm;
-          const perfCls = r.performanceLabel === "BOM" ? "text-[#3FB950]" : r.performanceLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]";
-          return `
-            <div class="${slot.orderCls} rounded-xl border ${slot.border} bg-gradient-to-b ${slot.bg} p-5 flex flex-col items-center text-center shadow-lg ${isMe ? "ring-2 ring-[#EE0000]/60" : ""}">
-              <div class="text-2xl mb-2">${slot.medal}</div>
-              <div class="w-12 h-12 rounded-full bg-[#0D1117] border ${slot.border} flex items-center justify-center font-mono-code font-bold text-sm text-white mb-2">
-                ${escapeHtml(getInitials(r.userName))}
-              </div>
-              <div class="flex items-center gap-1.5 max-w-full">
-                <span class="font-bold text-white text-sm sm:text-base truncate">${escapeHtml(r.userName)}</span>
-                ${isMe ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#EE0000]/20 text-[#FF6B6B] border border-[#EE0000]/40">Você</span>` : ""}
-              </div>
-              <div class="text-3xl font-extrabold font-mono-code ${slot.text} mt-1.5">${r.percent}%</div>
-              <div class="text-[11px] font-mono-code text-[#8B949E] mt-1">${r.score}/${r.totalQuestions} • ⏱ ${formatTime(r.durationSec)}</div>
-              <div class="flex flex-wrap items-center justify-center gap-1.5 mt-3">
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] ${perfCls}">${escapeHtml(r.performanceLabel)}</span>
-                <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">${escapeHtml(r.marketLevel)}</span>
-              </div>
-            </div>`;
-        }).join("");
-
-        tableEl.innerHTML = `
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-[#30363D] text-[10px] uppercase tracking-wider text-[#8B949E] bg-[#0D1117]/60">
-                <th class="py-3 px-4">Pos.</th>
-                <th class="py-3 px-4">Usuário</th>
-                <th class="py-3 px-4">Pontuação</th>
-                <th class="py-3 px-4">Nível</th>
-                <th class="py-3 px-4">Performance</th>
-                <th class="py-3 px-4">Tempo</th>
-                <th class="py-3 px-4">Data</th>
-                <th class="py-3 px-4 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#30363D]/70">
-              ${rankedRuns.slice(0, 100).map((r, idx) => {
-                const posDisplay = idx === 0 ? "🥇 1º" : idx === 1 ? "🥈 2º" : idx === 2 ? "🥉 3º" : `#${idx + 1}`;
-                const isMe = state.userName && r.userName.toLowerCase() === activeUserNorm;
-                const perfCls = r.performanceLabel === "BOM" ? "text-[#3FB950]" : r.performanceLabel === "RUIM" ? "text-[#D29922]" : "text-[#F85149]";
-                return `
-                  <tr class="hover:bg-[#1C2128]/70 transition ${isMe ? "bg-[#EE0000]/5" : ""}">
-                    <td class="py-3 px-4 font-mono-code font-bold text-white whitespace-nowrap">${posDisplay}</td>
-                    <td class="py-3 px-4 whitespace-nowrap">
-                      <span class="font-semibold text-white">${escapeHtml(r.userName)}</span>
-                      ${isMe ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-[#EE0000]/20 text-[#FF6B6B] border border-[#EE0000]/40">Você</span>` : ""}
-                    </td>
-                    <td class="py-3 px-4 font-mono-code font-bold text-[#3FB950] whitespace-nowrap">${r.percent}% <span class="text-[#8B949E] font-normal">(${r.score}/${r.totalQuestions})</span></td>
-                    <td class="py-3 px-4 whitespace-nowrap"><span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">${escapeHtml(r.marketLevel)}</span></td>
-                    <td class="py-3 px-4 font-bold whitespace-nowrap ${perfCls}">${escapeHtml(r.performanceLabel)}</td>
-                    <td class="py-3 px-4 font-mono-code text-[#8B949E] whitespace-nowrap">${formatTime(r.durationSec)}</td>
-                    <td class="py-3 px-4 font-mono-code text-[#8B949E] whitespace-nowrap">${new Date(r.dateIso).toLocaleString("pt-BR")}</td>
-                    <td class="py-3 px-4 text-right whitespace-nowrap">
-                      <button type="button" data-open-rank-run="${idx}" class="rank-open-run-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
-                        Ver relatório
-                      </button>
-                    </td>
-                  </tr>`;
-              }).join("")}
-            </tbody>
-          </table>`;
-
-        tableEl.querySelectorAll(".rank-open-run-btn").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const idx = Number(btn.dataset.openRankRun);
-            state.currentReport = rankedRuns[idx].session;
-            renderReport(state.currentReport);
-            switchTab("relatorio");
-          });
-        });
-      }
     }
 
     // =========================================================================
@@ -6196,6 +6311,417 @@
             </div>
           </div>`;
       }).join("");
+    }
+
+    // =========================================================================
+    // 10B. RENDER RANKING TAB
+    // =========================================================================
+    function getEffectiveSessionMetrics(session, diffFilter, topicFilter) {
+      if (diffFilter === "ALL" && topicFilter === "ALL") {
+        return {
+          score: Number(session.score || 0),
+          total: Number(session.totalQuestions || 0),
+          percent: Number(session.percent || 0),
+          durationSec: Number(session.durationSec || 0),
+          marketLevel: session.marketLevel || classifyMarketLevel(Number(session.percent || 0)).label,
+          performanceLabel: session.performanceLabel || classifyPerformance(Number(session.percent || 0)).label,
+          rawSession: session
+        };
+      }
+
+      const answers = Array.isArray(session.answers) ? session.answers : [];
+      if (answers.length > 0) {
+        const matched = answers.filter(a =>
+          (diffFilter === "ALL" || a.difficulty === diffFilter) &&
+          (topicFilter === "ALL" || a.topic === topicFilter)
+        );
+        if (matched.length === 0) return null;
+        const effScore = matched.reduce((acc, a) => acc + Number(a.score || 0), 0);
+        const effTotal = matched.length;
+        const effPercent = Math.round((effScore / effTotal) * 100);
+        return {
+          score: effScore,
+          total: effTotal,
+          percent: effPercent,
+          durationSec: Number(session.durationSec || 0),
+          marketLevel: classifyMarketLevel(effPercent).label,
+          performanceLabel: classifyPerformance(effPercent).label,
+          rawSession: session
+        };
+      }
+
+      const matchesDiff = diffFilter === "ALL" || session.difficultyFilter === diffFilter;
+      const matchesTopic = topicFilter === "ALL" || session.topicFilter === topicFilter;
+      if (!matchesDiff || !matchesTopic) return null;
+
+      return {
+        score: Number(session.score || 0),
+        total: Number(session.totalQuestions || 0),
+        percent: Number(session.percent || 0),
+        durationSec: Number(session.durationSec || 0),
+        marketLevel: session.marketLevel || classifyMarketLevel(Number(session.percent || 0)).label,
+        performanceLabel: session.performanceLabel || classifyPerformance(Number(session.percent || 0)).label,
+        rawSession: session
+      };
+    }
+
+    function formatScoreValue(val) {
+      const n = Number(val || 0);
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    }
+
+    function renderRankingTab() {
+      updateStorageStatusUI();
+
+      const sortBy = document.getElementById("rankSortBy")?.value || "bestPercent";
+      const period = document.getElementById("rankFilterPeriod")?.value || "ALL";
+      const diffFilter = document.getElementById("rankFilterDifficulty")?.value || "ALL";
+      const topicFilter = document.getElementById("rankFilterTopic")?.value || "ALL";
+
+      const podiumEl = document.getElementById("rankingPodiumContainer");
+      const tableTitleEl = document.getElementById("rankingTableTitle");
+      const totalMetaEl = document.getElementById("rankingTotalMeta");
+      const tableContainer = document.getElementById("rankingTableContainer");
+      const myPosValEl = document.getElementById("myRankPosValue");
+      const myPosSumEl = document.getElementById("myRankPosSummary");
+      if (!podiumEl || !tableContainer) return;
+
+      const cutoff = period === "7d"
+        ? Date.now() - 7 * 86400000
+        : period === "30d"
+        ? Date.now() - 30 * 86400000
+        : 0;
+
+      const effectiveRuns = [];
+      state.historySessions.forEach(s => {
+        if (!s) return;
+        const ts = new Date(s.dateIso || 0).getTime();
+        if (cutoff && (!Number.isFinite(ts) || ts < cutoff)) return;
+        const metrics = getEffectiveSessionMetrics(s, diffFilter, topicFilter);
+        if (!metrics || metrics.total <= 0) return;
+        const rawName = s.userName ? String(s.userName).trim() : "";
+        effectiveRuns.push({
+          ...metrics,
+          rawUserName: rawName,
+          displayName: normalizeDisplayUser(rawName),
+          userKey: normalizeDisplayUser(rawName).toLowerCase(),
+          dateIso: s.dateIso || "",
+          batchSourceLabel: s.batchSourceLabel || "Banco Interno"
+        });
+      });
+
+      const activeUserKey = state.userName ? normalizeDisplayUser(state.userName).toLowerCase() : "";
+
+      if (state.rankingView === "users") {
+        const grouped = new Map();
+        effectiveRuns.forEach(run => {
+          let entry = grouped.get(run.userKey);
+          if (!entry) {
+            entry = {
+              userKey: run.userKey,
+              rawUserName: run.rawUserName,
+              displayName: run.displayName,
+              sessionsCount: 0,
+              totalPoints: 0,
+              totalQuestions: 0,
+              sumPercent: 0,
+              bestPercent: -1,
+              bestScore: 0,
+              bestTotal: 0,
+              bestDurationSec: Infinity,
+              bestMarketLevel: "BÁSICO",
+              bestPerfLabel: "PÉSSIMO",
+              lastDateIso: run.dateIso,
+              bestSession: run.rawSession
+            };
+            grouped.set(run.userKey, entry);
+          }
+          entry.sessionsCount += 1;
+          entry.totalPoints += run.score;
+          entry.totalQuestions += run.total;
+          entry.sumPercent += run.percent;
+          if (new Date(run.dateIso) > new Date(entry.lastDateIso)) {
+            entry.lastDateIso = run.dateIso;
+            entry.displayName = run.displayName;
+            entry.rawUserName = run.rawUserName;
+          }
+          const isBetter =
+            run.percent > entry.bestPercent ||
+            (run.percent === entry.bestPercent && run.score > entry.bestScore) ||
+            (run.percent === entry.bestPercent && run.score === entry.bestScore && run.durationSec < entry.bestDurationSec);
+          if (isBetter) {
+            entry.bestPercent = run.percent;
+            entry.bestScore = run.score;
+            entry.bestTotal = run.total;
+            entry.bestDurationSec = run.durationSec;
+            entry.bestMarketLevel = run.marketLevel;
+            entry.bestPerfLabel = run.performanceLabel;
+            entry.bestSession = run.rawSession;
+          }
+        });
+
+        const rows = Array.from(grouped.values()).map(r => ({
+          ...r,
+          avgPercent: Math.round(r.sumPercent / r.sessionsCount),
+          bestDurationSec: Number.isFinite(r.bestDurationSec) ? r.bestDurationSec : 0
+        }));
+
+        rows.sort((a, b) => {
+          if (sortBy === "totalPoints") {
+            return b.totalPoints - a.totalPoints || b.bestPercent - a.bestPercent || a.bestDurationSec - b.bestDurationSec;
+          }
+          if (sortBy === "avgPercent") {
+            return b.avgPercent - a.avgPercent || b.bestPercent - a.bestPercent || b.totalPoints - a.totalPoints;
+          }
+          if (sortBy === "sessionsCount") {
+            return b.sessionsCount - a.sessionsCount || b.bestPercent - a.bestPercent || b.totalPoints - a.totalPoints;
+          }
+          return b.bestPercent - a.bestPercent || b.totalPoints - a.totalPoints || b.avgPercent - a.avgPercent || a.bestDurationSec - b.bestDurationSec;
+        });
+
+        tableTitleEl.textContent = "Tabela de Classificação — Por Usuário (Melhor Marca)";
+        totalMetaEl.textContent = `${rows.length} participante(s)`;
+
+        // My position banner
+        const myIdx = activeUserKey ? rows.findIndex(r => r.userKey === activeUserKey) : -1;
+        if (myIdx >= 0) {
+          const me = rows[myIdx];
+          myPosValEl.textContent = `#${myIdx + 1}`;
+          myPosSumEl.textContent = `${me.bestPercent}% melhor • ${formatScoreValue(me.totalPoints)} pts • ${me.sessionsCount} simulado(s)`;
+        } else {
+          myPosValEl.textContent = "—";
+          myPosSumEl.textContent = rows.length ? "Sem registros seus neste filtro" : "Finalize um simulado para entrar no ranking";
+        }
+
+        // Empty state
+        if (rows.length === 0) {
+          podiumEl.innerHTML = "";
+          tableContainer.innerHTML = `<div class="p-8 text-center text-xs text-[#8B949E]">Nenhum participante encontrado para os filtros selecionados. Finalize um simulado para inaugurar o ranking!</div>`;
+          return;
+        }
+
+        // Podium Top 3
+        const podiumOrder = [
+          rows[1] ? { row: rows[1], pos: 2, medal: "🥈", accent: "#C9D1D9", bg: "border-[#8B949E]/40", heightClass: "md:min-h-[156px]" } : null,
+          rows[0] ? { row: rows[0], pos: 1, medal: "🥇", accent: "#D29922", bg: "border-[#D29922]/60 bg-gradient-to-b from-[#D29922]/10 to-[#161B22]", heightClass: "md:min-h-[184px]" } : null,
+          rows[2] ? { row: rows[2], pos: 3, medal: "🥉", accent: "#CD7F32", bg: "border-[#CD7F32]/50", heightClass: "md:min-h-[144px]" } : null
+        ].filter(Boolean);
+
+        podiumEl.innerHTML = podiumOrder.map(item => {
+          const { row, pos, medal, accent, bg, heightClass } = item;
+          const isMe = activeUserKey && row.userKey === activeUserKey;
+          const filterVal = row.rawUserName || "__UNKNOWN__";
+          return `
+            <div class="rounded-xl bg-[#161B22] border ${bg} p-4 flex flex-col justify-between gap-3 ${heightClass} ${pos === 1 ? "md:order-2 shadow-lg" : pos === 2 ? "md:order-1" : "md:order-3"}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-lg font-extrabold font-mono-code" style="color:${accent}">${medal} #${pos}</span>
+                ${isMe ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#3FB950]/15 text-[#3FB950] border border-[#3FB950]/40">VOCÊ</span>` : `<span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#0D1117] border border-[#30363D] text-[#58A6FF]">${escapeHtml(row.bestMarketLevel)}</span>`}
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-[#0D1117] border border-[#30363D] flex items-center justify-center text-xs font-bold font-mono-code shrink-0" style="color:${accent}">
+                  ${escapeHtml(getInitials(row.displayName))}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-white truncate">${escapeHtml(row.displayName)}</div>
+                  <div class="text-[11px] font-mono-code text-[#8B949E]">${row.sessionsCount} sim. • média ${row.avgPercent}%</div>
+                </div>
+              </div>
+              <div class="flex items-end justify-between gap-2 pt-2 border-t border-[#30363D]/70">
+                <div>
+                  <div class="text-xl font-extrabold font-mono-code" style="color:${accent}">${row.bestPercent}%</div>
+                  <div class="text-[10px] font-mono-code text-[#8B949E]">${formatScoreValue(row.totalPoints)} pts acum.</div>
+                </div>
+                <button type="button" data-rank-user="${escapeHtml(filterVal)}" class="rank-open-hist-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
+                  Histórico
+                </button>
+              </div>
+            </div>`;
+        }).join("");
+
+        // Table
+        tableContainer.innerHTML = `
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[#30363D] text-[10px] uppercase tracking-wider text-[#8B949E] bg-[#0D1117]/60">
+                <th class="py-3 px-4">Pos.</th>
+                <th class="py-3 px-4">Usuário</th>
+                <th class="py-3 px-4 text-right">Melhor Nota</th>
+                <th class="py-3 px-4 text-right">Pontos Acum.</th>
+                <th class="py-3 px-4 text-right">Média Geral</th>
+                <th class="py-3 px-4 text-right">Simulados</th>
+                <th class="py-3 px-4">Nível</th>
+                <th class="py-3 px-4 text-right">Ação</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#30363D]/60">
+              ${rows.map((r, i) => {
+                const pos = i + 1;
+                const medal = pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : `#${pos}`;
+                const isMe = activeUserKey && r.userKey === activeUserKey;
+                const lvlCls = r.bestMarketLevel === "AVANÇADO"
+                  ? "text-[#3FB950] border-[#3FB950]/40 bg-[#3FB950]/10"
+                  : r.bestMarketLevel === "INTERMEDIÁRIO"
+                  ? "text-[#58A6FF] border-[#58A6FF]/40 bg-[#58A6FF]/10"
+                  : "text-[#D29922] border-[#D29922]/40 bg-[#D29922]/10";
+                const filterVal = r.rawUserName || "__UNKNOWN__";
+                return `
+                  <tr class="${isMe ? "bg-[#3FB950]/5" : "hover:bg-[#1C2128]/60"} transition">
+                    <td class="py-3 px-4 font-mono-code font-bold text-[#E6EDF3] whitespace-nowrap">${medal}</td>
+                    <td class="py-3 px-4">
+                      <div class="flex items-center gap-2.5 min-w-[140px]">
+                        <span class="w-7 h-7 rounded-full bg-[#0D1117] border border-[#30363D] flex items-center justify-center text-[10px] font-mono-code font-bold text-[#58A6FF] shrink-0">${escapeHtml(getInitials(r.displayName))}</span>
+                        <span class="font-semibold text-white truncate max-w-[180px]">${escapeHtml(r.displayName)}</span>
+                        ${isMe ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#3FB950]/15 text-[#3FB950] border border-[#3FB950]/40">VOCÊ</span>` : ""}
+                      </div>
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono-code font-bold text-[#3FB950] whitespace-nowrap">${r.bestPercent}% <span class="text-[10px] text-[#8B949E] font-normal">(${formatScoreValue(r.bestScore)}/${r.bestTotal})</span></td>
+                    <td class="py-3 px-4 text-right font-mono-code text-[#E6EDF3] whitespace-nowrap">${formatScoreValue(r.totalPoints)}</td>
+                    <td class="py-3 px-4 text-right font-mono-code text-[#58A6FF] whitespace-nowrap">${r.avgPercent}%</td>
+                    <td class="py-3 px-4 text-right font-mono-code text-[#8B949E] whitespace-nowrap">${r.sessionsCount}</td>
+                    <td class="py-3 px-4 whitespace-nowrap"><span class="text-[10px] font-mono-code px-2 py-0.5 rounded border ${lvlCls}">${escapeHtml(r.bestMarketLevel)}</span></td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                      <button type="button" data-rank-user="${escapeHtml(filterVal)}" class="rank-open-hist-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
+                        Ver histórico
+                      </button>
+                    </td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+
+        document.querySelectorAll(".rank-open-hist-btn").forEach(btn => {
+          btn.onclick = () => {
+            state.historyUserFilter = btn.dataset.rankUser || "ALL";
+            switchTab("historico");
+          };
+        });
+      } else {
+        // Individual Runs view
+        const runs = [...effectiveRuns].sort((a, b) => {
+          if (sortBy === "totalPoints") {
+            return b.score - a.score || b.percent - a.percent || a.durationSec - b.durationSec;
+          }
+          if (sortBy === "sessionsCount") {
+            return b.total - a.total || b.percent - a.percent || a.durationSec - b.durationSec;
+          }
+          return b.percent - a.percent || b.score - a.score || a.durationSec - b.durationSec;
+        });
+
+        tableTitleEl.textContent = "Tabela de Classificação — Top Simulados Individuais";
+        totalMetaEl.textContent = `${runs.length} simulado(s)`;
+
+        const myRunIdx = activeUserKey ? runs.findIndex(r => r.userKey === activeUserKey) : -1;
+        if (myRunIdx >= 0) {
+          const bestMe = runs[myRunIdx];
+          myPosValEl.textContent = `#${myRunIdx + 1}`;
+          myPosSumEl.textContent = `${bestMe.percent}% (${formatScoreValue(bestMe.score)}/${bestMe.total}) • ⏱ ${formatTime(bestMe.durationSec)}`;
+        } else {
+          myPosValEl.textContent = "—";
+          myPosSumEl.textContent = runs.length ? "Sem simulados seus neste filtro" : "Finalize um simulado para entrar no ranking";
+        }
+
+        if (runs.length === 0) {
+          podiumEl.innerHTML = "";
+          tableContainer.innerHTML = `<div class="p-8 text-center text-xs text-[#8B949E]">Nenhum simulado encontrado para os filtros selecionados.</div>`;
+          return;
+        }
+
+        const podiumOrder = [
+          runs[1] ? { run: runs[1], idx: 1, pos: 2, medal: "🥈", accent: "#C9D1D9", bg: "border-[#8B949E]/40", heightClass: "md:min-h-[156px]" } : null,
+          runs[0] ? { run: runs[0], idx: 0, pos: 1, medal: "🥇", accent: "#D29922", bg: "border-[#D29922]/60 bg-gradient-to-b from-[#D29922]/10 to-[#161B22]", heightClass: "md:min-h-[184px]" } : null,
+          runs[2] ? { run: runs[2], idx: 2, pos: 3, medal: "🥉", accent: "#CD7F32", bg: "border-[#CD7F32]/50", heightClass: "md:min-h-[144px]" } : null
+        ].filter(Boolean);
+
+        podiumEl.innerHTML = podiumOrder.map(item => {
+          const { run, idx, pos, medal, accent, bg, heightClass } = item;
+          const isMe = activeUserKey && run.userKey === activeUserKey;
+          return `
+            <div class="rounded-xl bg-[#161B22] border ${bg} p-4 flex flex-col justify-between gap-3 ${heightClass} ${pos === 1 ? "md:order-2 shadow-lg" : pos === 2 ? "md:order-1" : "md:order-3"}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-lg font-extrabold font-mono-code" style="color:${accent}">${medal} #${pos}</span>
+                ${isMe ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#3FB950]/15 text-[#3FB950] border border-[#3FB950]/40">VOCÊ</span>` : `<span class="text-[10px] font-mono-code text-[#8B949E]">⏱ ${formatTime(run.durationSec)}</span>`}
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-[#0D1117] border border-[#30363D] flex items-center justify-center text-xs font-bold font-mono-code shrink-0" style="color:${accent}">
+                  ${escapeHtml(getInitials(run.displayName))}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-white truncate">${escapeHtml(run.displayName)}</div>
+                  <div class="text-[11px] text-[#8B949E]">${new Date(run.dateIso).toLocaleDateString("pt-BR")}</div>
+                </div>
+              </div>
+              <div class="flex items-end justify-between gap-2 pt-2 border-t border-[#30363D]/70">
+                <div>
+                  <div class="text-xl font-extrabold font-mono-code" style="color:${accent}">${run.percent}%</div>
+                  <div class="text-[10px] font-mono-code text-[#8B949E]">${formatScoreValue(run.score)} / ${run.total} qst</div>
+                </div>
+                <button type="button" data-rank-run="${idx}" class="rank-open-run-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
+                  Relatório
+                </button>
+              </div>
+            </div>`;
+        }).join("");
+
+        tableContainer.innerHTML = `
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[#30363D] text-[10px] uppercase tracking-wider text-[#8B949E] bg-[#0D1117]/60">
+                <th class="py-3 px-4">Pos.</th>
+                <th class="py-3 px-4">Usuário</th>
+                <th class="py-3 px-4 text-right">Nota</th>
+                <th class="py-3 px-4 text-right">Questões</th>
+                <th class="py-3 px-4 text-right">Tempo</th>
+                <th class="py-3 px-4">Nível</th>
+                <th class="py-3 px-4">Data</th>
+                <th class="py-3 px-4 text-right">Ação</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#30363D]/60">
+              ${runs.slice(0, 100).map((r, i) => {
+                const pos = i + 1;
+                const medal = pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : `#${pos}`;
+                const isMe = activeUserKey && r.userKey === activeUserKey;
+                const lvlCls = r.marketLevel === "AVANÇADO"
+                  ? "text-[#3FB950] border-[#3FB950]/40 bg-[#3FB950]/10"
+                  : r.marketLevel === "INTERMEDIÁRIO"
+                  ? "text-[#58A6FF] border-[#58A6FF]/40 bg-[#58A6FF]/10"
+                  : "text-[#D29922] border-[#D29922]/40 bg-[#D29922]/10";
+                return `
+                  <tr class="${isMe ? "bg-[#3FB950]/5" : "hover:bg-[#1C2128]/60"} transition">
+                    <td class="py-3 px-4 font-mono-code font-bold text-[#E6EDF3] whitespace-nowrap">${medal}</td>
+                    <td class="py-3 px-4">
+                      <div class="flex items-center gap-2.5 min-w-[140px]">
+                        <span class="w-7 h-7 rounded-full bg-[#0D1117] border border-[#30363D] flex items-center justify-center text-[10px] font-mono-code font-bold text-[#58A6FF] shrink-0">${escapeHtml(getInitials(r.displayName))}</span>
+                        <span class="font-semibold text-white truncate max-w-[180px]">${escapeHtml(r.displayName)}</span>
+                        ${isMe ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#3FB950]/15 text-[#3FB950] border border-[#3FB950]/40">VOCÊ</span>` : ""}
+                      </div>
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono-code font-bold text-[#3FB950] whitespace-nowrap">${r.percent}% <span class="text-[10px] text-[#8B949E] font-normal">(${formatScoreValue(r.score)} pts)</span></td>
+                    <td class="py-3 px-4 text-right font-mono-code text-[#8B949E] whitespace-nowrap">${r.total}</td>
+                    <td class="py-3 px-4 text-right font-mono-code text-[#E6EDF3] whitespace-nowrap">⏱ ${formatTime(r.durationSec)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap"><span class="text-[10px] font-mono-code px-2 py-0.5 rounded border ${lvlCls}">${escapeHtml(r.marketLevel)}</span></td>
+                    <td class="py-3 px-4 text-[#8B949E] whitespace-nowrap">${new Date(r.dateIso).toLocaleString("pt-BR")}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                      <button type="button" data-rank-run="${i}" class="rank-open-run-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#58A6FF] cursor-pointer">
+                        Ver relatório
+                      </button>
+                    </td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+
+        document.querySelectorAll(".rank-open-run-btn").forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.rankRun);
+            if (runs[idx]?.rawSession) {
+              state.currentReport = runs[idx].rawSession;
+              renderReport(state.currentReport);
+              switchTab("relatorio");
+            }
+          };
+        });
+      }
     }
 
     // =========================================================================
@@ -6430,14 +6956,57 @@
       document.getElementById("btnRankRefresh").addEventListener("click", async () => {
         const icon = document.getElementById("rankRefreshIcon");
         icon.classList.add("animate-spin");
-        if (state.usePublicFirestore) {
+        if (state.usePublicFirestore && state.user) {
+          await syncLocalSessionsToCloud(false);
           await fetchPublicSessions();
+          showToast("Ranking global e histórico sincronizados!", "success");
         } else {
           loadFromLocalStorage();
+          showToast("Modo local ativo — configure a nuvem para ver outros usuários.", "warning");
         }
         setTimeout(() => icon.classList.remove("animate-spin"), 450);
         renderRankingTab();
-        showToast("Ranking e histórico sincronizados!", "success");
+      });
+
+      // Cloud Config & Diagnostic Modal
+      document.getElementById("storageStatusBadge").addEventListener("click", openCloudConfigModal);
+      document.getElementById("btnOpenCloudConfigFromRanking").addEventListener("click", openCloudConfigModal);
+      document.getElementById("btnCloseCloudConfigModal").addEventListener("click", () => {
+        document.getElementById("cloudConfigModal").classList.add("hidden");
+      });
+      document.getElementById("cloudConfigModal").addEventListener("click", e => {
+        if (e.target.id === "cloudConfigModal") {
+          document.getElementById("cloudConfigModal").classList.add("hidden");
+        }
+      });
+      document.getElementById("btnCopyFirestoreRules").addEventListener("click", () => {
+        copyToClipboard(getFirestoreRulesText());
+      });
+      document.getElementById("cloudConfigForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        try {
+          const parsedCfg = parseFirebaseConfigText(document.getElementById("cloudConfigJsonInput").value);
+          const customAppId = document.getElementById("cloudAppIdInput").value.trim() || EXTERNAL_APP_ID;
+          localStorage.setItem(CLOUD_CONFIG_STORAGE_KEY, JSON.stringify({ config: parsedCfg, appId: customAppId }));
+          showToast("Testando conexão com o ranking global...", "info");
+          const ok = await initStorage(parsedCfg, customAppId);
+          if (ok && !state.cloudSyncError) {
+            showToast("Ranking global conectado com sucesso! Lembre-se de salvar o JSON no Secret FIREBASE_CONFIG do GitHub.", "success");
+          } else {
+            showToast(`Configuração salva, mas com aviso: ${state.cloudSyncError || "verifique as regras do Firestore."}`, "warning");
+          }
+        } catch (err) {
+          state.cloudSyncError = err.message || String(err);
+          updateCloudModalUI();
+          showToast(state.cloudSyncError, "error");
+        }
+      });
+      document.getElementById("btnSyncLocalToCloud").addEventListener("click", () => syncLocalSessionsToCloud(true));
+      document.getElementById("btnRemoveLocalCloudConfig").addEventListener("click", async () => {
+        localStorage.removeItem(CLOUD_CONFIG_STORAGE_KEY);
+        document.getElementById("cloudConfigJsonInput").value = "";
+        await initStorage();
+        showToast("Configuração local removida.", "info");
       });
 
       // Import JSON (merge histories from other browsers/users)
@@ -6460,15 +7029,29 @@
             state.historySessions = mergeAndSortSessions(state.historySessions, incoming);
             rebuildHistoryQuestionsFromSessions();
             saveToLocalStorage();
-            if (state.usePublicFirestore) {
-              for (const s of incoming) {
-                const norm = normalizeSessionData(s, s.id);
-                try {
-                  await setDoc(doc(getPublicSessionsCollection(), norm.id), serializeSessionForFirestore(norm));
-                } catch (err) {
-                  console.debug("Erro ao replicar sessão importada:", err?.message || err);
+            if (state.usePublicFirestore && state.user) {
+              try {
+                const publicCol = getPublicSessionsCollection();
+                const pubSnap = await getDocs(publicCol);
+                const pubSigs = new Set();
+                pubSnap.forEach(d => pubSigs.add(getSessionSignature(normalizeSessionData(d.data(), d.id))));
+                for (const s of incoming) {
+                  const norm = normalizeSessionData(s, s.id);
+                  if (!norm.dateIso || pubSigs.has(getSessionSignature(norm))) continue;
+                  try {
+                    const safeId = String(norm.id).replace(/\//g, "_");
+                    await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(norm));
+                    pubSigs.add(getSessionSignature(norm));
+                  } catch (err) {
+                    state.cloudSyncError = formatCloudError(err);
+                    console.debug("Erro ao replicar sessão importada:", err?.message || err);
+                  }
                 }
+              } catch (err) {
+                state.cloudSyncError = formatCloudError(err);
+                console.debug("Erro ao verificar duplicatas na nuvem:", err?.message || err);
               }
+              updateStorageStatusUI();
             }
             const added = state.historySessions.length - beforeCount;
             refreshSharedViewsIfVisible();
