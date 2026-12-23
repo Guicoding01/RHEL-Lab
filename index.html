@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RHEL 9 Lab — Treinador Interativo de Comandos</title>
+  <title> Linux Lab </title>
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -103,10 +103,9 @@
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">RHEL 9 Lab</h1>
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Linux Lab</h1>
               <span class="hidden sm:inline-flex text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-[#EE0000]/15 text-[#FF6B6B] border border-[#EE0000]/30 font-semibold">EL9</span>
             </div>
-            <p class="text-[11px] sm:text-xs text-[#8B949E]">Treinador Interativo de Comandos</p>
           </div>
         </div>
 
@@ -902,7 +901,7 @@
           <input
             id="cloudAppIdInput"
             type="text"
-            placeholder="rhel9-lab-default"
+            placeholder="rhel9-lab-ranking-limpo-20261223"
             class="w-full rounded-lg bg-[#0D1117] border border-[#30363D] px-3 py-2 font-mono-code text-xs text-[#E6EDF3] focus:outline-none focus:border-[#58A6FF]"
           />
         </div>
@@ -958,7 +957,10 @@
       appId: "1:946530233064:web:bcd2e04f03acf8c3a8375d",
       measurementId: "G-2ESV4Q1EFC"
     };
-    const EXTERNAL_APP_ID = "rhel9-lab-default";
+    // Ranking reiniciado: usa uma coleção Firestore nova e compartilhada.
+    // Os registros antigos permanecem preservados na coleção anterior,
+    // mas não são carregados neste ranking.
+    const EXTERNAL_APP_ID = "rhel9-lab-ranking-limpo-20261223";
     const CLOUD_CONFIG_STORAGE_KEY = "rhel9_lab_cloud_config_v1";
 
     // =========================================================================
@@ -988,7 +990,7 @@
       "Prioridade de Processos (nice/renice)"
     ];
 
-    const LOCAL_STORAGE_KEY = "rhel9_lab_history_v1";
+    const LOCAL_STORAGE_KEY = "rhel9_lab_history_clean_20261223_v2";
     const USER_STORAGE_KEY = "rhel9_lab_active_user_v1";
     const ACTIVE_SESSION_STORAGE_KEY = "rhel9_lab_active_session_v1";
 
@@ -4763,7 +4765,7 @@
         const config = parseFirebaseConfigText(cfgInput);
         const appId = (typeof parsed.appId === "string" && parsed.appId.trim())
           ? parsed.appId.trim()
-          : (EXTERNAL_APP_ID || "rhel9-lab-default");
+          : (EXTERNAL_APP_ID || "rhel9-lab-ranking-limpo-20261223");
         return { config, appId };
       } catch (_) {
         return null;
@@ -4802,14 +4804,14 @@
       // 2. Configuração global definida no próprio HTML publicado
       const injectedCfg = getBuildInjectedConfig();
       if (injectedCfg) {
-        return { config: injectedCfg, appId: EXTERNAL_APP_ID || "rhel9-lab-default", source: "external" };
+        return { config: injectedCfg, appId: EXTERNAL_APP_ID || "rhel9-lab-ranking-limpo-20261223", source: "external" };
       }
       // 3. Configuração salva manualmente neste navegador para teste rápido
       const localCfg = loadLocalCloudConfig();
       if (localCfg) {
         return { config: localCfg.config, appId: localCfg.appId, source: "local" };
       }
-      return { config: null, appId: EXTERNAL_APP_ID || "rhel9-lab-default", source: "none" };
+      return { config: null, appId: EXTERNAL_APP_ID || "rhel9-lab-ranking-limpo-20261223", source: "none" };
     }
 
     function formatCloudError(err) {
@@ -4838,7 +4840,7 @@
     }
 
     function getFirestoreRulesText() {
-      const id = state.appId || EXTERNAL_APP_ID || "rhel9-lab-default";
+      const id = state.appId || EXTERNAL_APP_ID || "rhel9-lab-ranking-limpo-20261223";
       return `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
