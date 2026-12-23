@@ -997,6 +997,7 @@
     ];
 
     const LOCAL_STORAGE_KEY = "rhel9_lab_history_clean_20261223_v2";
+    const HISTORY_RESET_MARKER_KEY = "rhel9_lab_history_reset_20261223";
     const USER_STORAGE_KEY = "rhel9_lab_active_user_v1";
     const ACTIVE_SESSION_STORAGE_KEY = "rhel9_lab_active_session_v1";
 
@@ -5116,28 +5117,6 @@ service cloud.firestore {
       return Array.from(names).sort((a, b) => a.localeCompare(b, "pt-BR"));
     }
 
-    function renderRecentUsersOnGate() {
-      const wrap = document.getElementById("gateRecentUsersWrap");
-      const container = document.getElementById("gateRecentUsers");
-      const names = getKnownUserNames();
-      if (!names.length) {
-        wrap.classList.add("hidden");
-        return;
-      }
-      wrap.classList.remove("hidden");
-      container.innerHTML = names.slice(0, 8).map(n => `
-        <button type="button" data-pick-user="${escapeHtml(n)}" class="pick-user-chip text-[11px] px-2.5 py-1 rounded-full bg-[#0D1117] border border-[#30363D] hover:border-[#58A6FF] text-[#C9D1D9] hover:text-white transition cursor-pointer">
-          ${escapeHtml(n)}
-        </button>`
-      ).join("");
-      container.querySelectorAll(".pick-user-chip").forEach(btn => {
-        btn.addEventListener("click", () => {
-          document.getElementById("gateUserNameInput").value = btn.dataset.pickUser;
-          document.getElementById("gateErrorMsg").classList.add("hidden");
-        });
-      });
-    }
-
     function openEntryGate(isInitial = false) {
       const modal = document.getElementById("entryGateModal");
       const input = document.getElementById("gateUserNameInput");
@@ -5150,7 +5129,6 @@ service cloud.firestore {
       document.getElementById("gateDifficultySelect").value = state.selectedDifficulty;
       document.getElementById("gateTopicSelect").value = state.selectedTopic;
       updateGateAvailability();
-      renderRecentUsersOnGate();
 
       const hasOngoingSession = !isInitial && state.userName && state.questions.length > 0;
       cancelBtn.classList.toggle("hidden", !hasOngoingSession);
@@ -5658,6 +5636,17 @@ service cloud.firestore {
           }
         } catch (err) {
           console.debug("Erro ao limpar Firestore:", err?.message || err);
+        }
+
+        if (state.usePublicFirestore) {
+          try {
+            const publicSnap = await getDocs(getPublicSessionsCollection());
+            for (const d of publicSnap.docs) {
+              await deleteDoc(doc(getPublicSessionsCollection(), d.id));
+            }
+          } catch (err) {
+            console.debug("Erro ao limpar ranking público:", err?.message || err);
+          }
         }
       }
       renderHistoryTab();
@@ -7611,6 +7600,10 @@ service cloud.firestore {
       populateFilterSelects();
       bindEvents();
       await initStorage();
+      if (!localStorage.getItem(HISTORY_RESET_MARKER_KEY)) {
+        await clearAllHistory();
+        localStorage.setItem(HISTORY_RESET_MARKER_KEY, new Date().toISOString());
+      }
       const savedSession = loadActiveSession();
       if (savedSession) {
         restoreActiveSession(savedSession);
