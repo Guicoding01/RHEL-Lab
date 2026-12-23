@@ -4502,6 +4502,8 @@
       appId: typeof __app_id !== "undefined" ? __app_id : EXTERNAL_APP_ID,
       firebaseProjectId: "",
       firebaseConfigSource: "none", // "env" | "external" | "local" | "none"
+      hasBuildInjectedConfig: false,
+      initRunId: 0,
       cloudSyncError: "",
       cloudWriteError: "",
       remoteSessionsCount: 0,
@@ -4697,6 +4699,9 @@
       let parsed = null;
       try {
         parsed = JSON.parse(text);
+        while (typeof parsed === "string") {
+          parsed = JSON.parse(parsed);
+        }
       } catch (_) {
         const start = text.indexOf("{");
         const end = text.lastIndexOf("}");
@@ -4704,7 +4709,8 @@
           throw new Error("Formato inválido. Cole o objeto contendo apiKey, authDomain e projectId.");
         }
         let body = text.slice(start, end + 1);
-        // Remove single-line comments while preserving URLs like https://
+        // Remove block comments and single-line comments while preserving URLs like https://
+        body = body.replace(/\/\*[\s\S]*?\*\//g, "");
         body = body.replace(/(^|[^:])\/\/.*$/gm, "$1");
         // Convert single-quoted values to double-quoted JSON strings
         body = body.replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, (_, inner) => `"${inner.replace(/"/g, '\\"')}"`);
@@ -4730,6 +4736,9 @@
       if (!clean.apiKey || !clean.projectId) {
         throw new Error("Campos obrigatórios ausentes: 'apiKey' e 'projectId'.");
       }
+      if (/(COLE_SUA_|COLE_SEU_|SEU_PROJETO|YOUR_)/i.test(`${clean.apiKey} ${clean.projectId} ${clean.appId || ""}`)) {
+        throw new Error("Substitua os valores de exemplo (COLE_SUA_... / SEU_PROJETO) pelas credenciais reais do Firebase Console.");
+      }
       return clean;
     }
 
@@ -4738,16 +4747,40 @@
         const raw = localStorage.getItem(CLOUD_CONFIG_STORAGE_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.config && parsed.config.apiKey && parsed.config.projectId) {
-          return {
-            config: parsed.config,
-            appId: (typeof parsed.appId === "string" && parsed.appId.trim()) ? parsed.appId.trim() : EXTERNAL_APP_ID
-          };
-        }
-      } catch (e) {
-        console.debug("Erro ao ler config local de nuvem:", e);
+        if (!parsed || !parsed.config) return null;
+        const cfgInput = typeof parsed.config === "string"
+          ? parsed.config
+          : JSON.stringify(parsed.config);
+        const config = parseFirebaseConfigText(cfgInput);
+        const appId = (typeof parsed.appId === "string" && parsed.appId.trim())
+          ? parsed.appId.trim()
+          : (EXTERNAL_APP_ID || "rhel9-lab-default");
+        return { config, appId };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function getBuildInjectedConfig() {
+      if (EXTERNAL_FIREBASE_CONFIG && typeof EXTERNAL_FIREBASE_CONFIG === "object") {
+        return parseFirebaseConfigText(JSON.stringify(EXTERNAL_FIREBASE_CONFIG));
+      }
+      if (typeof EXTERNAL_FIREBASE_CONFIG === "string" && EXTERNAL_FIREBASE_CONFIG.trim()) {
+        return parseFirebaseConfigText(EXTERNAL_FIREBASE_CONFIG);
       }
       return null;
+    }
+
+    function makeUniqueCloudDocId(rawId, existingIds) {
+      const sanitized = String(rawId || "").trim().replace(/\//g, "_");
+      if (sanitized && (!existingIds || !existingIds.has(sanitized))) {
+        return sanitized;
+      }
+      let candidate = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      while (existingIds && existingIds.has(candidate)) {
+        candidate = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      }
+      return candidate;
     }
 
     function resolveFirebaseConfig() {
@@ -4758,11 +4791,9 @@
         return { config: cfg, appId, source: "env" };
       }
       // 2. Configuração injetada pelo GitHub Actions ou definida diretamente em EXTERNAL_FIREBASE_CONFIG
-      if (EXTERNAL_FIREBASE_CONFIG && typeof EXTERNAL_FIREBASE_CONFIG === "object" && EXTERNAL_FIREBASE_CONFIG.apiKey && EXTERNAL_FIREBASE_CONFIG.projectId) {
-        return { config: EXTERNAL_FIREBASE_CONFIG, appId: EXTERNAL_APP_ID || "rhel9-lab-default", source: "external" };
-      }
-      if (typeof EXTERNAL_FIREBASE_CONFIG === "string" && EXTERNAL_FIREBASE_CONFIG.trim()) {
-        return { config: parseFirebaseConfigText(EXTERNAL_FIREBASE_CONFIG), appId: EXTERNAL_APP_ID || "rhel9-lab-default", source: "external" };
+      const injectedCfg = getBuildInjectedConfig();
+      if (injectedCfg) {
+        return { config: injectedCfg, appId: EXTERNAL_APP_ID || "rhel9-lab-default", source: "external" };
       }
       // 3. Configuração salva manualmente neste navegador para teste rápido
       const localCfg = loadLocalCloudConfig();
@@ -4837,7 +4868,13 @@ service cloud.firestore {
       if (rulesEl) rulesEl.textContent = getFirestoreRulesText();
 
       if (buildInjectedEl) {
-        if (isGlobalBuild) {
+        if (state.hasBuildInjectedConfig && isGlobalBuild) {
+          buildInjectedEl.textContent = "SIM (Global para todos)";
+          buildInjectedEl.className = "font-mono-code font-bold text-[#3FB950]";
+        } else if (state.hasBuildInjectedConfig && isLocalManual) {
+          buildInjectedEl.textContent = "SIM (teste manual sobreposto)";
+          buildInjectedEl.className = "font-mono-code font-bold text-[#58A6FF]";
+        } else if (isGlobalBuild) {
           buildInjectedEl.textContent = "SIM (Global para todos)";
           buildInjectedEl.className = "font-mono-code font-bold text-[#3FB950]";
         } else if (isLocalManual) {
@@ -4901,11 +4938,12 @@ service cloud.firestore {
       const localCfg = loadLocalCloudConfig();
       const input = document.getElementById("cloudConfigJsonInput");
       const appIdInput = document.getElementById("cloudAppIdInput");
-      if (input && !input.value.trim() && localCfg?.config) {
+      const isGlobal = state.firebaseConfigSource === "external" || state.firebaseConfigSource === "env";
+      if (input && !input.value.trim() && !isGlobal && localCfg?.config) {
         input.value = JSON.stringify(localCfg.config, null, 2);
       }
       if (appIdInput) {
-        appIdInput.value = localCfg?.appId || state.appId || EXTERNAL_APP_ID;
+        appIdInput.value = isGlobal ? (state.appId || EXTERNAL_APP_ID) : (localCfg?.appId || state.appId || EXTERNAL_APP_ID);
       }
       updateCloudModalUI();
       document.getElementById("cloudConfigModal").classList.remove("hidden");
@@ -5251,7 +5289,9 @@ service cloud.firestore {
         const publicCol = getPublicSessionsCollection();
         const pubSnap = await getDocs(publicCol);
         const pubSigs = new Set();
+        const pubIds = new Set();
         pubSnap.forEach(d => {
+          pubIds.add(d.id);
           pubSigs.add(getSessionSignature(normalizeSessionData(d.data(), d.id)));
         });
 
@@ -5259,10 +5299,13 @@ service cloud.firestore {
         let failed = 0;
         for (const s of state.historySessions) {
           const norm = normalizeSessionData(s, s.id);
-          if (pubSigs.has(getSessionSignature(norm))) continue;
+          const sig = getSessionSignature(norm);
+          if (pubSigs.has(sig)) continue;
+          const safeId = makeUniqueCloudDocId(norm.id, pubIds);
           try {
-            await setDoc(doc(publicCol, norm.id), serializeSessionForFirestore(norm));
-            pubSigs.add(getSessionSignature(norm));
+            await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(norm));
+            pubIds.add(safeId);
+            pubSigs.add(sig);
             uploaded += 1;
           } catch (err) {
             failed += 1;
@@ -5271,7 +5314,11 @@ service cloud.firestore {
           }
         }
         if (failed === 0) state.cloudWriteError = "";
-        updateStorageStatusUI();
+        if (uploaded > 0) {
+          await fetchPublicSessions();
+        } else {
+          updateStorageStatusUI();
+        }
         if (showFeedback) {
           if (failed > 0) {
             showToast(`${uploaded} enviada(s), ${failed} falha(s). ${state.cloudWriteError}`, "warning");
@@ -5293,6 +5340,9 @@ service cloud.firestore {
     }
 
     async function initStorage(overrideConfig = null, overrideAppId = null) {
+      const runId = ++state.initRunId;
+      let localAppInstance = null;
+
       // Load localStorage immediately so UI is instant
       loadFromLocalStorage();
       const storedUser = loadActiveUserName();
@@ -5304,11 +5354,13 @@ service cloud.firestore {
         state.unsubscribePublicSessions = null;
       }
       if (state.firebaseApp) {
-        try {
-          await deleteApp(state.firebaseApp);
-        } catch (_) {}
+        const oldApp = state.firebaseApp;
         state.firebaseApp = null;
+        try {
+          await deleteApp(oldApp);
+        } catch (_) {}
       }
+      if (runId !== state.initRunId) return false;
 
       state.db = null;
       state.auth = null;
@@ -5321,6 +5373,12 @@ service cloud.firestore {
       state.lastRemoteSyncAt = "";
 
       try {
+        try {
+          state.hasBuildInjectedConfig = Boolean(getBuildInjectedConfig());
+        } catch (_) {
+          state.hasBuildInjectedConfig = false;
+        }
+
         let resolved;
         if (overrideConfig) {
           resolved = {
@@ -5330,6 +5388,12 @@ service cloud.firestore {
           };
         } else {
           resolved = resolveFirebaseConfig();
+          // Clear stale manual config once the HTML already has build-injected config
+          if (resolved.source === "external") {
+            try {
+              localStorage.removeItem(CLOUD_CONFIG_STORAGE_KEY);
+            } catch (_) {}
+          }
         }
 
         state.firebaseConfigSource = resolved.source;
@@ -5337,17 +5401,25 @@ service cloud.firestore {
         state.firebaseProjectId = resolved.config?.projectId || "";
 
         if (resolved.config) {
-          const appName = `rhel9-lab-${Date.now()}`;
-          state.firebaseApp = initializeApp(resolved.config, appName);
-          state.auth = getAuth(state.firebaseApp);
-          state.db = getFirestore(state.firebaseApp);
+          const appName = `rhel9-lab-${Date.now()}-${runId}`;
+          localAppInstance = initializeApp(resolved.config, appName);
+          const localAuth = getAuth(localAppInstance);
+          const localDb = getFirestore(localAppInstance);
 
           if (resolved.source === "env" && typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-            await signInWithCustomToken(state.auth, __initial_auth_token);
+            await signInWithCustomToken(localAuth, __initial_auth_token);
           } else {
-            await signInAnonymously(state.auth);
+            await signInAnonymously(localAuth);
           }
-          state.user = state.auth.currentUser;
+          if (runId !== state.initRunId) {
+            try { await deleteApp(localAppInstance); } catch (_) {}
+            return false;
+          }
+
+          state.firebaseApp = localAppInstance;
+          state.auth = localAuth;
+          state.db = localDb;
+          state.user = localAuth.currentUser;
 
           if (state.user) {
             state.useFirestore = true;
@@ -5355,9 +5427,13 @@ service cloud.firestore {
             try {
               const publicCol = getPublicSessionsCollection();
               const pubSnap = await getDocs(publicCol);
+              if (runId !== state.initRunId) return false;
+
               const pubSessions = [];
               const pubSigs = new Set();
+              const pubIds = new Set();
               pubSnap.forEach(d => {
+                pubIds.add(d.id);
                 const s = normalizeSessionData(d.data(), d.id);
                 pubSessions.push(s);
                 pubSigs.add(getSessionSignature(s));
@@ -5367,15 +5443,19 @@ service cloud.firestore {
               state.remoteSessionsCount = pubSessions.length;
               state.lastRemoteSyncAt = new Date().toISOString();
 
-              // Upload any local sessions not yet present in the public collection
+              // Upload any local sessions not yet present in the public collection (avoiding ID collision updates)
               const localOnly = state.historySessions.filter(ls => ls && ls.dateIso && !pubSigs.has(getSessionSignature(ls)));
               state.historySessions = mergeAndSortSessions(state.historySessions, pubSessions);
 
               for (const ls of localOnly) {
+                if (runId !== state.initRunId) return false;
+                const sig = getSessionSignature(ls);
+                if (pubSigs.has(sig)) continue;
                 try {
-                  const safeId = String(ls.id || `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`).replace(/\//g, "_");
+                  const safeId = makeUniqueCloudDocId(ls.id, pubIds);
                   await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(ls));
-                  pubSigs.add(getSessionSignature(ls));
+                  pubIds.add(safeId);
+                  pubSigs.add(sig);
                 } catch (upErr) {
                   state.cloudWriteError = formatCloudError(upErr);
                   console.debug("Upload inicial para coleção pública bloqueado:", upErr?.message || upErr);
@@ -5385,20 +5465,24 @@ service cloud.firestore {
               // Also migrate any legacy private user sessions into public collection
               try {
                 const legacySnap = await getDocs(getLegacyUserSessionsCollection());
+                if (runId !== state.initRunId) return false;
+
                 const legacySessions = [];
                 legacySnap.forEach(d => legacySessions.push(normalizeSessionData(d.data(), d.id)));
                 if (legacySessions.length > 0) {
                   state.historySessions = mergeAndSortSessions(state.historySessions, legacySessions);
                   for (const ls of legacySessions) {
-                    if (!pubSigs.has(getSessionSignature(ls))) {
-                      try {
-                        const safeId = String(ls.id || `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`).replace(/\//g, "_");
-                        await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(ls));
-                        pubSigs.add(getSessionSignature(ls));
-                      } catch (migErr) {
-                        state.cloudWriteError = formatCloudError(migErr);
-                        console.debug("Migração para coleção pública ignorada:", migErr?.message || migErr);
-                      }
+                    if (runId !== state.initRunId) return false;
+                    const sig = getSessionSignature(ls);
+                    if (pubSigs.has(sig)) continue;
+                    try {
+                      const safeId = makeUniqueCloudDocId(ls.id, pubIds);
+                      await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(ls));
+                      pubIds.add(safeId);
+                      pubSigs.add(sig);
+                    } catch (migErr) {
+                      state.cloudWriteError = formatCloudError(migErr);
+                      console.debug("Migração para coleção pública ignorada:", migErr?.message || migErr);
                     }
                   }
                 }
@@ -5406,10 +5490,12 @@ service cloud.firestore {
                 console.debug("Sem coleção privada legada:", legErr?.message || legErr);
               }
 
+              if (runId !== state.initRunId) return false;
               rebuildHistoryQuestionsFromSessions();
               saveToLocalStorage();
               subscribePublicSessions();
             } catch (pubErr) {
+              if (runId !== state.initRunId) return false;
               state.cloudSyncError = formatCloudError(pubErr);
               console.debug("Fallback para coleção privada do usuário:", pubErr?.message || pubErr);
               state.usePublicFirestore = false;
@@ -5418,12 +5504,19 @@ service cloud.firestore {
           }
         }
       } catch (err) {
+        if (runId !== state.initRunId) {
+          if (localAppInstance) {
+            try { await deleteApp(localAppInstance); } catch (_) {}
+          }
+          return false;
+        }
         state.cloudSyncError = formatCloudError(err);
         console.debug("Firestore fallback to localStorage:", err?.message || err);
         state.useFirestore = false;
         state.usePublicFirestore = false;
       }
 
+      if (runId !== state.initRunId) return false;
       updateStorageStatusUI();
       refreshSharedViewsIfVisible();
       return state.usePublicFirestore;
@@ -5504,7 +5597,8 @@ service cloud.firestore {
         const payload = serializeSessionForFirestore(sessionRecord);
         if (state.usePublicFirestore) {
           try {
-            await setDoc(doc(getPublicSessionsCollection(), sessionRecord.id), payload);
+            const safeId = String(sessionRecord.id).replace(/\//g, "_");
+            await setDoc(doc(getPublicSessionsCollection(), safeId), payload);
             state.cloudWriteError = "";
             updateStorageStatusUI();
             return true;
@@ -6126,9 +6220,13 @@ service cloud.firestore {
       const pLabel = report.performanceLabel || classifyPerformance(report.percent).label;
       perfLabel.textContent = pLabel;
       perfSub.textContent = report.performanceSub || "Classificação: BOM (70%–100%), RUIM (40%–69%), PÉSSIMO (0%–39%).";
-      const perfColor = pLabel === "BOM" ? "#3FB950" : pLabel === "RUIM" ? "#D29922" : "#F85149";
-      perfCard.className = `rounded-xl bg-[#0D1117] border border-[${perfColor}]/40 p-5 flex flex-col justify-between`;
-      perfLabel.className = `text-3xl font-extrabold tracking-tight text-[${perfColor}]`;
+      const perfClasses = pLabel === "BOM"
+        ? { card: "border-[#3FB950]/40", text: "text-[#3FB950]" }
+        : pLabel === "RUIM"
+        ? { card: "border-[#D29922]/40", text: "text-[#D29922]" }
+        : { card: "border-[#F85149]/40", text: "text-[#F85149]" };
+      perfCard.className = `rounded-xl bg-[#0D1117] border ${perfClasses.card} p-5 flex flex-col justify-between`;
+      perfLabel.className = `text-3xl font-extrabold tracking-tight ${perfClasses.text}`;
 
       // Market level card
       const levelCard = document.getElementById("reportLevelCard");
@@ -6137,9 +6235,13 @@ service cloud.firestore {
       const mLabel = report.marketLevel || classifyMarketLevel(report.percent).label;
       levelLabel.textContent = mLabel;
       levelSub.textContent = report.marketSub || "Avaliação baseada nas competências práticas cobradas em vagas Linux/Red Hat.";
-      const levelColor = mLabel === "AVANÇADO" ? "#3FB950" : mLabel === "INTERMEDIÁRIO" ? "#58A6FF" : "#D29922";
-      levelCard.className = `rounded-xl bg-[#0D1117] border border-[${levelColor}]/40 p-5 flex flex-col justify-between`;
-      levelLabel.className = `text-3xl font-extrabold tracking-tight text-[${levelColor}]`;
+      const levelClasses = mLabel === "AVANÇADO"
+        ? { card: "border-[#3FB950]/40", text: "text-[#3FB950]" }
+        : mLabel === "INTERMEDIÁRIO"
+        ? { card: "border-[#58A6FF]/40", text: "text-[#58A6FF]" }
+        : { card: "border-[#D29922]/40", text: "text-[#D29922]" };
+      levelCard.className = `rounded-xl bg-[#0D1117] border ${levelClasses.card} p-5 flex flex-col justify-between`;
+      levelLabel.className = `text-3xl font-extrabold tracking-tight ${levelClasses.text}`;
 
       // Topic breakdown
       const byTopic = {};
@@ -7103,47 +7205,6 @@ service cloud.firestore {
         );
       });
 
-      // Cloud Config & Diagnostic Modal
-      document.getElementById("storageStatusBadge").addEventListener("click", openCloudConfigModal);
-      document.getElementById("btnOpenCloudConfigFromRanking").addEventListener("click", openCloudConfigModal);
-      document.getElementById("btnCloseCloudConfigModal").addEventListener("click", () => {
-        document.getElementById("cloudConfigModal").classList.add("hidden");
-      });
-      document.getElementById("cloudConfigModal").addEventListener("click", e => {
-        if (e.target.id === "cloudConfigModal") {
-          document.getElementById("cloudConfigModal").classList.add("hidden");
-        }
-      });
-      document.getElementById("btnCopyFirestoreRules").addEventListener("click", () => {
-        copyToClipboard(getFirestoreRulesText());
-      });
-      document.getElementById("cloudConfigForm").addEventListener("submit", async e => {
-        e.preventDefault();
-        try {
-          const parsedCfg = parseFirebaseConfigText(document.getElementById("cloudConfigJsonInput").value);
-          const customAppId = document.getElementById("cloudAppIdInput").value.trim() || EXTERNAL_APP_ID;
-          localStorage.setItem(CLOUD_CONFIG_STORAGE_KEY, JSON.stringify({ config: parsedCfg, appId: customAppId }));
-          showToast("Testando conexão com o ranking global...", "info");
-          const ok = await initStorage(parsedCfg, customAppId);
-          if (ok && !state.cloudSyncError) {
-            showToast("Ranking global conectado com sucesso! Lembre-se de salvar o JSON no Secret FIREBASE_CONFIG do GitHub.", "success");
-          } else {
-            showToast(`Configuração salva, mas com aviso: ${state.cloudSyncError || "verifique as regras do Firestore."}`, "warning");
-          }
-        } catch (err) {
-          state.cloudSyncError = err.message || String(err);
-          updateCloudModalUI();
-          showToast(state.cloudSyncError, "error");
-        }
-      });
-      document.getElementById("btnSyncLocalToCloud").addEventListener("click", () => syncLocalSessionsToCloud(true));
-      document.getElementById("btnRemoveLocalCloudConfig").addEventListener("click", async () => {
-        localStorage.removeItem(CLOUD_CONFIG_STORAGE_KEY);
-        document.getElementById("cloudConfigJsonInput").value = "";
-        await initStorage();
-        showToast("Configuração local removida.", "info");
-      });
-
       // Import JSON (merge histories from other browsers/users)
       document.getElementById("btnImportJson").addEventListener("click", () => {
         document.getElementById("importJsonInput").click();
@@ -7169,14 +7230,20 @@ service cloud.firestore {
                 const publicCol = getPublicSessionsCollection();
                 const pubSnap = await getDocs(publicCol);
                 const pubSigs = new Set();
-                pubSnap.forEach(d => pubSigs.add(getSessionSignature(normalizeSessionData(d.data(), d.id))));
+                const pubIds = new Set();
+                pubSnap.forEach(d => {
+                  pubIds.add(d.id);
+                  pubSigs.add(getSessionSignature(normalizeSessionData(d.data(), d.id)));
+                });
                 for (const s of incoming) {
                   const norm = normalizeSessionData(s, s.id);
-                  if (!norm.dateIso || pubSigs.has(getSessionSignature(norm))) continue;
+                  const sig = getSessionSignature(norm);
+                  if (!norm.dateIso || pubSigs.has(sig)) continue;
                   try {
-                    const safeId = String(norm.id).replace(/\//g, "_");
+                    const safeId = makeUniqueCloudDocId(norm.id, pubIds);
                     await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(norm));
-                    pubSigs.add(getSessionSignature(norm));
+                    pubIds.add(safeId);
+                    pubSigs.add(sig);
                   } catch (err) {
                     state.cloudWriteError = formatCloudError(err);
                     console.debug("Erro ao replicar sessão importada:", err?.message || err);
