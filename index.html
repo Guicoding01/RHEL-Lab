@@ -994,7 +994,7 @@
     ];
 
     const LOCAL_STORAGE_KEY = "rhel9_lab_history_clean_20261223_v2";
-    const HISTORY_RESET_MARKER_KEY = "rhel9_lab_history_reset_20261224_prod_v2";
+    const HISTORY_RESET_MARKER_KEY = "rhel9_lab_history_reset_20261224_prod_v3";
     const USER_STORAGE_KEY = "rhel9_lab_active_user_v1";
     const ACTIVE_SESSION_STORAGE_KEY = "rhel9_lab_active_session_v1";
 
@@ -7611,8 +7611,21 @@ service cloud.firestore {
       updateBankLabels();
       populateFilterSelects();
       bindEvents();
+
+      if (!localStorage.getItem(HISTORY_RESET_MARKER_KEY)) {
+        state.historySessions = [];
+        state.historyQuestions = [];
+        try {
+          localStorage.removeItem(LOCAL_STORAGE_KEY);
+          localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
+        } catch (_) {}
+        saveToLocalStorage();
+      }
+
       await initStorage();
-      await clearAllHistory();
+      if (!localStorage.getItem(HISTORY_RESET_MARKER_KEY)) {
+        await clearAllHistory();
+      }
       const savedSession = loadActiveSession();
       if (savedSession) {
         restoreActiveSession(savedSession);
