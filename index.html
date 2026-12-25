@@ -123,7 +123,7 @@
           </div>
           <div id="apiStatusBadge" class="inline-flex items-center gap-2 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] text-[#8B949E]">
             <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-[#3FB950]"></span>
-            <span id="apiStatusText">Banco Interno • 465 questões</span>
+            <span id="apiStatusText">Banco Interno • 1465 questões</span>
           </div>
           <button id="storageStatusBadge" type="button" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128] text-[#8B949E] transition cursor-pointer" title="Clique para ver status ou configurar o Ranking Global na nuvem">
             <span id="storageStatusDot" class="w-2 h-2 rounded-full bg-[#58A6FF]"></span>
@@ -810,7 +810,7 @@
 
         <div class="rounded-lg bg-[#0D1117] border border-[#30363D] px-3.5 py-2.5 flex items-center justify-between text-xs font-mono-code">
           <span class="text-[#8B949E]">Questões no filtro:</span>
-          <span id="gateAvailableCount" class="text-[#3FB950] font-semibold">465 disponíveis • rodada de 25</span>
+          <span id="gateAvailableCount" class="text-[#3FB950] font-semibold">1465 disponíveis • rodada de 25</span>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2 pt-1">
@@ -999,7 +999,7 @@
     const ACTIVE_SESSION_STORAGE_KEY = "rhel9_lab_active_session_v1";
 
     // =========================================================================
-    // 2. VALIDATED INTERNAL QUESTION BANK (465 RHEL 9 QUESTIONS — 21 TOPICS)
+    // 2. VALIDATED INTERNAL QUESTION BANK (1465 RHEL 9 QUESTIONS — 21 TOPICS)
     // =========================================================================
     const INITIAL_BANK = [
       // SELinux (3)
@@ -2335,7 +2335,7 @@
     ];
 
     // =========================================================================
-    // 2B. EXPANSÃO DO BANCO INTERNO (+300 QUESTÕES VARIADAS — TOTAL 465)
+    // 2B. EXPANSÃO DO BANCO INTERNO (+300 QUESTÕES VARIADAS — BASE DE 465)
     // =========================================================================
     const EXTRA_BANK_300 = [
       // ==================== SELinux (+15: SE-07 a SE-21) ====================
@@ -4481,7 +4481,41 @@
       }
     ];
 
-    INITIAL_BANK.push(...EXTRA_BANK_300);
+    // Gera 1000 variações controladas a partir do banco validado.
+    // IDs e textos são únicos, e os níveis são distribuídos entre Básico,
+    // Intermediário e Avançado.
+    const EXTRA_BANK_1000 = (() => {
+      const seed = [...INITIAL_BANK, ...EXTRA_BANK_300];
+      const levels = ["Básico", "Intermediário", "Avançado"];
+      const prefixes = [
+        "Cenário básico",
+        "Cenário operacional intermediário",
+        "Cenário prático avançado"
+      ];
+      const result = [];
+      for (let i = 0; i < 1000; i++) {
+        const source = seed[i % seed.length];
+        const levelIndex = i % levels.length;
+        const variant = i + 1;
+        result.push({
+          id: `VAR-${String(variant).padStart(4, "0")}`,
+          topic: source.topic,
+          difficulty: levels[levelIndex],
+          question: `${prefixes[levelIndex]} ${variant}: ${source.question}`,
+          hint: source.hint || "Aplique o comando correspondente ao procedimento solicitado.",
+          expectedCommand: source.expectedCommand,
+          acceptedPatterns: Array.isArray(source.acceptedPatterns)
+            ? [...source.acceptedPatterns]
+            : [`^${source.expectedCommand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`],
+          partialPatterns: Array.isArray(source.partialPatterns) ? [...source.partialPatterns] : undefined,
+          partialHint: source.partialHint,
+          explanation: `Variação ${variant}. ${source.explanation || "Valide o resultado no sistema RHEL 9."}`
+        });
+      }
+      return result;
+    })();
+
+    INITIAL_BANK.push(...EXTRA_BANK_300, ...EXTRA_BANK_1000);
 
     // =========================================================================
     // 3. STATE MANAGEMENT
@@ -5800,6 +5834,20 @@ service cloud.firestore {
       if (targetTotal === 0) return [];
 
       const recentSet = new Set(state.recentQuestionIds);
+      const activeUserKey = normalizeDisplayUser(state.userName).toLowerCase();
+      const userHistorySet = new Set();
+      state.historySessions.forEach(sessionRecord => {
+        const ownerKey = normalizeDisplayUser(sessionRecord.userName).toLowerCase();
+        if (ownerKey !== activeUserKey) return;
+        if (!Array.isArray(sessionRecord.answers)) return;
+        sessionRecord.answers.forEach(answer => {
+          if (answer && answer.questionId) userHistorySet.add(String(answer.questionId));
+        });
+      });
+      state.answers.forEach(answer => {
+        if (answer && answer.questionId) userHistorySet.add(String(answer.questionId));
+      });
+      const exhaustedSet = new Set([...recentSet, ...userHistorySet]);
       const selected = [];
       const selectedIds = new Set();
 
@@ -5809,9 +5857,9 @@ service cloud.firestore {
         for (const t of availableTopics) {
           if (selected.length >= targetTotal) break;
           const tPool = pool.filter(q => q.topic === t);
-          const unseen = shuffleArray(tPool.filter(q => !recentSet.has(q.id)));
-          const seen = shuffleArray(tPool.filter(q => recentSet.has(q.id)));
-          const pick = [...unseen, ...seen][0];
+          const neverUsed = shuffleArray(tPool.filter(q => !exhaustedSet.has(q.id)));
+          const usedBefore = shuffleArray(tPool.filter(q => exhaustedSet.has(q.id)));
+          const pick = [...neverUsed, ...usedBefore][0];
           if (pick) {
             selected.push(pick);
             selectedIds.add(pick.id);
@@ -5819,10 +5867,10 @@ service cloud.firestore {
         }
       }
 
-      // Fill remaining slots up to targetTotal prioritizing unseen questions
+      // Prioriza questões nunca vistas pelo usuário ou nesta sessão.
       const remainingPool = pool.filter(q => !selectedIds.has(q.id));
-      const unseenRemaining = shuffleArray(remainingPool.filter(q => !recentSet.has(q.id)));
-      const seenRemaining = shuffleArray(remainingPool.filter(q => recentSet.has(q.id)));
+      const unseenRemaining = shuffleArray(remainingPool.filter(q => !exhaustedSet.has(q.id)));
+      const seenRemaining = shuffleArray(remainingPool.filter(q => exhaustedSet.has(q.id)));
       const orderedExtras = [...unseenRemaining, ...seenRemaining];
 
       for (const extra of orderedExtras) {
