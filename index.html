@@ -994,7 +994,7 @@
     ];
 
     const LOCAL_STORAGE_KEY = "rhel9_lab_history_clean_20261223_v2";
-    const HISTORY_RESET_MARKER_KEY = "rhel9_lab_history_reset_20261224_prod_v1";
+    const HISTORY_RESET_MARKER_KEY = "rhel9_lab_history_reset_20261224_prod_v2";
     const USER_STORAGE_KEY = "rhel9_lab_active_user_v1";
     const ACTIVE_SESSION_STORAGE_KEY = "rhel9_lab_active_session_v1";
 
@@ -7614,7 +7614,6 @@ service cloud.firestore {
       await initStorage();
       if (!localStorage.getItem(HISTORY_RESET_MARKER_KEY)) {
         await clearAllHistory();
-        localStorage.setItem(HISTORY_RESET_MARKER_KEY, new Date().toISOString());
       }
       const savedSession = loadActiveSession();
       if (savedSession) {
