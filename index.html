@@ -994,7 +994,7 @@
     ];
 
     const LOCAL_STORAGE_KEY = "rhel9_lab_history_clean_20261223_v2";
-    const HISTORY_RESET_MARKER_KEY = "rhel9_lab_history_reset_20261224_v1";
+    const HISTORY_RESET_MARKER_KEY = "rhel9_lab_history_reset_20261224_prod_v1";
     const USER_STORAGE_KEY = "rhel9_lab_active_user_v1";
     const ACTIVE_SESSION_STORAGE_KEY = "rhel9_lab_active_session_v1";
 
@@ -5624,6 +5624,7 @@ service cloud.firestore {
       state.historyQuestions = [];
       saveToLocalStorage();
       updateHistoryNavCount();
+      let cloudClearFailed = false;
       try {
         localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
       } catch (_) {}
@@ -5635,6 +5636,7 @@ service cloud.firestore {
             await deleteDoc(doc(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions", d.id));
           }
         } catch (err) {
+          cloudClearFailed = true;
           console.debug("Erro ao limpar Firestore:", err?.message || err);
         }
 
@@ -5645,10 +5647,19 @@ service cloud.firestore {
               await deleteDoc(doc(getPublicSessionsCollection(), d.id));
             }
           } catch (err) {
+            cloudClearFailed = true;
             console.debug("Erro ao limpar ranking público:", err?.message || err);
           }
         }
       }
+      if (!cloudClearFailed) {
+        try {
+          localStorage.setItem(HISTORY_RESET_MARKER_KEY, new Date().toISOString());
+        } catch (_) {}
+      }
+      state.remoteSessionsCount = 0;
+      state.lastRemoteSyncAt = new Date().toISOString();
+      updateStorageStatusUI();
       renderHistoryTab();
       renderRankingTab();
       showToast("Histórico limpo com sucesso.", "success");
