@@ -7612,9 +7612,7 @@ service cloud.firestore {
       populateFilterSelects();
       bindEvents();
       await initStorage();
-      if (!localStorage.getItem(HISTORY_RESET_MARKER_KEY)) {
-        await clearAllHistory();
-      }
+      await clearAllHistory();
       const savedSession = loadActiveSession();
       if (savedSession) {
         restoreActiveSession(savedSession);
