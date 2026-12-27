@@ -748,7 +748,7 @@
     </div>
   </div>
 
-  <!-- ==================== ENTRY GATE MODAL (IDENTIFICAÇÃO DO USUÁRIO) ==================== -->
+  <!-- ==================== ENTRY GATE MODAL (AUTENTICAÇÃO DO USUÁRIO) ==================== -->
   <div id="entryGateModal" class="fixed inset-0 z-50 bg-[#0D1117]/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-[#161B22] border border-[#30363D] rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5 my-auto animate-fade-in">
       <!-- Brand Header -->
@@ -763,26 +763,41 @@
         </div>
         <div>
           <h2 class="text-xl font-bold text-white tracking-tight">RHEL 9 Lab</h2>
-          <p class="text-xs text-[#8B949E]">Identifique-se para registrar seu histórico e performance</p>
+          <p class="text-xs text-[#8B949E]">Entre com uma conta autorizada para acessar o laboratório e o ranking</p>
         </div>
       </div>
 
       <form id="entryGateForm" class="space-y-4">
-        <!-- Name Field -->
+        <!-- Login Field -->
         <div>
           <label for="gateUserNameInput" class="block text-xs font-semibold uppercase tracking-wider text-[#C9D1D9] mb-1.5">
-            Seu Nome <span class="text-[#F85149]">*</span>
+            Login / E-mail <span class="text-[#F85149]">*</span>
           </label>
           <input
             id="gateUserNameInput"
-            type="text"
+            type="email"
             required
-            maxlength="60"
-            autocomplete="name"
-            placeholder="Ex.: Maria Oliveira"
+            maxlength="254"
+            autocomplete="username"
+            placeholder="usuario@exemplo.com"
             class="w-full rounded-xl bg-[#0D1117] border border-[#30363D] px-4 py-3 text-sm text-white placeholder-[#484F58] focus:outline-none focus:border-[#EE0000] transition"
           />
           <p id="gateErrorMsg" class="hidden mt-1.5 text-xs text-[#F85149]"></p>
+        </div>
+
+        <div>
+          <label for="gatePasswordInput" class="block text-xs font-semibold uppercase tracking-wider text-[#C9D1D9] mb-1.5">
+            Senha <span class="text-[#F85149]">*</span>
+          </label>
+          <input
+            id="gatePasswordInput"
+            type="password"
+            required
+            minlength="6"
+            autocomplete="current-password"
+            placeholder="Senha da conta autorizada"
+            class="w-full rounded-xl bg-[#0D1117] border border-[#30363D] px-4 py-3 text-sm text-white placeholder-[#484F58] focus:outline-none focus:border-[#EE0000] transition"
+          />
         </div>
 
         <!-- Difficulty & Topic Selectors -->
@@ -831,7 +846,7 @@
         </div>
       </form>
       <p class="text-[11px] text-center text-[#8B949E]">
-        Seu nome será vinculado de forma persistente a cada simulado salvo no Histórico.
+        Apenas contas previamente autorizadas podem enviar pontuação ao ranking. O servidor valida as respostas antes de salvar.
       </p>
     </div>
   </div>
@@ -932,7 +947,7 @@
         </div>
         <pre id="firestoreRulesSnippet" class="rounded-lg bg-[#0D1117] border border-[#30363D] p-3 font-mono-code text-[11px] text-[#C9D1D9] overflow-x-auto leading-relaxed"></pre>
         <p class="text-[11px] text-[#8B949E]">
-          Lembre-se também de ativar <strong>Authentication → Sign-in method → Anônimo</strong> e incluir <code id="cloudCurrentHostHint" class="font-mono-code text-[#58A6FF]">seu-usuario.github.io</code> em <strong>Authorized domains</strong>.
+          Ative <strong>Authentication → Sign-in method → E-mail/senha</strong> e inclua <code id="cloudCurrentHostHint" class="font-mono-code text-[#58A6FF]">seu-usuario.github.io</code> em <strong>Authorized domains</strong>. O ranking exige Cloud Functions e regras Firestore implantadas.
         </p>
       </div>
     </div>
@@ -941,8 +956,9 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script type="module">
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, setDoc, getDocs, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js";
 
     // =========================================================================
     // 0. CONFIGURAÇÃO GLOBAL DO FIREBASE (ARQUIVO ÚNICO)
@@ -4523,6 +4539,9 @@
     const state = {
       activeTab: "simulado",
       userName: "",
+      authEmail: "",
+      authenticatedUid: "",
+      pendingSavedSession: null,
       sessionOwnerName: "",    // Dono da rodada em andamento (imune a troca de usuário no meio)
       selectedDifficulty: "ALL",
       selectedTopic: "ALL",
@@ -4670,7 +4689,7 @@
     }
 
     function getSessionSignature(s) {
-      const u = normalizeDisplayUser(s.userName).toLowerCase();
+      const u = s.ownerUid || normalizeDisplayUser(s.userName).toLowerCase();
       const d = s.dateIso || "";
       const sc = Number(s.score ?? 0);
       const tot = Number(s.totalQuestions ?? 0);
@@ -4827,18 +4846,6 @@
       return null;
     }
 
-    function makeUniqueCloudDocId(rawId, existingIds) {
-      const sanitized = String(rawId || "").trim().replace(/\//g, "_");
-      if (sanitized && (!existingIds || !existingIds.has(sanitized))) {
-        return sanitized;
-      }
-      let candidate = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      while (existingIds && existingIds.has(candidate)) {
-        candidate = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      }
-      return candidate;
-    }
-
     function resolveFirebaseConfig() {
       // 1. Ambiente do editor/preview
       if (typeof __firebase_config !== "undefined" && __firebase_config) {
@@ -4864,7 +4871,7 @@
       const msg = String(err?.message || err || "");
       const host = window.location.hostname || "seu-usuario.github.io";
       if (code === "auth/operation-not-allowed" || msg.includes("operation-not-allowed")) {
-        return "Login Anônimo desativado. No Firebase Console, acesse Authentication → Sign-in method e ative 'Anônimo'.";
+        return "Login por e-mail/senha desativado. No Firebase Console, acesse Authentication → Sign-in method e ative esse provedor.";
       }
       if (code === "auth/unauthorized-domain" || msg.includes("unauthorized-domain")) {
         return `Domínio "${host}" não autorizado. Adicione-o em Firebase Console → Authentication → Settings → Authorized domains.`;
@@ -4890,13 +4897,18 @@
 service cloud.firestore {
   match /databases/{database}/documents {
     match /artifacts/${id}/public/data/sessions/{sessionId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-                    && request.resource.data.ownerUid == request.auth.uid;
-      allow update, delete: if false;
+      allow read: if true;
+      allow write: if false;
     }
     match /artifacts/${id}/users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+    match /artifacts/${id}/private/data/allowedUsers/{userId} {
+      allow read, write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }`;
@@ -5157,7 +5169,8 @@ service cloud.firestore {
       const errEl = document.getElementById("gateErrorMsg");
 
       errEl.classList.add("hidden");
-      input.value = state.userName || loadActiveUserName() || "";
+      input.value = state.authEmail || "";
+      document.getElementById("gatePasswordInput").value = "";
       document.getElementById("gateDifficultySelect").value = state.selectedDifficulty;
       document.getElementById("gateTopicSelect").value = state.selectedTopic;
       updateGateAvailability();
@@ -5177,6 +5190,23 @@ service cloud.firestore {
       } catch (e) {
         return "";
       }
+    }
+
+    function formatAuthError(err) {
+      const code = String(err?.code || "");
+      if (code === "auth/invalid-credential" || code === "auth/user-not-found" || code === "auth/wrong-password") {
+        return "Login ou senha inválidos.";
+      }
+      if (code === "auth/too-many-requests") {
+        return "Muitas tentativas de login. Aguarde um pouco e tente novamente.";
+      }
+      if (code === "functions/not-found" || code === "functions/unavailable") {
+        return "O serviço seguro do ranking não está disponível. O administrador precisa implantar as Cloud Functions.";
+      }
+      if (code === "functions/permission-denied") {
+        return "Esta conta não foi autorizada pelo administrador para usar o ranking.";
+      }
+      return `Não foi possível autenticar: ${err?.message || String(err)}`;
     }
 
     function saveActiveUserName(name) {
@@ -5238,10 +5268,6 @@ service cloud.firestore {
     // =========================================================================
     function getPublicSessionsCollection() {
       return collection(state.db, "artifacts", state.appId, "public", "data", "sessions");
-    }
-
-    function getLegacyUserSessionsCollection() {
-      return collection(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions");
     }
 
     function refreshSharedViewsIfVisible() {
@@ -5312,64 +5338,10 @@ service cloud.firestore {
     }
 
     async function syncLocalSessionsToCloud(showFeedback = true) {
-      if (!state.usePublicFirestore || !state.db || !state.user) {
-        if (showFeedback) {
-          showToast("Nuvem pública desconectada. Configure a conexão antes de enviar sessões.", "warning");
-        }
-        return { uploaded: 0, failed: 0 };
+      if (showFeedback) {
+        showToast("O envio manual foi desativado. Apenas simulados validados pelo servidor entram no ranking.", "warning");
       }
-      try {
-        const publicCol = getPublicSessionsCollection();
-        const pubSnap = await getDocs(publicCol);
-        const pubSigs = new Set();
-        const pubIds = new Set();
-        pubSnap.forEach(d => {
-          pubIds.add(d.id);
-          pubSigs.add(getSessionSignature(normalizeSessionData(d.data(), d.id)));
-        });
-
-        let uploaded = 0;
-        let failed = 0;
-        for (const s of state.historySessions) {
-          const norm = normalizeSessionData(s, s.id);
-          const sig = getSessionSignature(norm);
-          if (pubSigs.has(sig)) continue;
-          const safeId = makeUniqueCloudDocId(norm.id, pubIds);
-          try {
-            await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(norm));
-            pubIds.add(safeId);
-            pubSigs.add(sig);
-            uploaded += 1;
-          } catch (err) {
-            failed += 1;
-            state.cloudWriteError = formatCloudError(err);
-            console.debug("Erro ao subir sessão local:", err?.message || err);
-          }
-        }
-        if (failed === 0) state.cloudWriteError = "";
-        if (uploaded > 0) {
-          await fetchPublicSessions();
-        } else {
-          updateStorageStatusUI();
-        }
-        if (showFeedback) {
-          if (failed > 0) {
-            showToast(`${uploaded} enviada(s), ${failed} falha(s). ${state.cloudWriteError}`, "warning");
-          } else if (uploaded > 0) {
-            showToast(`${uploaded} sessão(ões) local(is) publicada(s) no ranking global!`, "success");
-          } else {
-            showToast("Todas as sessões locais já estão sincronizadas na nuvem.", "info");
-          }
-        }
-        return { uploaded, failed };
-      } catch (err) {
-        state.cloudSyncError = formatCloudError(err);
-        updateStorageStatusUI();
-        if (showFeedback) {
-          showToast(`Falha ao sincronizar: ${state.cloudSyncError}`, "error");
-        }
-        return { uploaded: 0, failed: 1 };
-      }
+      return { uploaded: 0, failed: 0 };
     }
 
     async function initStorage(overrideConfig = null, overrideAppId = null) {
@@ -5439,102 +5411,11 @@ service cloud.firestore {
           const localAuth = getAuth(localAppInstance);
           const localDb = getFirestore(localAppInstance);
 
-          if (resolved.source === "env" && typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-            await signInWithCustomToken(localAuth, __initial_auth_token);
-          } else {
-            await signInAnonymously(localAuth);
-          }
-          if (runId !== state.initRunId) {
-            try { await deleteApp(localAppInstance); } catch (_) {}
-            return false;
-          }
-
           state.firebaseApp = localAppInstance;
           state.auth = localAuth;
           state.db = localDb;
-          state.user = localAuth.currentUser;
+          state.user = null;
 
-          if (state.user) {
-            state.useFirestore = true;
-            // Read shared public collection so ALL users see each other's history & ranking
-            try {
-              const publicCol = getPublicSessionsCollection();
-              const pubSnap = await getDocs(publicCol);
-              if (runId !== state.initRunId) return false;
-
-              const pubSessions = [];
-              const pubSigs = new Set();
-              const pubIds = new Set();
-              pubSnap.forEach(d => {
-                pubIds.add(d.id);
-                const s = normalizeSessionData(d.data(), d.id);
-                pubSessions.push(s);
-                pubSigs.add(getSessionSignature(s));
-              });
-
-              state.usePublicFirestore = true;
-              state.remoteSessionsCount = pubSessions.length;
-              state.lastRemoteSyncAt = new Date().toISOString();
-
-              // Upload any local sessions not yet present in the public collection (avoiding ID collision updates)
-              const localOnly = state.historySessions.filter(ls => ls && ls.dateIso && !pubSigs.has(getSessionSignature(ls)));
-              state.historySessions = mergeAndSortSessions(state.historySessions, pubSessions);
-
-              for (const ls of localOnly) {
-                if (runId !== state.initRunId) return false;
-                const sig = getSessionSignature(ls);
-                if (pubSigs.has(sig)) continue;
-                try {
-                  const safeId = makeUniqueCloudDocId(ls.id, pubIds);
-                  await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(ls));
-                  pubIds.add(safeId);
-                  pubSigs.add(sig);
-                } catch (upErr) {
-                  state.cloudWriteError = formatCloudError(upErr);
-                  console.debug("Upload inicial para coleção pública bloqueado:", upErr?.message || upErr);
-                }
-              }
-
-              // Also migrate any legacy private user sessions into public collection
-              try {
-                const legacySnap = await getDocs(getLegacyUserSessionsCollection());
-                if (runId !== state.initRunId) return false;
-
-                const legacySessions = [];
-                legacySnap.forEach(d => legacySessions.push(normalizeSessionData(d.data(), d.id)));
-                if (legacySessions.length > 0) {
-                  state.historySessions = mergeAndSortSessions(state.historySessions, legacySessions);
-                  for (const ls of legacySessions) {
-                    if (runId !== state.initRunId) return false;
-                    const sig = getSessionSignature(ls);
-                    if (pubSigs.has(sig)) continue;
-                    try {
-                      const safeId = makeUniqueCloudDocId(ls.id, pubIds);
-                      await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(ls));
-                      pubIds.add(safeId);
-                      pubSigs.add(sig);
-                    } catch (migErr) {
-                      state.cloudWriteError = formatCloudError(migErr);
-                      console.debug("Migração para coleção pública ignorada:", migErr?.message || migErr);
-                    }
-                  }
-                }
-              } catch (legErr) {
-                console.debug("Sem coleção privada legada:", legErr?.message || legErr);
-              }
-
-              if (runId !== state.initRunId) return false;
-              rebuildHistoryQuestionsFromSessions();
-              saveToLocalStorage();
-              subscribePublicSessions();
-            } catch (pubErr) {
-              if (runId !== state.initRunId) return false;
-              state.cloudSyncError = formatCloudError(pubErr);
-              console.debug("Fallback para coleção privada do usuário:", pubErr?.message || pubErr);
-              state.usePublicFirestore = false;
-              await loadFromFirestore();
-            }
-          }
         }
       } catch (err) {
         if (runId !== state.initRunId) {
@@ -5584,74 +5465,38 @@ service cloud.firestore {
       }
     }
 
-    function serializeSessionForFirestore(sessionRecord) {
-      return {
-        ownerUid: state.user?.uid || "",
-        userName: String(sessionRecord.userName || "Não identificado"),
-        dateIso: String(sessionRecord.dateIso || new Date().toISOString()),
-        score: Number.isFinite(Number(sessionRecord.score)) ? Number(sessionRecord.score) : 0,
-        totalQuestions: Number.isFinite(Number(sessionRecord.totalQuestions)) ? Number(sessionRecord.totalQuestions) : 0,
-        percent: Number.isFinite(Number(sessionRecord.percent)) ? Number(sessionRecord.percent) : 0,
-        performanceLabel: String(sessionRecord.performanceLabel || "PÉSSIMO"),
-        performanceSub: String(sessionRecord.performanceSub || ""),
-        marketLevel: String(sessionRecord.marketLevel || "BÁSICO"),
-        marketSub: String(sessionRecord.marketSub || ""),
-        difficultyFilter: String(sessionRecord.difficultyFilter || "ALL"),
-        topicFilter: String(sessionRecord.topicFilter || "ALL"),
-        durationSec: Number.isFinite(Number(sessionRecord.durationSec)) ? Number(sessionRecord.durationSec) : 0,
-        batchSourceLabel: String(sessionRecord.batchSourceLabel || ""),
-        weightedPercent: Number.isFinite(Number(sessionRecord.weightedPercent)) ? Number(sessionRecord.weightedPercent) : 0,
-        rankingPoints: Number.isFinite(Number(sessionRecord.rankingPoints)) ? Number(sessionRecord.rankingPoints) : 0,
-        autoArchived: Boolean(sessionRecord.autoArchived),
-        answersJson: JSON.stringify(Array.isArray(sessionRecord.answers) ? sessionRecord.answers : [])
-      };
-    }
-
-    async function loadFromFirestore() {
-      if (!state.useFirestore || !state.user) return;
-      try {
-        const snap = await getDocs(getLegacyUserSessionsCollection());
-        const loadedSessions = [];
-        snap.forEach(d => loadedSessions.push(normalizeSessionData(d.data(), d.id)));
-        if (loadedSessions.length > 0) {
-          state.historySessions = mergeAndSortSessions(state.historySessions, loadedSessions);
-          rebuildHistoryQuestionsFromSessions();
-          saveToLocalStorage();
-        }
-      } catch (err) {
-        console.debug("Erro ao carregar Firestore:", err?.message || err);
-      }
-    }
-
     async function persistSession(sessionRecord) {
-      state.historySessions = mergeAndSortSessions(state.historySessions, [sessionRecord]);
-      rebuildHistoryQuestionsFromSessions();
-      saveToLocalStorage();
-      updateHistoryNavCount();
-
-      if (state.useFirestore && state.user) {
-        const payload = serializeSessionForFirestore(sessionRecord);
-        if (state.usePublicFirestore) {
-          try {
-            const safeId = String(sessionRecord.id).replace(/\//g, "_");
-            await setDoc(doc(getPublicSessionsCollection(), safeId), payload);
-            state.cloudWriteError = "";
-            updateStorageStatusUI();
-            return true;
-          } catch (err) {
-            state.cloudWriteError = formatCloudError(err);
-            updateStorageStatusUI();
-            console.debug("Erro ao gravar na coleção pública, tentando privada:", err?.message || err);
-          }
-        }
-        try {
-          await addDoc(getLegacyUserSessionsCollection(), payload);
-        } catch (err) {
-          console.debug("Erro ao gravar sessão no Firestore:", err?.message || err);
-        }
-        return false;
+      if (!state.user || !state.firebaseApp) {
+        state.cloudWriteError = "Autentique-se antes de enviar o simulado.";
+        updateStorageStatusUI();
+        return null;
       }
-      return false;
+      try {
+        const submit = httpsCallable(getFunctions(state.firebaseApp), "submitSession");
+        const result = await submit({
+          answers: sessionRecord.answers.map(answer => ({
+            questionId: answer.questionId,
+            userCmd: answer.userCmd || ""
+          })),
+          difficultyFilter: sessionRecord.difficultyFilter || "ALL",
+          topicFilter: sessionRecord.topicFilter || "ALL",
+          autoArchived: Boolean(sessionRecord.autoArchived)
+        });
+        const verifiedSession = normalizeSessionData(result.data, result.data.id);
+        state.historySessions = mergeAndSortSessions(state.historySessions, [verifiedSession]);
+        rebuildHistoryQuestionsFromSessions();
+        saveToLocalStorage();
+        updateHistoryNavCount();
+        state.cloudWriteError = "";
+        updateStorageStatusUI();
+        refreshSharedViewsIfVisible();
+        return verifiedSession;
+      } catch (err) {
+        state.cloudWriteError = formatAuthError(err);
+        updateStorageStatusUI();
+        console.debug("Falha ao validar/gravar simulado no servidor:", err?.message || err);
+        return null;
+      }
     }
 
     async function clearAllHistory() {
@@ -5659,45 +5504,21 @@ service cloud.firestore {
       state.historyQuestions = [];
       saveToLocalStorage();
       updateHistoryNavCount();
-      let cloudClearFailed = false;
       try {
         localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
       } catch (_) {}
 
-      if (state.useFirestore && state.user) {
-        try {
-          const snap = await getDocs(getLegacyUserSessionsCollection());
-          for (const d of snap.docs) {
-            await deleteDoc(doc(state.db, "artifacts", state.appId, "users", state.user.uid, "sessions", d.id));
-          }
-        } catch (err) {
-          cloudClearFailed = true;
-          console.debug("Erro ao limpar Firestore:", err?.message || err);
-        }
-
-        if (state.usePublicFirestore) {
-          try {
-            const publicSnap = await getDocs(getPublicSessionsCollection());
-            for (const d of publicSnap.docs) {
-              await deleteDoc(doc(getPublicSessionsCollection(), d.id));
-            }
-          } catch (err) {
-            cloudClearFailed = true;
-            console.debug("Erro ao limpar ranking público:", err?.message || err);
-          }
-        }
+      try {
+        localStorage.setItem(HISTORY_RESET_MARKER_KEY, new Date().toISOString());
+      } catch (_) {}
+      if (state.usePublicFirestore) {
+        await fetchPublicSessions();
       }
-      if (!cloudClearFailed) {
-        try {
-          localStorage.setItem(HISTORY_RESET_MARKER_KEY, new Date().toISOString());
-        } catch (_) {}
-      }
-      state.remoteSessionsCount = 0;
       state.lastRemoteSyncAt = new Date().toISOString();
       updateStorageStatusUI();
       renderHistoryTab();
       renderRankingTab();
-      showToast("Histórico limpo com sucesso.", "success");
+      showToast("Histórico local limpo. Registros já confirmados no ranking global não foram removidos.", "info");
     }
 
     function updateHistoryNavCount() {
@@ -5718,6 +5539,7 @@ service cloud.firestore {
         const payload = {
           version: 2,
           userName: state.userName,
+          authUid: state.authenticatedUid || "",
           sessionOwnerName: state.sessionOwnerName || state.userName,
           selectedDifficulty: state.selectedDifficulty,
           selectedTopic: state.selectedTopic,
@@ -5770,6 +5592,8 @@ service cloud.firestore {
 
     function restoreActiveSession(saved) {
       state.userName = String(saved.userName).trim();
+      state.authEmail = state.user?.email || "";
+      state.authenticatedUid = state.user?.uid || "";
       if (!loadActiveUserName()) saveActiveUserName(state.userName);
       state.sessionOwnerName = String(saved.sessionOwnerName || saved.userName).trim();
 
@@ -6307,7 +6131,11 @@ service cloud.firestore {
       state.sessionFinished = true;
       state.awaitingNext = false;
       if (state.timerInterval) clearInterval(state.timerInterval);
-      persistSession(record);
+      persistSession(record).then(verifiedSession => {
+        if (!verifiedSession) {
+          showToast(`O simulado anterior não foi aceito no ranking: ${state.cloudWriteError || "falha na validação do servidor."}`, "warning");
+        }
+      });
       refreshSharedViewsIfVisible();
       return record;
     }
@@ -6333,16 +6161,16 @@ service cloud.firestore {
         false
       );
 
-      state.currentReport = sessionRecord;
-      const syncedGlobally = await persistSession(sessionRecord);
+      const verifiedSession = await persistSession(sessionRecord);
+      state.currentReport = verifiedSession || sessionRecord;
       refreshSharedViewsIfVisible();
-      renderReport(sessionRecord);
+      renderReport(state.currentReport);
       switchTab("relatorio");
       saveActiveSession();
-      if (state.usePublicFirestore && !syncedGlobally) {
-        showToast("Simulado salvo localmente, mas houve erro ao enviar para o ranking global. Clique no status da nuvem.", "warning");
+      if (!verifiedSession) {
+        showToast(`Relatório local gerado, mas não entrou no ranking: ${state.cloudWriteError || "validação do servidor indisponível."}`, "warning");
       } else {
-        showToast("Simulado finalizado! Novo registro gerado no Relatório, Histórico e Ranking.", "success");
+        showToast("Simulado validado pelo servidor e registrado no Histórico e Ranking.", "success");
       }
     }
 
@@ -6756,7 +6584,7 @@ service cloud.firestore {
     // Validação de ranking por faixa de dificuldade + métricas ponderadas.
     // Retorna null quando a rodada não possui questões da faixa/tópico selecionados.
     function getEffectiveSessionMetrics(session, diffFilter, topicFilter) {
-      if (!session) return null;
+      if (!session || session.serverValidated !== true) return null;
       const allAnswers = Array.isArray(session.answers) ? session.answers.filter(a => a && typeof a === "object") : [];
 
       // Registro legado sem respostas detalhadas: participa apenas se o filtro casar com a rodada
@@ -6892,7 +6720,7 @@ service cloud.firestore {
           ...metrics,
           rawUserName: rawName,
           displayName: normalizeDisplayUser(rawName),
-          userKey: normalizeDisplayUser(rawName).toLowerCase(),
+          userKey: s.ownerUid || normalizeDisplayUser(rawName).toLowerCase(),
           dateIso: s.dateIso || "",
           batchSourceLabel: s.batchSourceLabel || "Banco Interno"
         });
@@ -6910,7 +6738,7 @@ service cloud.firestore {
         }
       }
 
-      const activeUserKey = state.userName ? normalizeDisplayUser(state.userName).toLowerCase() : "";
+      const activeUserKey = state.user?.uid || (state.userName ? normalizeDisplayUser(state.userName).toLowerCase() : "");
 
       if (state.rankingView === "users") {
         const grouped = new Map();
@@ -7404,15 +7232,16 @@ service cloud.firestore {
       safeAddListener("gateDifficultySelect", "change", updateGateAvailability);
       safeAddListener("gateTopicSelect", "change", updateGateAvailability);
 
-      safeAddListener("entryGateForm", "submit", e => {
+      safeAddListener("entryGateForm", "submit", async e => {
         e.preventDefault();
-        const nameInput = document.getElementById("gateUserNameInput");
+        const loginInput = document.getElementById("gateUserNameInput");
+        const passwordInput = document.getElementById("gatePasswordInput");
         const errEl = document.getElementById("gateErrorMsg");
-        const cleanName = nameInput.value.trim().replace(/\s+/g, " ");
-        if (cleanName.length < 2) {
-          errEl.textContent = "Informe um nome válido (pelo menos 2 caracteres) para continuar.";
+        const email = loginInput.value.trim().toLowerCase();
+        const password = passwordInput.value;
+        if (!email || !password) {
+          errEl.textContent = "Informe o login/e-mail e a senha da conta autorizada.";
           errEl.classList.remove("hidden");
-          nameInput.focus();
           return;
         }
 
@@ -7424,16 +7253,65 @@ service cloud.firestore {
           return;
         }
 
+        const submitBtn = document.getElementById("btnEnterSystem");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Autenticando...";
         errEl.classList.add("hidden");
-        state.userName = cleanName;
-        saveActiveUserName(cleanName);
-        state.selectedDifficulty = chosenDiff;
-        state.selectedTopic = chosenTopic;
-        document.getElementById("entryGateModal").classList.add("hidden");
-        updateHeaderUserUI();
+        try {
+          if (!state.auth || !state.firebaseApp) {
+            throw new Error("Firebase Authentication não foi inicializado.");
+          }
+          const credential = await signInWithEmailAndPassword(state.auth, email, password);
+          state.user = credential.user;
+          state.authEmail = credential.user.email || email;
+          await httpsCallable(getFunctions(state.firebaseApp), "authorizeAccount")({});
+          state.useFirestore = true;
+          state.usePublicFirestore = true;
+          if (await fetchPublicSessions()) {
+            subscribePublicSessions();
+          } else {
+            state.usePublicFirestore = false;
+          }
 
-        if (startSession()) {
-          showToast(`Bem-vindo(a), ${cleanName}! Rodada com ${state.questions.length} questões pronta.`, "success");
+          if (state.authenticatedUid && state.authenticatedUid !== credential.user.uid) {
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            state.questions = [];
+            state.answers = [];
+            state.currentIndex = 0;
+            state.sessionFinished = false;
+            state.awaitingNext = false;
+            localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
+          }
+          state.authenticatedUid = credential.user.uid;
+          state.userName = state.authEmail.split("@")[0];
+          saveActiveUserName(state.userName);
+          passwordInput.value = "";
+
+          const pending = state.pendingSavedSession;
+          state.pendingSavedSession = null;
+          if (pending && pending.authUid === state.user.uid) {
+            restoreActiveSession(pending);
+            return;
+          }
+          if (pending) localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
+
+          state.selectedDifficulty = chosenDiff;
+          state.selectedTopic = chosenTopic;
+          document.getElementById("entryGateModal").classList.add("hidden");
+          updateHeaderUserUI();
+          if (startSession()) {
+            showToast(`Autenticado como ${state.userName}. Simulado com ${state.questions.length} questões iniciado.`, "success");
+          }
+        } catch (err) {
+          state.user = null;
+          state.useFirestore = false;
+          state.usePublicFirestore = false;
+          errEl.textContent = formatAuthError(err);
+          errEl.classList.remove("hidden");
+          passwordInput.focus();
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = state.questions.length > 0 ? "Iniciar Novo Simulado →" : "Entrar e Iniciar Simulado →";
         }
       });
 
@@ -7532,14 +7410,11 @@ service cloud.firestore {
         const icon = document.getElementById("rankRefreshIcon");
         icon.classList.add("animate-spin");
         if (state.usePublicFirestore && state.user) {
-          const uploadRes = await syncLocalSessionsToCloud(false);
-          await fetchPublicSessions();
-          if (uploadRes.failed > 0 || state.cloudWriteError) {
-            showToast(`Erro ao gravar na nuvem: ${state.cloudWriteError}`, "warning");
-          } else if (state.cloudSyncError) {
+          const loaded = await fetchPublicSessions();
+          if (!loaded || state.cloudSyncError) {
             showToast(`Erro ao ler da nuvem: ${state.cloudSyncError}`, "warning");
           } else {
-            showToast("Ranking global e histórico sincronizados!", "success");
+            showToast("Ranking global atualizado!", "success");
           }
         } else {
           loadFromLocalStorage();
@@ -7569,13 +7444,10 @@ service cloud.firestore {
           const parsedCfg = parseFirebaseConfigText(document.getElementById("cloudConfigJsonInput").value);
           const customAppId = document.getElementById("cloudAppIdInput").value.trim() || EXTERNAL_APP_ID;
           localStorage.setItem(CLOUD_CONFIG_STORAGE_KEY, JSON.stringify({ config: parsedCfg, appId: customAppId }));
-          showToast("Testando conexão com o ranking global...", "info");
-          const ok = await initStorage(parsedCfg, customAppId);
-          if (ok && !state.cloudSyncError && !state.cloudWriteError) {
-            showToast("Conectado neste navegador! Para compartilhar com todos, publique o HTML contendo a configuração Firebase global.", "success");
-          } else {
-            showToast(`Configuração salva, mas com aviso: ${state.cloudWriteError || state.cloudSyncError || "verifique as regras do Firestore."}`, "warning");
-          }
+          await initStorage(parsedCfg, customAppId);
+          document.getElementById("cloudConfigModal").classList.add("hidden");
+          openEntryGate(true);
+          showToast("Configuração salva. Entre novamente com uma conta autorizada para acessar o ranking.", "info");
         } catch (err) {
           state.cloudSyncError = err.message || String(err);
           updateCloudModalUI();
@@ -7587,6 +7459,8 @@ service cloud.firestore {
         localStorage.removeItem(CLOUD_CONFIG_STORAGE_KEY);
         document.getElementById("cloudConfigJsonInput").value = "";
         await initStorage();
+        document.getElementById("cloudConfigModal").classList.add("hidden");
+        openEntryGate(true);
         const isGlobal = state.firebaseConfigSource === "external" || state.firebaseConfigSource === "env";
         showToast(
           isGlobal
@@ -7616,40 +7490,10 @@ service cloud.firestore {
             state.historySessions = mergeAndSortSessions(state.historySessions, incoming);
             rebuildHistoryQuestionsFromSessions();
             saveToLocalStorage();
-            if (state.usePublicFirestore && state.user) {
-              try {
-                const publicCol = getPublicSessionsCollection();
-                const pubSnap = await getDocs(publicCol);
-                const pubSigs = new Set();
-                const pubIds = new Set();
-                pubSnap.forEach(d => {
-                  pubIds.add(d.id);
-                  pubSigs.add(getSessionSignature(normalizeSessionData(d.data(), d.id)));
-                });
-                for (const s of incoming) {
-                  const norm = normalizeSessionData(s, s.id);
-                  const sig = getSessionSignature(norm);
-                  if (!norm.dateIso || pubSigs.has(sig)) continue;
-                  try {
-                    const safeId = makeUniqueCloudDocId(norm.id, pubIds);
-                    await setDoc(doc(publicCol, safeId), serializeSessionForFirestore(norm));
-                    pubIds.add(safeId);
-                    pubSigs.add(sig);
-                  } catch (err) {
-                    state.cloudWriteError = formatCloudError(err);
-                    console.debug("Erro ao replicar sessão importada:", err?.message || err);
-                  }
-                }
-              } catch (err) {
-                state.cloudSyncError = formatCloudError(err);
-                console.debug("Erro ao verificar duplicatas na nuvem:", err?.message || err);
-              }
-              updateStorageStatusUI();
-            }
             const added = state.historySessions.length - beforeCount;
             refreshSharedViewsIfVisible();
             renderRankingTab();
-            showToast(`Histórico mesclado! ${added} novo(s) simulado(s) adicionado(s).`, "success");
+            showToast(`Histórico importado localmente (${added} novo(s)). Importações não alteram o ranking global.`, "info");
           } catch (err) {
             showToast("Arquivo JSON inválido.", "error");
           } finally {
@@ -7679,7 +7523,7 @@ service cloud.firestore {
 
       // Clear History
       safeAddListener("btnClearHistory", "click", async () => {
-        if (!window.confirm("Limpar todo o histórico e o ranking? Esta ação remove os simulados deste aplicativo.")) {
+        if (!window.confirm("Limpar o histórico salvo neste navegador? Os registros confirmados no ranking global permanecem.")) {
           return;
         }
         await clearAllHistory();
@@ -7708,13 +7552,9 @@ service cloud.firestore {
       if (!localStorage.getItem(HISTORY_RESET_MARKER_KEY)) {
         await clearAllHistory();
       }
-      const savedSession = loadActiveSession();
-      if (savedSession) {
-        restoreActiveSession(savedSession);
-      } else {
-        updateHeaderUserUI();
-        openEntryGate(true);
-      }
+      state.pendingSavedSession = loadActiveSession();
+      updateHeaderUserUI();
+      openEntryGate(true);
     });
   </script>
 </body>

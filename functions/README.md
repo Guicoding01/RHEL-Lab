@@ -1,0 +1,41 @@
+# Firebase Functions setup
+
+The static page cannot protect ranking writes by itself. The callable functions
+recalculate every answer against a generated server-side copy of the validated
+question bank and are the only allowed writers to the public ranking.
+Each account also has server-side question history, so a question cannot be
+submitted again for ranking under another topic or in a later round.
+
+## Provisioning accounts
+
+1. Enable **Email/Password** in Firebase Authentication and create user accounts
+   in the Firebase Console. The page has login only; it does not expose signup.
+2. In Firestore, add an enabled document for each permitted account:
+   `artifacts/rhel9-lab-ranking-limpo-20261223/private/data/allowedUsers/{UID}`
+   with the field `enabled: true`. Obtain the UID from Firebase Authentication.
+3. Keep account provisioning and allowlist writes restricted to administrators.
+
+## Deployment
+
+Install the Firebase CLI, authenticate as a project administrator, and select
+the Firebase project that owns the existing web app. Then run:
+
+```text
+npm --prefix functions install
+npm --prefix functions test
+firebase deploy --only firestore:rules,functions
+```
+
+The deploy pre-hook generates `functions/question-bank.generated.json` directly
+from `index.html`; that generated file is not committed. Cloud Functions
+deployment may require the Firebase Blaze plan. Deploy the updated `index.html`
+to GitHub Pages only after the functions and rules are deployed. Until the new
+Firestore rules are active, old client versions may still be able to write
+unvalidated ranking records.
+
+The client can still display locally imported records, but neither imports nor
+local data can create or modify a public ranking entry. Public ranking records
+are written only by `submitSession`, which ignores client-provided scores,
+status, expected commands, and user names. Older public records are not marked
+as server-validated and therefore remain visible in history but no longer
+contribute to the ranking.
