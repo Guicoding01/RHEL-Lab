@@ -39,13 +39,13 @@ async function requireAuthorizedAccount(uid) {
   }
 }
 
-exports.authorizeAccount = onCall(async request => {
+exports.authorizeAccount = onCall({ cors: true }, async request => {
   const uid = requirePasswordAccount(request);
   await requireAuthorizedAccount(uid);
   return { authorized: true };
 });
 
-exports.submitSession = onCall(async request => {
+exports.submitSession = onCall({ cors: true }, async request => {
   const uid = requirePasswordAccount(request);
   await requireAuthorizedAccount(uid);
 

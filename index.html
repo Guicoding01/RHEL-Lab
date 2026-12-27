@@ -5200,6 +5200,12 @@ service cloud.firestore {
       if (code === "auth/too-many-requests") {
         return "Muitas tentativas de login. Aguarde um pouco e tente novamente.";
       }
+      if (code === "auth/unauthorized-domain") {
+        return `O domínio "${window.location.hostname}" não está autorizado no Firebase Authentication. Adicione-o em Authentication → Settings → Authorized domains.`;
+      }
+      if (code === "auth/operation-not-allowed") {
+        return "O login por e-mail e senha está desativado. Ative o provedor Email/Password em Firebase Authentication → Sign-in method.";
+      }
       if (code === "functions/not-found" || code === "functions/unavailable") {
         return "O serviço seguro do ranking não está disponível. O administrador precisa implantar as Cloud Functions.";
       }
@@ -5472,7 +5478,7 @@ service cloud.firestore {
         return null;
       }
       try {
-        const submit = httpsCallable(getFunctions(state.firebaseApp), "submitSession");
+        const submit = httpsCallable(getFunctions(state.firebaseApp, "us-central1"), "submitSession");
         const result = await submit({
           answers: sessionRecord.answers.map(answer => ({
             questionId: answer.questionId,
@@ -7264,7 +7270,7 @@ service cloud.firestore {
           const credential = await signInWithEmailAndPassword(state.auth, email, password);
           state.user = credential.user;
           state.authEmail = credential.user.email || email;
-          await httpsCallable(getFunctions(state.firebaseApp), "authorizeAccount")({});
+          await httpsCallable(getFunctions(state.firebaseApp, "us-central1"), "authorizeAccount")({});
           state.useFirestore = true;
           state.usePublicFirestore = true;
           if (await fetchPublicSessions()) {
