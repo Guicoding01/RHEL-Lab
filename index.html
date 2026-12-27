@@ -4530,6 +4530,7 @@
       batchNumber: 0,
       batchSourceLabel: "",
       recentQuestionIds: [],   // Sliding window of recent IDs for maximum variety
+      seenQuestionKeysByUser: Object.create(null),
       questions: [],           // Current session (up to 25 questions)
       currentIndex: 0,
       answers: [],             // { questionId, userName, topic, difficulty, question, userCmd, expectedCommand, status, score, feedback, method, timestamp }
@@ -5723,6 +5724,7 @@ service cloud.firestore {
           batchNumber: state.batchNumber,
           batchSourceLabel: state.batchSourceLabel,
           recentQuestionIds: state.recentQuestionIds,
+          seenQuestionKeysByUser: state.seenQuestionKeysByUser,
           questions: state.questions,
           currentIndex: state.currentIndex,
           answers: state.answers,
@@ -5776,6 +5778,14 @@ service cloud.firestore {
       state.batchNumber = Number(saved.batchNumber || 1);
       state.batchSourceLabel = saved.batchSourceLabel || `Banco Interno (${INITIAL_BANK.length} qst) • Rodada #${state.batchNumber}`;
       state.recentQuestionIds = Array.isArray(saved.recentQuestionIds) ? saved.recentQuestionIds : [];
+      state.seenQuestionKeysByUser = Object.create(null);
+      if (saved.seenQuestionKeysByUser && typeof saved.seenQuestionKeysByUser === "object" && !Array.isArray(saved.seenQuestionKeysByUser)) {
+        Object.keys(saved.seenQuestionKeysByUser).forEach(userKey => {
+          if (Array.isArray(saved.seenQuestionKeysByUser[userKey])) {
+            state.seenQuestionKeysByUser[userKey] = saved.seenQuestionKeysByUser[userKey];
+          }
+        });
+      }
       state.questions = saved.questions;
       state.currentIndex = Math.min(Math.max(0, Number(saved.currentIndex || 0)), state.questions.length - 1);
       state.answers = Array.isArray(saved.answers) ? saved.answers : [];
@@ -5828,58 +5838,82 @@ service cloud.firestore {
     // =========================================================================
     // 6. BUILD 25-QUESTION SESSION (RESPECTING DIFFICULTY & TOPIC FILTERS)
     // =========================================================================
+    function normalizeQuestionKey(question) {
+      return String(question || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
     function buildLocal25Questions() {
       const pool = getFilteredPool(state.selectedDifficulty, state.selectedTopic);
-      const targetTotal = Math.min(25, pool.length);
-      if (targetTotal === 0) return [];
-
-      const recentSet = new Set(state.recentQuestionIds);
       const activeUserKey = normalizeDisplayUser(state.userName).toLowerCase();
-      const userHistorySet = new Set();
+      const seenKeys = new Set(state.seenQuestionKeysByUser[activeUserKey] || []);
+      const markSeen = question => {
+        if (!question) return;
+        const questionId = question.id || question.questionId;
+        if (questionId) seenKeys.add(`id:${questionId}`);
+        const key = normalizeQuestionKey(question.question);
+        if (key) seenKeys.add(`question:${key}`);
+      };
+
+      state.recentQuestionIds.forEach(id => {
+        const question = INITIAL_BANK.find(item => item.id === id);
+        if (question) markSeen(question);
+        else if (id) seenKeys.add(`id:${id}`);
+      });
+
       state.historySessions.forEach(sessionRecord => {
         const ownerKey = normalizeDisplayUser(sessionRecord.userName).toLowerCase();
         if (ownerKey !== activeUserKey) return;
         if (!Array.isArray(sessionRecord.answers)) return;
-        sessionRecord.answers.forEach(answer => {
-          if (answer && answer.questionId) userHistorySet.add(String(answer.questionId));
-        });
+        sessionRecord.answers.forEach(markSeen);
       });
-      state.answers.forEach(answer => {
-        if (answer && answer.questionId) userHistorySet.add(String(answer.questionId));
+      if (normalizeDisplayUser(state.sessionOwnerName).toLowerCase() === activeUserKey) {
+        state.answers.forEach(markSeen);
+      }
+
+      const unseenPool = pool.filter(question => {
+        const key = normalizeQuestionKey(question.question);
+        return !seenKeys.has(`id:${question.id}`) && !seenKeys.has(`question:${key}`);
       });
-      const exhaustedSet = new Set([...recentSet, ...userHistorySet]);
+      const targetTotal = Math.min(25, unseenPool.length);
+      if (targetTotal === 0) return [];
+
       const selected = [];
       const selectedIds = new Set();
+      const selectedQuestionKeys = new Set();
 
-      // If viewing all topics, guarantee 1 question from each topic present in the filtered pool
+      // If viewing all topics, guarantee 1 unseen question from each available topic
       if (state.selectedTopic === "ALL") {
-        const availableTopics = shuffleArray(TOPICS.filter(t => pool.some(q => q.topic === t)));
+        const availableTopics = shuffleArray(TOPICS.filter(t => unseenPool.some(q => q.topic === t)));
         for (const t of availableTopics) {
           if (selected.length >= targetTotal) break;
-          const tPool = pool.filter(q => q.topic === t);
-          const neverUsed = shuffleArray(tPool.filter(q => !exhaustedSet.has(q.id)));
-          const usedBefore = shuffleArray(tPool.filter(q => exhaustedSet.has(q.id)));
-          const pick = [...neverUsed, ...usedBefore][0];
+          const pick = shuffleArray(unseenPool.filter(q => {
+            return q.topic === t && !selectedQuestionKeys.has(normalizeQuestionKey(q.question));
+          }))[0];
           if (pick) {
             selected.push(pick);
             selectedIds.add(pick.id);
+            selectedQuestionKeys.add(normalizeQuestionKey(pick.question));
           }
         }
       }
 
-      // Prioriza questões nunca vistas pelo usuário ou nesta sessão.
-      const remainingPool = pool.filter(q => !selectedIds.has(q.id));
-      const unseenRemaining = shuffleArray(remainingPool.filter(q => !exhaustedSet.has(q.id)));
-      const seenRemaining = shuffleArray(remainingPool.filter(q => exhaustedSet.has(q.id)));
-      const orderedExtras = [...unseenRemaining, ...seenRemaining];
-
-      for (const extra of orderedExtras) {
+      const remainingPool = shuffleArray(unseenPool.filter(q => !selectedIds.has(q.id)));
+      for (const extra of remainingPool) {
         if (selected.length >= targetTotal) break;
+        const key = normalizeQuestionKey(extra.question);
+        if (selectedQuestionKeys.has(key)) continue;
         selected.push(extra);
         selectedIds.add(extra.id);
+        selectedQuestionKeys.add(key);
       }
 
-      // Maintain a sliding window of up to 150 recent question IDs
+      selected.forEach(markSeen);
+      state.seenQuestionKeysByUser[activeUserKey] = Array.from(seenKeys);
       state.recentQuestionIds = [...selected.map(q => q.id), ...state.recentQuestionIds].slice(0, 150);
       return shuffleArray(selected);
     }
@@ -5887,7 +5921,7 @@ service cloud.firestore {
     function startSession() {
       const questions = buildLocal25Questions();
       if (questions.length === 0) {
-        showToast("Nenhuma questão encontrada para os filtros selecionados. Ajuste a dificuldade ou assunto.", "warning");
+        showToast("Todas as questões desse filtro já foram exibidas. Escolha outro tópico ou dificuldade para continuar sem repetir perguntas.", "warning");
         return false;
       }
 
