@@ -17,13 +17,13 @@ submitted again for ranking under another topic or in a later round.
 
 ## Deployment
 
-Install the Firebase CLI, authenticate as a project administrator, and select
-the Firebase project that owns the existing web app. Then run:
+Install the Firebase CLI and authenticate as a project administrator. Deploy
+to the same Firebase project configured in `index.html` (`linux-lab-eb1d8`):
 
 ```text
 npm --prefix functions install
 npm --prefix functions test
-firebase deploy --only firestore:rules,functions
+firebase deploy --project linux-lab-eb1d8 --only firestore:rules,functions
 ```
 
 The deploy pre-hook generates `functions/question-bank.generated.json` directly
