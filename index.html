@@ -957,7 +957,7 @@
   <script type="module">
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, getDocFromServer, getDocs, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
     // 0. CONFIGURAÇÃO GLOBAL DO FIREBASE (ARQUIVO ÚNICO)
@@ -5257,7 +5257,7 @@ service cloud.firestore {
         return "O login por e-mail e senha está desativado. Ative o provedor Email/Password em Firebase Authentication → Sign-in method.";
       }
       if (code === "auth/account-not-authorized") {
-        return "Esta conta não foi autorizada pelo administrador para usar o ranking.";
+        return err?.message || "Esta conta não foi autorizada pelo administrador para usar o ranking.";
       }
       return `Não foi possível autenticar: ${err?.message || String(err)}`;
     }
@@ -7316,10 +7316,15 @@ service cloud.firestore {
           state.user = credential.user;
           state.authEmail = credential.user.email || email;
           const allowlistRef = doc(state.db, "artifacts", state.appId, "private", "data", "allowedUsers", credential.user.uid);
-          const allowlistSnapshot = await getDoc(allowlistRef);
+          const allowlistSnapshot = await getDocFromServer(allowlistRef);
           if (!allowlistSnapshot.exists() || allowlistSnapshot.get("enabled") !== true) {
             await signOut(state.auth);
-            const authorizationError = new Error("Esta conta não foi autorizada pelo administrador para usar o ranking.");
+            const authorizationReason = allowlistSnapshot.exists()
+              ? "O documento existe, mas o campo enabled não está definido como boolean true."
+              : `Documento de autorização não encontrado em artifacts/${state.appId}/private/data/allowedUsers/${credential.user.uid}.`;
+            const authorizationError = new Error(
+              `Conta autenticada, mas sem autorização no projeto ${state.firebaseProjectId} (appId ${state.appId}). ${authorizationReason}`
+            );
             authorizationError.code = "auth/account-not-authorized";
             throw authorizationError;
           }
