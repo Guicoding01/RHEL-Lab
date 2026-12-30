@@ -6,6 +6,11 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'password';
     }
 
+    function rankingAdmin() {
+      return passwordAccount()
+        && request.auth.token.email == 'guilhermefloyd2017@gmail.com';
+    }
+
     match /artifacts/{appId}/public/data/sessions/{sessionId} {
       allow read: if true;
       allow create: if passwordAccount()
@@ -52,7 +57,21 @@ service cloud.firestore {
         && request.resource.data.autoArchived is bool
         && request.resource.data.answers is list
         && request.resource.data.answers.size() == request.resource.data.totalQuestions;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if rankingAdmin()
+        && appId == 'rhel9-lab-ranking-limpo-20261223';
+    }
+
+    match /artifacts/{appId}/public/data/adminControls/{controlId} {
+      allow read: if true;
+      allow create, update: if rankingAdmin()
+        && appId == 'rhel9-lab-ranking-limpo-20261223'
+        && controlId == 'rankingReset'
+        && request.resource.data.keys().hasOnly(['resetId'])
+        && request.resource.data.keys().hasAll(['resetId'])
+        && request.resource.data.resetId is string
+        && request.resource.data.resetId.size() <= 100;
+      allow delete: if false;
     }
 
     match /artifacts/{appId}/users/{userId}/{document=**} {

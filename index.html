@@ -673,13 +673,13 @@
             <button
               id="btnClearHistory"
               type="button"
-              title="Limpar o histórico e o ranking"
-              class="text-xs px-3 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#B62324]/20 text-[#F85149] hover:border-[#F85149]/50 transition cursor-pointer inline-flex items-center gap-1.5"
+              title="Apagar permanentemente todas as sessões salvas e limpar o ranking global"
+              class="hidden text-xs px-3 py-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] hover:bg-[#B62324]/20 text-[#F85149] hover:border-[#F85149]/50 transition cursor-pointer inline-flex items-center gap-1.5"
             >
               <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/>
               </svg>
-              <span class="pointer-events-none">Limpar Histórico</span>
+              <span class="pointer-events-none">Limpar Histórico e Ranking</span>
             </button>
           </div>
         </div>
@@ -957,7 +957,7 @@
   <script type="module">
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, doc, getDocs, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
     // 0. CONFIGURAÇÃO GLOBAL DO FIREBASE (ARQUIVO ÚNICO)
@@ -1010,6 +1010,8 @@
 
     const LOCAL_STORAGE_KEY = "rhel9_lab_history_clean_20261223_v2";
     const HISTORY_RESET_MARKER_KEY = "rhel9_lab_history_reset_20261224_prod_v3";
+    const FIRESTORE_HISTORY_RESET_KEY = "rhel9_lab_firestore_history_reset_v1";
+    const RANKING_ADMIN_EMAIL = "guilhermefloyd2017@gmail.com";
     const USER_STORAGE_KEY = "rhel9_lab_active_user_v1";
     const ACTIVE_SESSION_STORAGE_KEY = "rhel9_lab_active_session_v1";
 
@@ -4579,7 +4581,8 @@
       lastRemoteSyncAt: "",
       useFirestore: false,
       usePublicFirestore: false,
-      unsubscribePublicSessions: null
+      unsubscribePublicSessions: null,
+      unsubscribeHistoryReset: null
     };
 
     // =========================================================================
@@ -4899,7 +4902,11 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.token.firebase.sign_in_provider == 'password';
     }
-    match /artifacts/${id}/public/data/sessions/{sessionId} {
+    function rankingAdmin() {
+      return passwordAccount()
+        && request.auth.token.email == 'guilhermefloyd2017@gmail.com';
+    }
+    match /artifacts/{appId}/public/data/sessions/{sessionId} {
       allow read: if true;
       allow create: if passwordAccount()
         && appId == '${id}'
@@ -4945,10 +4952,23 @@ service cloud.firestore {
         && request.resource.data.autoArchived is bool
         && request.resource.data.answers is list
         && request.resource.data.answers.size() == request.resource.data.totalQuestions;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if rankingAdmin()
+        && appId == '${id}';
     }
-    match /artifacts/${id}/users/{userId}/{document=**} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+    match /artifacts/{appId}/public/data/adminControls/{controlId} {
+      allow read: if true;
+      allow create, update: if rankingAdmin()
+        && appId == '${id}'
+        && controlId == 'rankingReset'
+        && request.resource.data.keys().hasOnly(['resetId'])
+        && request.resource.data.keys().hasAll(['resetId'])
+        && request.resource.data.resetId is string
+        && request.resource.data.resetId.size() <= 100;
+      allow delete: if false;
+    }
+    match /artifacts/{appId}/users/{userId}/{document=**} {
+      allow read: if passwordAccount() && request.auth.uid == userId;
       allow write: if false;
     }
     match /{document=**} {
@@ -5314,6 +5334,40 @@ service cloud.firestore {
       return collection(state.db, "artifacts", state.appId, "public", "data", "sessions");
     }
 
+    function getHistoryResetDocument() {
+      return doc(state.db, "artifacts", state.appId, "public", "data", "adminControls", "rankingReset");
+    }
+
+    function isRankingAdmin() {
+      return String(state.user?.email || "").trim().toLowerCase() === RANKING_ADMIN_EMAIL;
+    }
+
+    function updateAdminControlsUI() {
+      const clearButton = document.getElementById("btnClearHistory");
+      if (clearButton) clearButton.classList.toggle("hidden", !isRankingAdmin() || !state.usePublicFirestore);
+    }
+
+    function applyRemoteHistoryReset(resetId) {
+      if (typeof resetId !== "string" || !resetId) return false;
+      let knownResetId = "";
+      try {
+        knownResetId = localStorage.getItem(FIRESTORE_HISTORY_RESET_KEY) || "";
+      } catch (_) {}
+      if (resetId === knownResetId) return false;
+
+      state.historySessions = [];
+      state.historyQuestions = [];
+      state.remoteSessionsCount = 0;
+      try {
+        localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
+        localStorage.setItem(FIRESTORE_HISTORY_RESET_KEY, resetId);
+      } catch (_) {}
+      saveToLocalStorage();
+      updateHistoryNavCount();
+      refreshSharedViewsIfVisible();
+      return true;
+    }
+
     function refreshSharedViewsIfVisible() {
       updateHistoryNavCount();
       if (state.activeTab === "historico") {
@@ -5326,6 +5380,10 @@ service cloud.firestore {
     async function fetchPublicSessions() {
       if (!state.usePublicFirestore || !state.db || !state.user) return false;
       try {
+        const resetSnapshot = await getDoc(getHistoryResetDocument());
+        if (resetSnapshot.exists()) {
+          applyRemoteHistoryReset(resetSnapshot.get("resetId"));
+        }
         const snap = await getDocs(getPublicSessionsCollection());
         const remote = [];
         snap.forEach(d => remote.push(normalizeSessionData(d.data(), d.id)));
@@ -5352,6 +5410,10 @@ service cloud.firestore {
         state.unsubscribePublicSessions();
         state.unsubscribePublicSessions = null;
       }
+      if (typeof state.unsubscribeHistoryReset === "function") {
+        state.unsubscribeHistoryReset();
+        state.unsubscribeHistoryReset = null;
+      }
       try {
         state.unsubscribePublicSessions = onSnapshot(
           getPublicSessionsCollection(),
@@ -5372,6 +5434,18 @@ service cloud.firestore {
             state.cloudSyncError = formatCloudError(err);
             updateStorageStatusUI();
             console.debug("Snapshot público desativado:", err?.message || err);
+          }
+        );
+        state.unsubscribeHistoryReset = onSnapshot(
+          getHistoryResetDocument(),
+          snapshot => {
+            if (!snapshot.exists() || !applyRemoteHistoryReset(snapshot.get("resetId"))) return;
+            fetchPublicSessions();
+          },
+          err => {
+            state.cloudSyncError = formatCloudError(err);
+            updateStorageStatusUI();
+            console.debug("Listener de limpeza do ranking desativado:", err?.message || err);
           }
         );
       } catch (err) {
@@ -5402,6 +5476,10 @@ service cloud.firestore {
         state.unsubscribePublicSessions();
         state.unsubscribePublicSessions = null;
       }
+      if (typeof state.unsubscribeHistoryReset === "function") {
+        state.unsubscribeHistoryReset();
+        state.unsubscribeHistoryReset = null;
+      }
       if (state.firebaseApp) {
         const oldApp = state.firebaseApp;
         state.firebaseApp = null;
@@ -5416,6 +5494,7 @@ service cloud.firestore {
       state.user = null;
       state.useFirestore = false;
       state.usePublicFirestore = false;
+      updateAdminControlsUI();
       state.cloudSyncError = "";
       state.cloudWriteError = "";
       state.remoteSessionsCount = 0;
@@ -5561,6 +5640,51 @@ service cloud.firestore {
       renderHistoryTab();
       renderRankingTab();
       showToast("Histórico local limpo. Registros já confirmados no ranking global não foram removidos.", "info");
+    }
+
+    async function clearGlobalHistoryAndRanking() {
+      if (!isRankingAdmin()) {
+        throw new Error("Somente a conta administrativa pode limpar o ranking global.");
+      }
+      if (!state.db || !state.usePublicFirestore) {
+        throw new Error("Não foi possível conectar ao Firestore. O histórico remoto não foi limpo.");
+      }
+
+      const sessionsSnapshot = await getDocs(getPublicSessionsCollection());
+      let deletionError = null;
+      for (let offset = 0; offset < sessionsSnapshot.docs.length; offset += 500) {
+        const batch = writeBatch(state.db);
+        sessionsSnapshot.docs
+          .slice(offset, offset + 500)
+          .forEach(sessionDocument => batch.delete(sessionDocument.ref));
+        try {
+          await batch.commit();
+        } catch (err) {
+          deletionError = err;
+          break;
+        }
+      }
+
+      const resetId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      try {
+        await setDoc(getHistoryResetDocument(), { resetId });
+      } catch (markerError) {
+        if (deletionError) {
+          throw new Error(
+            `A exclusão foi parcial (${formatCloudError(deletionError)}) e não foi possível sincronizar a limpeza nos navegadores (${formatCloudError(markerError)}).`
+          );
+        }
+        throw markerError;
+      }
+
+      applyRemoteHistoryReset(resetId);
+      const refreshed = await fetchPublicSessions();
+      if (!refreshed) {
+        throw new Error(`Não foi possível atualizar o histórico após a limpeza: ${state.cloudSyncError || "falha de sincronização"}`);
+      }
+      if (deletionError) throw deletionError;
+
+      showToast(`Histórico e ranking global limpos. ${sessionsSnapshot.size} registro(s) removido(s).`, "success");
     }
 
     function updateHistoryNavCount() {
@@ -7313,6 +7437,7 @@ service cloud.firestore {
           } else {
             state.usePublicFirestore = false;
           }
+          updateAdminControlsUI();
 
           if (state.authenticatedUid && state.authenticatedUid !== credential.user.uid) {
             if (state.timerInterval) clearInterval(state.timerInterval);
@@ -7347,6 +7472,7 @@ service cloud.firestore {
           state.user = null;
           state.useFirestore = false;
           state.usePublicFirestore = false;
+          updateAdminControlsUI();
           errEl.textContent = formatAuthError(err);
           errEl.classList.remove("hidden");
           passwordInput.focus();
@@ -7564,10 +7690,22 @@ service cloud.firestore {
 
       // Clear History
       safeAddListener("btnClearHistory", "click", async () => {
-        if (!window.confirm("Limpar o histórico salvo neste navegador? Os registros confirmados no ranking global permanecem.")) {
+        if (!isRankingAdmin()) {
+          updateAdminControlsUI();
           return;
         }
-        await clearAllHistory();
+        if (!window.confirm("Apagar permanentemente todas as sessões salvas no Firestore? Isso limpa o histórico e o ranking global de TODOS os usuários e não pode ser desfeito.")) {
+          return;
+        }
+        const clearButton = document.getElementById("btnClearHistory");
+        clearButton.disabled = true;
+        try {
+          await clearGlobalHistoryAndRanking();
+        } catch (err) {
+          showToast(`Falha ao limpar histórico e ranking: ${formatCloudError(err)}`, "error");
+        } finally {
+          clearButton.disabled = false;
+        }
       });
     }
 
