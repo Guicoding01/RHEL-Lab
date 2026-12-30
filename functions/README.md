@@ -26,12 +26,33 @@ npm --prefix functions test
 firebase deploy --project linux-lab-eb1d8 --only firestore:rules,functions
 ```
 
-The deploy pre-hook generates `functions/question-bank.generated.json` directly
-from `index.html`; that generated file is not committed. Cloud Functions
-deployment may require the Firebase Blaze plan. Deploy the updated `index.html`
-to GitHub Pages only after the functions and rules are deployed. Until the new
-Firestore rules are active, old client versions may still be able to write
-unvalidated ranking records.
+For automatic deployment, the `Deploy Firebase backend` GitHub Actions workflow
+runs on pushes to `main` that change the Functions, Firestore rules, Firebase
+configuration, question bank source, or workflow itself. It can also be started
+manually from the Actions tab. Before using it:
+
+1. Upgrade project `linux-lab-eb1d8` to the Blaze plan and enable billing.
+   Cloud Functions deployment requires Cloud Build; GitHub Actions does not
+   bypass this Firebase requirement.
+2. Create a Google Cloud service account with permission to deploy Firebase
+   Functions and Firestore rules, and create a JSON key for it.
+3. Add that JSON key as the repository Actions secret
+   `FIREBASE_SERVICE_ACCOUNT` (Settings > Secrets and variables > Actions).
+   Do not commit the key to the repository.
+
+The workflow installs dependencies and runs the Functions tests before
+deploying. The deploy pre-hook generates `functions/question-bank.generated.json`
+directly from `index.html`; that generated file is not committed. Deploy the
+updated `index.html` to GitHub Pages only after the functions and rules are
+deployed. Until the new Firestore rules are active, old client versions may
+still be able to write unvalidated ranking records.
+
+The GitHub Pages workflow deploys only the static site. Both callable functions
+already enable CORS. If the browser reports a CORS preflight error, check the
+function URL directly: a `404` means the function is not deployed under that
+name, project, and region, so changing CORS headers in the page will not fix it.
+After the backend workflow succeeds, confirm `authorizeAccount` exists in
+project `linux-lab-eb1d8` in region `us-central1` before retrying the page.
 
 The client can still display locally imported records, but neither imports nor
 local data can create or modify a public ranking entry. Public ranking records
