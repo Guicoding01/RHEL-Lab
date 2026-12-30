@@ -1,41 +1,27 @@
-name: Deploy Firebase backend
+name: Deploy Firestore rules (Firebase Spark)
 
 on:
   push:
     branches: ["main"]
     paths:
       - ".github/workflows/firebase-deploy.yml"
-      - "firebase.json"
       - "firestore.rules"
-      - "functions/**"
-      - "index.html"
-      - "scripts/build-question-bank.cjs"
+      - "firebase.json"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: firebase-backend-deploy
+  group: firebase-rules-deploy
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  deploy-rules:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install Functions dependencies
-        run: npm --prefix functions ci
-
-      - name: Test Functions
-        run: npm --prefix functions test
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
@@ -45,5 +31,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Firestore rules and Functions
-        run: firebase deploy --non-interactive --project linux-lab-eb1d8 --only firestore:rules,functions
+      - name: Deploy Firestore rules only
+        run: firebase deploy --non-interactive --project linux-lab-eb1d8 --only firestore:rules

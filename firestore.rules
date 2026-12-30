@@ -8,7 +8,53 @@ service cloud.firestore {
 
     match /artifacts/{appId}/public/data/sessions/{sessionId} {
       allow read: if true;
-      allow write: if false;
+      allow create: if passwordAccount()
+        && appId == 'rhel9-lab-ranking-limpo-20261223'
+        && exists(/databases/$(database)/documents/artifacts/rhel9-lab-ranking-limpo-20261223/private/data/allowedUsers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/artifacts/rhel9-lab-ranking-limpo-20261223/private/data/allowedUsers/$(request.auth.uid)).data.enabled == true
+        && request.resource.data.keys().hasAll(['id', 'userName', 'ownerUid', 'dateIso', 'score', 'totalQuestions', 'percent', 'weightedPercent', 'rankingPoints', 'performanceLabel', 'performanceSub', 'marketLevel', 'marketSub', 'difficultyFilter', 'topicFilter', 'durationSec', 'batchSourceLabel', 'autoArchived', 'answers', 'serverValidated'])
+        && request.resource.data.keys().hasOnly(['id', 'userName', 'ownerUid', 'dateIso', 'score', 'totalQuestions', 'percent', 'weightedPercent', 'rankingPoints', 'performanceLabel', 'performanceSub', 'marketLevel', 'marketSub', 'difficultyFilter', 'topicFilter', 'durationSec', 'batchSourceLabel', 'autoArchived', 'answers', 'serverValidated'])
+        && request.resource.data.id == sessionId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.serverValidated == false
+        && request.resource.data.performanceLabel in ['BOM', 'RUIM', 'PÉSSIMO']
+        && request.resource.data.marketLevel in ['AVANÇADO', 'INTERMEDIÁRIO', 'BÁSICO']
+        && request.resource.data.userName is string
+        && request.resource.data.userName.size() > 0
+        && request.resource.data.userName.size() <= 64
+        && request.resource.data.dateIso is string
+        && request.resource.data.dateIso.size() <= 40
+        && request.resource.data.performanceSub is string
+        && request.resource.data.performanceSub.size() <= 250
+        && request.resource.data.marketSub is string
+        && request.resource.data.marketSub.size() <= 250
+        && request.resource.data.batchSourceLabel is string
+        && request.resource.data.batchSourceLabel.size() <= 200
+        && request.resource.data.score is number
+        && request.resource.data.totalQuestions is int
+        && request.resource.data.totalQuestions >= 1
+        && request.resource.data.totalQuestions <= 25
+        && request.resource.data.score >= 0
+        && request.resource.data.score <= request.resource.data.totalQuestions
+        && request.resource.data.percent is int
+        && request.resource.data.percent >= 0
+        && request.resource.data.percent <= 100
+        && request.resource.data.weightedPercent is int
+        && request.resource.data.weightedPercent >= 0
+        && request.resource.data.weightedPercent <= 100
+        && request.resource.data.rankingPoints is number
+        && request.resource.data.rankingPoints >= 0
+        && request.resource.data.rankingPoints <= request.resource.data.totalQuestions * 2
+        && request.resource.data.difficultyFilter in ['ALL', 'Básico', 'Intermediário', 'Avançado']
+        && request.resource.data.topicFilter is string
+        && request.resource.data.topicFilter.size() <= 100
+        && request.resource.data.durationSec is number
+        && request.resource.data.durationSec >= 0
+        && request.resource.data.durationSec <= 86400
+        && request.resource.data.autoArchived is bool
+        && request.resource.data.answers is list
+        && request.resource.data.answers.size() == request.resource.data.totalQuestions;
+      allow update, delete: if false;
     }
 
     match /artifacts/{appId}/users/{userId}/{document=**} {
@@ -17,7 +63,8 @@ service cloud.firestore {
     }
 
     match /artifacts/{appId}/private/data/allowedUsers/{userId} {
-      allow read, write: if false;
+      allow read: if passwordAccount() && request.auth.uid == userId;
+      allow write: if false;
     }
 
     match /{document=**} {

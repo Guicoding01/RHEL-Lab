@@ -763,7 +763,7 @@
         </div>
         <div>
           <h2 class="text-xl font-bold text-white tracking-tight">RHEL 9 Lab</h2>
-          <p class="text-xs text-[#8B949E]">Entre com uma conta autorizada para acessar o laboratório e o ranking</p>
+          <p class="text-xs text-[#8B949E]">Entre com sua conta para acessar o laboratório e o ranking</p>
         </div>
       </div>
 
@@ -795,7 +795,7 @@
             required
             minlength="6"
             autocomplete="current-password"
-            placeholder="Senha da conta autorizada"
+            placeholder="Senha da conta"
             class="w-full rounded-xl bg-[#0D1117] border border-[#30363D] px-4 py-3 text-sm text-white placeholder-[#484F58] focus:outline-none focus:border-[#EE0000] transition"
           />
         </div>
@@ -846,7 +846,7 @@
         </div>
       </form>
       <p class="text-[11px] text-center text-[#8B949E]">
-        Apenas contas previamente autorizadas podem enviar pontuação ao ranking. O servidor valida as respostas antes de salvar.
+        A autenticação continua ativa. O ranking é gravado diretamente pelo navegador e as pontuações não são validadas pelo servidor.
       </p>
     </div>
   </div>
@@ -947,7 +947,7 @@
         </div>
         <pre id="firestoreRulesSnippet" class="rounded-lg bg-[#0D1117] border border-[#30363D] p-3 font-mono-code text-[11px] text-[#C9D1D9] overflow-x-auto leading-relaxed"></pre>
         <p class="text-[11px] text-[#8B949E]">
-          Ative <strong>Authentication → Sign-in method → E-mail/senha</strong> e inclua <code id="cloudCurrentHostHint" class="font-mono-code text-[#58A6FF]">seu-usuario.github.io</code> em <strong>Authorized domains</strong>. O ranking exige Cloud Functions e regras Firestore implantadas.
+          Ative <strong>Authentication → Sign-in method → E-mail/senha</strong> e inclua <code id="cloudCurrentHostHint" class="font-mono-code text-[#58A6FF]">seu-usuario.github.io</code> em <strong>Authorized domains</strong>. Para o ranking, publique as regras do Firestore; Cloud Functions não são necessárias.
         </p>
       </div>
     </div>
@@ -956,9 +956,8 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script type="module">
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-    import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js";
+    import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
     // 0. CONFIGURAÇÃO GLOBAL DO FIREBASE (ARQUIVO ÚNICO)
@@ -4896,16 +4895,67 @@
       return `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function passwordAccount() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
     match /artifacts/${id}/public/data/sessions/{sessionId} {
       allow read: if true;
-      allow write: if false;
+      allow create: if passwordAccount()
+        && appId == '${id}'
+        && exists(/databases/$(database)/documents/artifacts/${id}/private/data/allowedUsers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/artifacts/${id}/private/data/allowedUsers/$(request.auth.uid)).data.enabled == true
+        && request.resource.data.keys().hasAll(['id', 'userName', 'ownerUid', 'dateIso', 'score', 'totalQuestions', 'percent', 'weightedPercent', 'rankingPoints', 'performanceLabel', 'performanceSub', 'marketLevel', 'marketSub', 'difficultyFilter', 'topicFilter', 'durationSec', 'batchSourceLabel', 'autoArchived', 'answers', 'serverValidated'])
+        && request.resource.data.keys().hasOnly(['id', 'userName', 'ownerUid', 'dateIso', 'score', 'totalQuestions', 'percent', 'weightedPercent', 'rankingPoints', 'performanceLabel', 'performanceSub', 'marketLevel', 'marketSub', 'difficultyFilter', 'topicFilter', 'durationSec', 'batchSourceLabel', 'autoArchived', 'answers', 'serverValidated'])
+        && request.resource.data.id == sessionId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.serverValidated == false
+        && request.resource.data.performanceLabel in ['BOM', 'RUIM', 'PÉSSIMO']
+        && request.resource.data.marketLevel in ['AVANÇADO', 'INTERMEDIÁRIO', 'BÁSICO']
+        && request.resource.data.userName is string
+        && request.resource.data.userName.size() > 0
+        && request.resource.data.userName.size() <= 64
+        && request.resource.data.dateIso is string
+        && request.resource.data.dateIso.size() <= 40
+        && request.resource.data.performanceSub is string
+        && request.resource.data.performanceSub.size() <= 250
+        && request.resource.data.marketSub is string
+        && request.resource.data.marketSub.size() <= 250
+        && request.resource.data.batchSourceLabel is string
+        && request.resource.data.batchSourceLabel.size() <= 200
+        && request.resource.data.score is number
+        && request.resource.data.totalQuestions is int
+        && request.resource.data.totalQuestions >= 1
+        && request.resource.data.totalQuestions <= 25
+        && request.resource.data.score >= 0
+        && request.resource.data.score <= request.resource.data.totalQuestions
+        && request.resource.data.percent is int
+        && request.resource.data.percent >= 0
+        && request.resource.data.percent <= 100
+        && request.resource.data.weightedPercent is int
+        && request.resource.data.weightedPercent >= 0
+        && request.resource.data.weightedPercent <= 100
+        && request.resource.data.rankingPoints is number
+        && request.resource.data.rankingPoints >= 0
+        && request.resource.data.rankingPoints <= request.resource.data.totalQuestions * 2
+        && request.resource.data.difficultyFilter in ['ALL', 'Básico', 'Intermediário', 'Avançado']
+        && request.resource.data.topicFilter is string
+        && request.resource.data.topicFilter.size() <= 100
+        && request.resource.data.durationSec is number
+        && request.resource.data.durationSec >= 0
+        && request.resource.data.durationSec <= 86400
+        && request.resource.data.autoArchived is bool
+        && request.resource.data.answers is list
+        && request.resource.data.answers.size() == request.resource.data.totalQuestions;
+      allow update, delete: if false;
     }
     match /artifacts/${id}/users/{userId}/{document=**} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if false;
     }
     match /artifacts/${id}/private/data/allowedUsers/{userId} {
-      allow read, write: if false;
+      allow read: if passwordAccount() && request.auth.uid == userId;
+      allow write: if false;
     }
     match /{document=**} {
       allow read, write: if false;
@@ -5206,10 +5256,7 @@ service cloud.firestore {
       if (code === "auth/operation-not-allowed") {
         return "O login por e-mail e senha está desativado. Ative o provedor Email/Password em Firebase Authentication → Sign-in method.";
       }
-      if (code === "functions/not-found" || code === "functions/unavailable") {
-        return "O serviço seguro do ranking não está disponível. O administrador precisa implantar as Cloud Functions.";
-      }
-      if (code === "functions/permission-denied") {
+      if (code === "auth/account-not-authorized") {
         return "Esta conta não foi autorizada pelo administrador para usar o ranking.";
       }
       return `Não foi possível autenticar: ${err?.message || String(err)}`;
@@ -5345,7 +5392,7 @@ service cloud.firestore {
 
     async function syncLocalSessionsToCloud(showFeedback = true) {
       if (showFeedback) {
-        showToast("O envio manual foi desativado. Apenas simulados validados pelo servidor entram no ranking.", "warning");
+        showToast("O envio manual de registros locais está desativado.", "warning");
       }
       return { uploaded: 0, failed: 0 };
     }
@@ -5478,29 +5525,27 @@ service cloud.firestore {
         return null;
       }
       try {
-        const submit = httpsCallable(getFunctions(state.firebaseApp, "us-central1"), "submitSession");
-        const result = await submit({
-          answers: sessionRecord.answers.map(answer => ({
-            questionId: answer.questionId,
-            userCmd: answer.userCmd || ""
-          })),
-          difficultyFilter: sessionRecord.difficultyFilter || "ALL",
-          topicFilter: sessionRecord.topicFilter || "ALL",
-          autoArchived: Boolean(sessionRecord.autoArchived)
-        });
-        const verifiedSession = normalizeSessionData(result.data, result.data.id);
-        state.historySessions = mergeAndSortSessions(state.historySessions, [verifiedSession]);
+        const sessionRef = doc(getPublicSessionsCollection());
+        const clientSession = {
+          ...sessionRecord,
+          id: sessionRef.id,
+          ownerUid: state.user.uid,
+          serverValidated: false
+        };
+        await setDoc(sessionRef, clientSession);
+        const savedSession = normalizeSessionData(clientSession, sessionRef.id);
+        state.historySessions = mergeAndSortSessions(state.historySessions, [savedSession]);
         rebuildHistoryQuestionsFromSessions();
         saveToLocalStorage();
         updateHistoryNavCount();
         state.cloudWriteError = "";
         updateStorageStatusUI();
         refreshSharedViewsIfVisible();
-        return verifiedSession;
+        return savedSession;
       } catch (err) {
         state.cloudWriteError = formatAuthError(err);
         updateStorageStatusUI();
-        console.debug("Falha ao validar/gravar simulado no servidor:", err?.message || err);
+        console.debug("Falha ao gravar simulado no Firestore:", err?.message || err);
         return null;
       }
     }
@@ -6137,9 +6182,9 @@ service cloud.firestore {
       state.sessionFinished = true;
       state.awaitingNext = false;
       if (state.timerInterval) clearInterval(state.timerInterval);
-      persistSession(record).then(verifiedSession => {
-        if (!verifiedSession) {
-          showToast(`O simulado anterior não foi aceito no ranking: ${state.cloudWriteError || "falha na validação do servidor."}`, "warning");
+      persistSession(record).then(savedSession => {
+        if (!savedSession) {
+          showToast(`O simulado anterior não foi gravado no ranking: ${state.cloudWriteError || "falha ao salvar no Firestore."}`, "warning");
         }
       });
       refreshSharedViewsIfVisible();
@@ -6167,16 +6212,16 @@ service cloud.firestore {
         false
       );
 
-      const verifiedSession = await persistSession(sessionRecord);
-      state.currentReport = verifiedSession || sessionRecord;
+      const savedSession = await persistSession(sessionRecord);
+      state.currentReport = savedSession || sessionRecord;
       refreshSharedViewsIfVisible();
       renderReport(state.currentReport);
       switchTab("relatorio");
       saveActiveSession();
-      if (!verifiedSession) {
-        showToast(`Relatório local gerado, mas não entrou no ranking: ${state.cloudWriteError || "validação do servidor indisponível."}`, "warning");
+      if (!savedSession) {
+        showToast(`Relatório local gerado, mas não entrou no ranking: ${state.cloudWriteError || "falha ao salvar no Firestore."}`, "warning");
       } else {
-        showToast("Simulado validado pelo servidor e registrado no Histórico e Ranking.", "success");
+        showToast("Simulado registrado no Histórico e Ranking.", "success");
       }
     }
 
@@ -6254,7 +6299,7 @@ service cloud.firestore {
       levelLabel.className = `text-3xl font-extrabold tracking-tight ${levelClasses.text}`;
 
       // Topic breakdown
-      const byTopic = {};
+      const byTopic = Object.create(null);
       report.answers.forEach(a => {
         if (!byTopic[a.topic]) byTopic[a.topic] = { score: 0, count: 0 };
         byTopic[a.topic].score += Number(a.score || 0);
@@ -6331,7 +6376,7 @@ service cloud.firestore {
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-mono-code text-[#8B949E]">#${idx + 1}</span>
-                <span class="px-2 py-0.5 rounded border font-mono-code font-bold text-[10px] ${statusMeta.cls}">${statusMeta.label}</span>
+                <span class="px-2 py-0.5 rounded border font-mono-code font-bold text-[10px] ${statusMeta.cls}">${escapeHtml(statusMeta.label)}</span>
                 <span class="font-semibold text-[#58A6FF]">${escapeHtml(a.topic)}</span>
                 <span class="text-[#8B949E]">${escapeHtml(a.difficulty || "")}</span>
               </div>
@@ -6379,7 +6424,7 @@ service cloud.firestore {
       document.getElementById("histBestScore").textContent = `${best}%`;
 
       // Best & worst topic
-      const topicStats = {};
+      const topicStats = Object.create(null);
       allQs.forEach(a => {
         if (!topicStats[a.topic]) topicStats[a.topic] = { score: 0, count: 0 };
         topicStats[a.topic].score += a.score;
@@ -6431,8 +6476,8 @@ service cloud.firestore {
                     👤 ${displayName}
                   </span>
                   <span class="text-sm font-bold font-mono-code text-white">${s.score} / ${s.totalQuestions} (${s.percent}%)</span>
-                  <span class="text-xs font-bold ${perfColor}">${s.performanceLabel}</span>
-                  <span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#161B22] border border-[#30363D] text-[#58A6FF]">${s.marketLevel}</span>
+                  <span class="text-xs font-bold ${perfColor}">${escapeHtml(s.performanceLabel)}</span>
+                  <span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#161B22] border border-[#30363D] text-[#58A6FF]">${escapeHtml(s.marketLevel)}</span>
                   ${renderDifficultyBadge(getSessionBand(s, s.answers))}
                   <span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#D29922]/10 border border-[#D29922]/40 text-[#D29922]" title="Nota ponderada por dificuldade (Básico ×1, Intermediário ×1.5, Avançado ×2)">${s.weightedPercent !== null && s.weightedPercent !== undefined ? Number(s.weightedPercent) : computeWeightedMetrics(s.answers).percent}% pond.</span>
                   ${s.autoArchived ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#8B949E]/10 border border-[#8B949E]/40 text-[#C9D1D9]" title="Rodada encerrada automaticamente ao abrir um novo simulado">↻ auto-arquivado</span>` : ""}
@@ -6494,7 +6539,7 @@ service cloud.firestore {
           <div class="rounded-lg border border-[#30363D] bg-[#0D1117] p-3.5 space-y-1.5 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded border font-mono-code font-bold text-[10px] ${badgeCls}">${q.status.toUpperCase()}</span>
+                <span class="px-2 py-0.5 rounded border font-mono-code font-bold text-[10px] ${badgeCls}">${escapeHtml(String(q.status || "").toUpperCase())}</span>
                 <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-[#3FB950]/10 border border-[#3FB950]/30 text-[#3FB950]">👤 ${displayName}</span>
                 <span class="font-semibold text-[#58A6FF]">${escapeHtml(q.topic)}</span>
                 <span class="text-[#8B949E]">${escapeHtml(q.difficulty)}</span>
@@ -6587,10 +6632,10 @@ service cloud.firestore {
       };
     }
 
-    // Validação de ranking por faixa de dificuldade + métricas ponderadas.
+    // Métricas de ranking por faixa de dificuldade + pontuação ponderada.
     // Retorna null quando a rodada não possui questões da faixa/tópico selecionados.
     function getEffectiveSessionMetrics(session, diffFilter, topicFilter) {
-      if (!session || session.serverValidated !== true) return null;
+      if (!session || (session.serverValidated !== true && session.serverValidated !== false)) return null;
       const allAnswers = Array.isArray(session.answers) ? session.answers.filter(a => a && typeof a === "object") : [];
 
       // Registro legado sem respostas detalhadas: participa apenas se o filtro casar com a rodada
@@ -7246,7 +7291,7 @@ service cloud.firestore {
         const email = loginInput.value.trim().toLowerCase();
         const password = passwordInput.value;
         if (!email || !password) {
-          errEl.textContent = "Informe o login/e-mail e a senha da conta autorizada.";
+          errEl.textContent = "Informe o login/e-mail e a senha da sua conta.";
           errEl.classList.remove("hidden");
           return;
         }
@@ -7270,7 +7315,14 @@ service cloud.firestore {
           const credential = await signInWithEmailAndPassword(state.auth, email, password);
           state.user = credential.user;
           state.authEmail = credential.user.email || email;
-          await httpsCallable(getFunctions(state.firebaseApp, "us-central1"), "authorizeAccount")({});
+          const allowlistRef = doc(state.db, "artifacts", state.appId, "private", "data", "allowedUsers", credential.user.uid);
+          const allowlistSnapshot = await getDoc(allowlistRef);
+          if (!allowlistSnapshot.exists() || allowlistSnapshot.get("enabled") !== true) {
+            await signOut(state.auth);
+            const authorizationError = new Error("Esta conta não foi autorizada pelo administrador para usar o ranking.");
+            authorizationError.code = "auth/account-not-authorized";
+            throw authorizationError;
+          }
           state.useFirestore = true;
           state.usePublicFirestore = true;
           if (await fetchPublicSessions()) {
@@ -7453,7 +7505,7 @@ service cloud.firestore {
           await initStorage(parsedCfg, customAppId);
           document.getElementById("cloudConfigModal").classList.add("hidden");
           openEntryGate(true);
-          showToast("Configuração salva. Entre novamente com uma conta autorizada para acessar o ranking.", "info");
+          showToast("Configuração salva. Entre novamente com sua conta para acessar o ranking.", "info");
         } catch (err) {
           state.cloudSyncError = err.message || String(err);
           updateCloudModalUI();
