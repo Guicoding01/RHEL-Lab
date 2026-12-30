@@ -846,7 +846,7 @@
         </div>
       </form>
       <p class="text-[11px] text-center text-[#8B949E]">
-        A autenticação continua ativa. O ranking é gravado diretamente pelo navegador e as pontuações não são validadas pelo servidor.
+        Contas autenticadas por e-mail e senha podem acessar. O ranking é gravado pelo navegador e as pontuações não são validadas pelo servidor.
       </p>
     </div>
   </div>
@@ -956,8 +956,8 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script type="module">
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, doc, getDocFromServer, getDocs, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, getDocs, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
     // 0. CONFIGURAÇÃO GLOBAL DO FIREBASE (ARQUIVO ÚNICO)
@@ -4903,8 +4903,6 @@ service cloud.firestore {
       allow read: if true;
       allow create: if passwordAccount()
         && appId == '${id}'
-        && exists(/databases/$(database)/documents/artifacts/${id}/private/data/allowedUsers/$(request.auth.uid))
-        && get(/databases/$(database)/documents/artifacts/${id}/private/data/allowedUsers/$(request.auth.uid)).data.enabled == true
         && request.resource.data.keys().hasAll(['id', 'userName', 'ownerUid', 'dateIso', 'score', 'totalQuestions', 'percent', 'weightedPercent', 'rankingPoints', 'performanceLabel', 'performanceSub', 'marketLevel', 'marketSub', 'difficultyFilter', 'topicFilter', 'durationSec', 'batchSourceLabel', 'autoArchived', 'answers', 'serverValidated'])
         && request.resource.data.keys().hasOnly(['id', 'userName', 'ownerUid', 'dateIso', 'score', 'totalQuestions', 'percent', 'weightedPercent', 'rankingPoints', 'performanceLabel', 'performanceSub', 'marketLevel', 'marketSub', 'difficultyFilter', 'topicFilter', 'durationSec', 'batchSourceLabel', 'autoArchived', 'answers', 'serverValidated'])
         && request.resource.data.id == sessionId
@@ -4951,10 +4949,6 @@ service cloud.firestore {
     }
     match /artifacts/${id}/users/{userId}/{document=**} {
       allow read: if request.auth != null && request.auth.uid == userId;
-      allow write: if false;
-    }
-    match /artifacts/${id}/private/data/allowedUsers/{userId} {
-      allow read: if passwordAccount() && request.auth.uid == userId;
       allow write: if false;
     }
     match /{document=**} {
@@ -5255,9 +5249,6 @@ service cloud.firestore {
       }
       if (code === "auth/operation-not-allowed") {
         return "O login por e-mail e senha está desativado. Ative o provedor Email/Password em Firebase Authentication → Sign-in method.";
-      }
-      if (code === "auth/account-not-authorized") {
-        return err?.message || "Esta conta não foi autorizada pelo administrador para usar o ranking.";
       }
       return `Não foi possível autenticar: ${err?.message || String(err)}`;
     }
@@ -7315,19 +7306,6 @@ service cloud.firestore {
           const credential = await signInWithEmailAndPassword(state.auth, email, password);
           state.user = credential.user;
           state.authEmail = credential.user.email || email;
-          const allowlistRef = doc(state.db, "artifacts", state.appId, "private", "data", "allowedUsers", credential.user.uid);
-          const allowlistSnapshot = await getDocFromServer(allowlistRef);
-          if (!allowlistSnapshot.exists() || allowlistSnapshot.get("enabled") !== true) {
-            await signOut(state.auth);
-            const authorizationReason = allowlistSnapshot.exists()
-              ? "O documento existe, mas o campo enabled não está definido como boolean true."
-              : `Documento de autorização não encontrado em artifacts/${state.appId}/private/data/allowedUsers/${credential.user.uid}.`;
-            const authorizationError = new Error(
-              `Conta autenticada, mas sem autorização no projeto ${state.firebaseProjectId} (appId ${state.appId}). ${authorizationReason}`
-            );
-            authorizationError.code = "auth/account-not-authorized";
-            throw authorizationError;
-          }
           state.useFirestore = true;
           state.usePublicFirestore = true;
           if (await fetchPublicSessions()) {
